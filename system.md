@@ -4,9 +4,9 @@
 
 | Field | Value |
 |---|---|
-| Document status | Foundation implemented; browser acceptance pending |
-| Document revision | 1.1 |
-| Application version | 0.1.0 – Foundation playtest |
+| Document status | Foundation accepted; standalone match release awaiting acceptance |
+| Document revision | 1.2 |
+| Application version | 0.2.0 – Shared match engine playtest |
 | Date | 29 November 2026 |
 | Target platforms | Android and Windows; mobile-first progressive web app (PWA) |
 | Deployment | GitHub Pages; offline after initial installation and asset caching |
@@ -18,6 +18,8 @@ This document is the living technical and functional reference for the project. 
 Build a standalone, offline-capable tournament manager for Dice Throne in which the characters, rather than human players, are tournament entrants. The initial use case is a personal tournament played manually, with the user recording the results. The engine must support different tournament sizes and structures, including independent qualifying Swiss tournaments feeding into a championship tournament.
 
 The application should be a general configurable tournament engine with a Dice Throne-specific presentation layer and character catalogue. It must not be hardcoded to one tournament involving all 45 characters.
+
+Standalone matches outside tournaments are a first-class use case. They use the same match entity and outcome logic as future tournament fixtures, with a null tournament context.
 
 ### Design principles
 
@@ -168,6 +170,14 @@ The result screen should show both character portraits, names, current records a
 
 For best-of-three/five, distinguish series-level match results from individual game results. Stop a decisive series once the necessary number of victories is reached; define drawn-game handling before enabling draws in a multi-game format. Unknown statistics must be stored as null/unrecorded, not zero. Optional health and CP inputs must accommodate actual recorded values rather than arbitrarily restrict them to a misleading maximum.
 
+### 6.1 Standalone matches (implemented in 0.2.0)
+
+The Matches screen supports manual character selection, independent or paired randomisation from all characters, one set or a custom pool, and random or manual first-game initiative. Default starting health is 50 per character (editable or unknown); the default format is best of one, draws disabled, rated enabled. Rated/casual is metadata for future statistics and Elo, not a rating calculation in this release. A match can be created before play or created and immediately recorded. Dates are editable per game, stored as ISO timestamps. All optional numeric statistics are null when unrecorded; numeric zero is a genuine observation.
+
+Best-of-one, three and five use a common series result function. For a series with draws enabled, drawn games consume one of the allotted games. A majority of wins ends the series immediately; otherwise the series ends at the game limit, most wins determines the result, and equal wins gives a draw. This is a proposed house rule, not an assertion about official Dice Throne tournament policy. When draws are disabled, only a decisive result is accepted. No automatic win selection. Changing an earlier game so that later games would be after the decisive result is rejected; undo the later games explicitly before making that correction. Character identities, series settings and starting health lock after a game is recorded; rated status and match notes remain editable. Game notes and optional statistics are editable through the result form.
+
+The match list includes status and character search, match detail, rematch (new ID, same rules and entrants, no results or preassigned starter), postponement, cancellation, resume, editing and confirmed permanent deletion. Undo removes the last game from the live result but preserves the previous snapshot in the match revision history. Cancelled or postponed incomplete matches retain existing game results; resume to add more games. Series outcome is derived rather than duplicated. No bye is represented as a match. Historical statistics and rating filters remain planned for 0.6.
+
 ## 7. Standings and tiebreakers
 
 Display rank, character, matches played, wins, losses, draws where enabled, byes, points and selected tiebreakers. Indicate current qualification positions and provisional standings whilst a round is incomplete. Clicking a character opens its tournament record and calculation details.
@@ -253,7 +263,7 @@ The proposed module boundaries below are logical responsibilities, not a final f
 | Stage | ID, tournament ID, format, ordering/dependencies, rules snapshot, group IDs, status |
 | Group | ID, stage ID, name, entrant IDs, round count, optional rule overrides |
 | Round | ID, stage/group scope, index, state, pairing-generation metadata, match and bye references |
-| Match | ID, stage and round references, two entrant IDs, both group references if external, status, outcome, dates, result details and optional game records |
+| Match | ID, nullable tournament context (tournament/stage/group/round IDs for future fixtures), two entrant IDs, status, rules, rated/casual flag, starting health/initiative, timestamps, notes, games, revision history; derived series outcome |
 | Bye | ID, stage/group/round, recipient, points, allocation metadata |
 | Qualification | Source stage/group, destination stage, character ID, rank, criteria, resolution details |
 | Template | ID, name, version, reusable configuration |
@@ -286,7 +296,8 @@ Investigate integration only after examining the existing application's source, 
 | Release target | Deliverable | Acceptance gate |
 |---|---|---|
 | **0.1 – Foundation** | Character database; mobile PWA shell; tournament creation; group allocation; domain model; local persistence | All 45 characters selectable, configurable groups saved and restored; offline launch after caching; no data loss on reload |
-| **0.2 – Swiss engine** | Basic Swiss pairings, points, byes, rounds, manual result entry, standings | Even and odd groups run end-to-end; constraints enforced; byes and points correct; completed rounds persist; result corrections recalculate standings |
+| **0.2.0 – Shared match engine** | Standalone matches, selection, game and series records, corrections, rematches, schema migration | Standalone BO1/3/5 work, existing configurations survive, backups contain both kinds of records, browser acceptance |
+| **0.2.1 – Swiss engine** | Basic Swiss pairings, points, byes, rounds, tournament match creation, standings | Even and odd groups run end-to-end; constraints enforced; byes and points correct; completed rounds persist; result corrections recalculate standings |
 | **0.3 – Advanced Swiss** | Configurable tiebreakers, advanced pairing policies, manual overrides, cross-group matches | No duplicate fixtures or double-counted external matches; tie/bye calculations tested; no silent constraint relaxation |
 | **0.4 – Multi-stage tournaments** | Qualification rules, wildcards, advancement, carry-over, championship stages | 45-character qualifying scenario can feed a 16-character final; cutoff ties handled explicitly; downstream dependencies respected |
 | **0.5 – Additional formats** | Round-robin, knockout, consolation stages, templates, further match-format support as needed | Complete competitions in each supported format; reusable configurations contain no previous results |
@@ -336,12 +347,16 @@ Decisions deferred until the relevant implementation milestone: exact pairing al
 
 ## 18. Current project status and handover
 
-**Version 0.1.0 – Foundation playtest.** Implementation packaged; acceptance gate remains open pending browser testing.
+**Version 0.1.0 – Foundation playtest.** User confirmed all acceptance tests passed on 29 November 2026. Manual reallocation works but is messy; defer tap-to-move/swapping UI to refinement (0.7).
 
 Implemented: 45-character catalogue with stable local slug IDs (not verified against existing game app); separate sets and original six-block allocation; manual and random grouping; editable round counts, scoring and bye preferences; one draft Swiss stage per tournament; multiple tournament configurations; validation and match/bye workload preview; finalise/reopen/archive; responsive PWA shell; IndexedDB single-snapshot persistence with version 1 validation and atomic transaction; full JSON backup/replace restore; local service-worker cache; generic dice icon. Future stage entities are accommodated by the nested stages array; the current validator deliberately restricts imports to one Swiss stage with no played rounds. Finalisation locks configuration until reopened; it does not create fixtures. Draft input changes persist on confirmation/blur. No cross-tab concurrency reconciliation or merge restore in this release. No original character artwork supplied for this project.
 
 Files: `index.html`, `style.css`, `src/catalogue.js`, `src/domain.js`, `src/storage.js`, `src/app.js`, `manifest.webmanifest`, `sw.js`, `icons/`, `tests/`, `README.md`. Plain ES modules; no build process or runtime dependencies. The release includes the full living specification.
 
-Verification: eight Node domain tests passed, including original blocks, random allocation, manual reassignment, validation, workload estimates, fractional points and backup schema round trip. JavaScript syntax checked. Actual browser smoke test was attempted but local navigation was blocked by the environment (ERR_BLOCKED_BY_ADMINISTRATOR); installation, IndexedDB reload, backup UI, mobile rendering and offline behaviour are not yet browser-verified. A runnable Playwright smoke test and manual acceptance checklist are included. No claim that the 0.1 offline acceptance gate has passed.
+Verification: eight Node domain tests passed, including original blocks, random allocation, manual reassignment, validation, workload estimates, fractional points and backup schema round trip. JavaScript syntax checked. Actual browser smoke test was attempted but local navigation was blocked by the environment (ERR_BLOCKED_BY_ADMINISTRATOR); installation, IndexedDB reload, backup UI, mobile rendering and offline behaviour are not yet browser-verified. A runnable Playwright smoke test and manual acceptance checklist are included. The user subsequently completed the acceptance checklist and confirmed all tests passed.
 
-Next step: deploy 0.1.0 on a separate GitHub Pages repository and run the README checklist. Fix any reported issues, then begin 0.2 – Swiss engine: pairing, bye execution, actual results and derived standings. Cross-group pairing and advanced tiebreakers remain 0.3; qualification and championship progression remain 0.4. No existing game app files were changed.
+**Version 0.2.0 – Shared match engine and standalone matches.** Implemented as a separate domain module (`src/matches.js`) and match UI controller (`src/match-ui.js`), integrated into the existing Matches tab. `data.matches` is the authoritative shared match collection. The context field is null for standalone records. The schema-2 validator currently rejects tournament-linked records until fixture reference integrity is implemented in 0.2.1. Schema-1 migration creates an empty matches array and retains all tournament records unchanged; the migrated snapshot is persisted on the next save. No database name, IndexedDB store, or Pages scope changes. Full backup includes both tournaments and matches; restoring any backup explicitly replaces both collections, including restoring an old backup with no match data. Export before restoring or updating. No cloud sync, no merge. Cache updated to 0.2.0 and includes both new modules.
+
+Verification: 18 automated Node domain tests pass (eight foundation regression tests, ten match/migration tests). Browser smoke test still blocked by local navigation policy (`ERR_BLOCKED_BY_ADMINISTRATOR`), so browser UI, real IndexedDB upgrade, and offline reload must be verified by the user. A new Playwright smoke script `tests/match_smoke.py` and README acceptance checklist are included. No actual user tournament or match data was accessed or changed.
+
+Next step: deploy 0.2.0 over the existing tournament-manager Pages repository, confirm the updated version and existing configuration preservation, then test standalone recording, series progression, random selection, edits, rematch, and backup/offline behaviour. Once accepted, proceed to 0.2.1: Swiss fixture generation, bye execution, tournament match recording through the shared match model and derived standings. Cross-group pairing and advanced tiebreakers remain 0.3; qualification and championship progression remain 0.4. No existing game app files were changed.
