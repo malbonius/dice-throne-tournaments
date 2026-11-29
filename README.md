@@ -1,4 +1,4 @@
-# Dice Throne Tournament Manager — 0.3.0
+# Dice Throne Tournament Manager — 0.3.1
 
 Advanced Swiss tournaments / playtest release. A separate, mobile-first, offline-capable PWA for personal Dice Throne tournaments. No backend, account, build step or external runtime dependencies.
 
@@ -115,3 +115,22 @@ On an odd group's next-round panel, the bye allocation policy is always visible.
 10. Verify standalone matches and previous Swiss behaviours remain functional.
 
 Run `npm test` for 41 automated tests (29 regression + 12 advanced). Run `python tests/advanced_smoke.py` with Playwright/Chromium installed for the focused UI test. Local browser navigation is blocked in the development environment; actual browser behaviour still needs acceptance testing.
+
+## 0.3.1 – Coordinated cross-group Swiss
+
+0.3.0 acceptance passed. The manual pairing adjustment section now has a gold heading, bordered panel and rotating disclosure chevron. It stays open after a swap. Other expandable sections also have a visible chevron.
+
+In Scoring, enable **Pair otherwise unpaired characters across groups**. On the active tournament's group overview, generate, preview and confirm a coordinated round. All groups with remaining configured rounds participate; odd groups contribute one otherwise unpaired character each. Those characters are paired across distinct groups, leaving at most one actual bye. The preview and workload show unique matches, not duplicate group references. Five groups of nine over four rounds produce 88 actual matches and four byes rather than 80 matches and 20 byes. Each cross-group match appears in both group histories but is recorded once. Finish all fixtures before generating the next coordinated round. Actual byes use the configured points and allocation policy; eligible recipients can be manually overridden. Cross-group participants are not bye recipients. Standings remain separate, with opponent-score tiebreakers using current stage-wide opponent records. Independent mode is unchanged and remains the default.
+
+**Update:** back up first; replace repository contents; confirm version 0.3.1. Schema 1–4 backups migrate to schema 5 without rewriting previous records. New backups require 0.3.1 or later. Cache version updated.
+
+### Acceptance checklist
+- Open an independent pairing preview; check the gold expandable heading, arrow and that the section stays open after swapping.
+- Create five groups of nine, four rounds each. Toggle cross-group mode and verify workload of 88 matches and four byes (80 matches and 20 byes with the toggle off).
+- Generate a coordinated round from the tournament overview. Expect 20 internal fixtures, two cross-group fixtures and one actual bye. Preview regeneration and cancellation must not save fixtures.
+- Confirm; view the same cross-group match from each group. Record the result once and verify both standings, no bye for either participant and only one record in Matches.
+- Test manual actual bye override and eligibility in the next round; try two odd groups (no actual bye).
+- Ensure no next round until all current fixtures finish; different configured round counts supported. Earlier stage rounds lock. Discard a wholly untouched latest coordinated round, including all shared fixtures and bye; confirm discard is unavailable after starting any fixture.
+- Check backup/export/import, existing independent groups, standalone matches, offline use and reload.
+
+Limitations: coordinated previews can be regenerated and actual byes overridden, but manual two-character swaps are currently limited to independent rounds. Cross-group selection prefers fewer prior external matches, then lower points; it is a bounded search rather than a global optimisation or full future-round feasibility solver. Existing conservative no-repeat round limits remain. Different round counts can make raw opponent-point comparisons unequal; no normalisation has been added. Browser smoke navigation was blocked by the environment; 51 automated domain/rendering tests and syntax checks passed, but live browser behaviour remains for acceptance testing.

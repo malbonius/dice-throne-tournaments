@@ -17,7 +17,7 @@ export function matchController({root,getData,commit,refresh,isActive,onReturn})
  let screen='list',id=null,draft=null,game=null,gameIndex=null,filter='all',source='standalone',search='',poolMode='all',poolIds=heroes.map(h=>h.id),poolSet='s1',working=false;
  const current=()=>getData().matches.find(m=>m.id===id);
  const editable=m=>fixtureEditable(getData().tournaments,m);
- const contextTitle=m=>{if(!m.context)return '';const c=m.context,t=getData().tournaments.find(t=>t.id===c.tournamentId),g=t?.stages.find(s=>s.id===c.stageId)?.groups.find(g=>g.id===c.groupId),r=g?.rounds.find(r=>r.id===c.roundId);return [t?.name,g?.name,r?'Round '+r.number:null].filter(Boolean).join(' · ');};
+ const contextTitle=m=>{if(!m.context)return '';const c=m.context,t=getData().tournaments.find(t=>t.id===c.tournamentId),g=t?.stages.find(s=>s.id===c.stageId)?.groups.find(g=>g.id===c.groupId),r=g?.rounds.find(r=>r.id===c.roundId);const other=t?.stages.find(s=>s.id===c.stageId)?.groups.find(g=>g.id===c.crossGroupId);return [t?.name,other?g?.name+' / '+other.name:g?.name,r?'Round '+r.number:null].filter(Boolean).join(' · ');};
  const reset=()=>{screen='list';id=null;draft=null;game=null;gameIndex=null;};
  const show=(s)=>{screen=s;refresh();window.scrollTo(0,0);};
  const getPool=()=>poolMode==='all'?heroes.map(h=>h.id):poolMode==='set'?sets.find(s=>s.id===poolSet).heroes.map(h=>h.id):poolIds;
