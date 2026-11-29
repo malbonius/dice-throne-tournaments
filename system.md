@@ -4,9 +4,9 @@
 
 | Field | Value |
 |---|---|
-| Document status | Foundation, standalone matches and Advanced Swiss accepted; cross-group release awaiting acceptance |
-| Document revision | 1.5 |
-| Application version | 0.3.1 – Cross-group Swiss playtest |
+| Document status | Foundation, standalone matches and all Advanced Swiss releases accepted; list cleanup patch awaiting acceptance |
+| Document revision | 1.6 |
+| Application version | 0.3.2 – List cleanup patch |
 | Date | 29 November 2026 |
 | Target platforms | Android and Windows; mobile-first progressive web app (PWA) |
 | Deployment | GitHub Pages; offline after initial installation and asset caching |
@@ -395,3 +395,10 @@ Next after 0.3.0 acceptance: **0.3.1 cross-group bye-reduction**. It must coordi
 Data: schema 5; schema 1–4 migration preserves prior records, settings and results. Each cross-group match is one shared match with primary `groupId`/`roundId` and additional `crossGroupId`/`crossRoundId` in context, referenced by both relevant round records. Validation enforces coordinated round sequence, ownership, unique fixtures, exact group membership, correct external/bye counts, repeat restrictions, actual bye eligibility, and no orphan matches. Round batch creation and discard are atomic at snapshot boundary; discard is permitted only if every fixture in the latest batch is untouched. Earlier stage rounds are locked, including fixtures of groups that finish earlier. Match histories count the record once. Group standings count only their own members; stage-wide actual opponent points and win records feed opponent-based tiebreakers, without treating external participants as byes. Raw opponent points are not normalised for different round counts. No changes to the game app. Coordinated preview supports regeneration and manual actual bye override; pair swaps are currently independent-mode only. Cross-group rounds record manual bye and repeat metadata; no manual swap metadata until that feature is supported.
 
 Verification: 51 Node tests passed (41 prior regression cases, 10 new cross-group cases), including the full 45-character five-group four-round simulation, shared-record scoring and Buchholz, actual bye eligibility, unequal round counts, result locks, batch discard, corrupt references, atomic rejection, migration and rendered controls. All JS syntax checks passed. Local Chromium smoke test remains blocked by ERR_BLOCKED_BY_ADMINISTRATOR; `tests/cross_smoke.py` is supplied for browser acceptance but not verified live. Next after acceptance: 0.4 multi-stage tournament qualification and championship progression. No actual user saves accessed or modified.
+
+
+**Version 0.3.1 acceptance:** User confirmed all tests passed and requested a quick way to delete tournaments and matches because test records were cluttering the lists.
+
+**Version 0.3.2 – List cleanup patch.** Every tournament card has a direct Delete action, regardless of draft, active, completed or archived status. Standalone match cards have a direct Delete action regardless of status. Both lists offer Select multiple, then Delete selected; only visible eligible records can be selected. Match source/status filters can narrow the list before selection. Confirmation is mandatory for each deletion or batch. Tournament confirmation states the number of associated match records that will also be deleted. Deleting a tournament permanently removes the tournament, all nested stages/groups/rounds/byes and all linked matches (including results, revisions and shared cross-group fixtures, counted once), in a single validated IndexedDB snapshot transaction. Unrelated tournaments and standalone matches are retained. Individual tournament fixtures remain protected from deletion; their tournament may be deleted as a whole, or an untouched latest round discarded under existing rules. Archive remains a non-destructive alternative to deletion. Standalone match deletion removes games and revision history. Deletion is irreversible except by restoring a prior backup. No automatic deletion or cleanup of existing records. No schema changes (schema 5); version and offline cache bumped to 0.3.2. Manual allocation UI unchanged. Multi-stage tournaments remain the next feature release, 0.4.
+
+Verification: 56 Node tests passed (51 regression, five deletion tests including cross-group cascade, unrelated data preservation, bulk operations, invalid selection rejection and standalone match controls/confirmation). JavaScript syntax checks passed. Mobile browser smoke test `tests/deletion_smoke.py` supplied; local Chromium navigation still blocked by ERR_BLOCKED_BY_ADMINISTRATOR. Actual browser UI, persistence and offline deletion remain for acceptance testing.

@@ -1,7 +1,7 @@
 import {heroes,sets,heroById} from './catalogue.js';
 import {validateFixtures,TIEBREAKERS,BYE_ADJUSTMENTS} from './swiss.js';
 import {validateMatch} from './matches.js';
-export const VERSION='0.3.1', SCHEMA=5;
+export const VERSION='0.3.2', SCHEMA=5;
 export const uid=()=>globalThis.crypto.randomUUID();
 export const now=()=>new Date().toISOString();
 export const rules=()=>({win:1,loss:0,draw:0.5,bye:1,allowDraw:false,byeAllocation:'lowest',repeat:'prohibit',opening:'random',bestOf:1,crossGroup:false,tiebreakers:['buchholz','wins','headToHead']});
@@ -20,3 +20,31 @@ export function validate(t){const errors=[],warnings=[];if(!t.name.trim())errors
 const isObj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const uniqueStrings=a=>Array.isArray(a)&&a.every(x=>typeof x==='string'&&x.length>0)&&new Set(a).size===a.length;
 export function validateBackup(data){if(isObj(data)&&data.schemaVersion===1&&Array.isArray(data.tournaments)&&!('matches' in data))data={...data,schemaVersion:SCHEMA,appVersion:VERSION,matches:[]};if(isObj(data)&&[2,3,4].includes(data.schemaVersion))data={...data,schemaVersion:SCHEMA,appVersion:VERSION};if(!isObj(data)||data.schemaVersion!==SCHEMA||!Array.isArray(data.tournaments)||!Array.isArray(data.matches))throw Error('Unsupported or invalid backup schema.');const ids=new Set();for(const t of data.tournaments){if(!isObj(t)||typeof t.id!=='string'||!t.id||ids.has(t.id)||typeof t.name!=='string'||!['draft','active','archived'].includes(t.status)||!uniqueStrings(t.entrantIds)||!t.entrantIds.every(id=>heroById.has(id))||!Array.isArray(t.stages)||t.stages.length!==1||typeof t.createdAt!=='string'||typeof t.updatedAt!=='string')throw Error('Invalid tournament record.');ids.add(t.id);const s=t.stages[0];if(!isObj(s)||typeof s.id!=='string'||s.tournamentId!==t.id||s.format!=='swiss'||!['draft','active'].includes(s.status)||!Array.isArray(s.groups)||!isObj(s.rules)||!Array.isArray(s.dependencies)||s.dependencies.length)throw Error('Invalid or unsupported stage.');const r=s.rules;if(!['win','loss','draw','bye'].every(k=>Number.isFinite(r[k]))||typeof r.allowDraw!=='boolean'||!['lowest','random','highest','manual','rotation','lowestSeed'].includes(r.byeAllocation)||!['prohibit','lastResort','allow'].includes(r.repeat)||![1,3,5].includes(r.bestOf)||!['random','seededHalves','seededAdjacent'].includes(r.opening)||typeof r.crossGroup!=='boolean'||!Array.isArray(r.tiebreakers)||new Set(r.tiebreakers).size!==r.tiebreakers.length||r.tiebreakers.some(k=>!Object.hasOwn(TIEBREAKERS,k))||(r.byeAdjustment!==undefined&&!Object.hasOwn(BYE_ADJUSTMENTS,r.byeAdjustment)))throw Error('Invalid stage rules.');const gids=new Set(),assigned=new Set();for(const g of s.groups){if(!isObj(g)||typeof g.id!=='string'||gids.has(g.id)||typeof g.name!=='string'||!uniqueStrings(g.entrantIds)||!Number.isInteger(g.roundCount)||g.roundCount<1||g.roundCount>45||!Array.isArray(g.rounds))throw Error('Invalid or unsupported group.');gids.add(g.id);for(const id of g.entrantIds){if(!t.entrantIds.includes(id)||assigned.has(id))throw Error('Invalid group membership.');assigned.add(id);}}if(t.status!=='draft'&&validate(t).errors.length)throw Error('Invalid active tournament configuration.');}const matchIds=new Set();for(const m of data.matches){validateMatch(m);if(matchIds.has(m.id))throw Error('Duplicate match ID.');matchIds.add(m.id);}validateFixtures(data);return data;}
+
+// Deletion is applied to a cloned snapshot by the persistence layer.
+export function tournamentDeletionPlan(data, ids){
+ const selected=new Set(ids);
+ if(!selected.size)throw Error('Select at least one tournament.');
+ const tournaments=data.tournaments.filter(t=>selected.has(t.id));
+ if(tournaments.length!==selected.size)throw Error('Tournament not found.');
+ const matches=data.matches.filter(m=>selected.has(m.context?.tournamentId));
+ return {tournaments,matches};
+}
+export function deleteTournaments(data, ids){
+ const {tournaments,matches}=tournamentDeletionPlan(data,ids);
+ const tIds=new Set(tournaments.map(t=>t.id)),mIds=new Set(matches.map(m=>m.id));
+ data.tournaments=data.tournaments.filter(t=>!tIds.has(t.id));
+ data.matches=data.matches.filter(m=>!mIds.has(m.id));
+}
+export function standaloneDeletionPlan(data, ids){
+ const selected=new Set(ids);
+ if(!selected.size)throw Error('Select at least one match.');
+ const matches=data.matches.filter(m=>selected.has(m.id));
+ if(matches.length!==selected.size)throw Error('Match not found.');
+ if(matches.some(m=>m.context))throw Error('Tournament fixtures cannot be deleted individually. Delete their tournament or discard an untouched round instead.');
+ return matches;
+}
+export function deleteStandaloneMatches(data, ids){
+ const selected=new Set(standaloneDeletionPlan(data,ids).map(m=>m.id));
+ data.matches=data.matches.filter(m=>!selected.has(m.id));
+}

@@ -7,3 +7,6 @@ textarea{font:inherit;color:var(--text);background:#121927;border:1px solid var(
 
 /* Clear disclosure affordance for touch and keyboard use. */
 details>summary{list-style:none;gap:10px;justify-content:space-between}details>summary::-webkit-details-marker{display:none}details>summary::after{content:'';display:block;width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin:0 6px 5px 0;flex-shrink:0}details[open]>summary::after{transform:rotate(225deg);margin-bottom:-4px}details>summary:focus-visible{outline:2px solid var(--gold);outline-offset:3px}.pairing-adjust{border:1px solid var(--line);border-radius:10px;padding:0 12px 0;margin:12px 0;background:#121927}.pairing-adjust>summary{color:var(--gold)}.pairing-adjust[open]{padding-bottom:12px}
+
+/* List cleanup controls */
+.cleanup-controls{margin:12px 0}.cleanup-check{margin:-4px 0 10px;padding-bottom:8px;border-bottom:1px solid var(--line);color:var(--gold)}

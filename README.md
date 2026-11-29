@@ -1,4 +1,4 @@
-# Dice Throne Tournament Manager — 0.3.1
+# Dice Throne Tournament Manager — 0.3.2
 
 Advanced Swiss tournaments / playtest release. A separate, mobile-first, offline-capable PWA for personal Dice Throne tournaments. No backend, account, build step or external runtime dependencies.
 
@@ -134,3 +134,10 @@ In Scoring, enable **Pair otherwise unpaired characters across groups**. On the 
 - Check backup/export/import, existing independent groups, standalone matches, offline use and reload.
 
 Limitations: coordinated previews can be regenerated and actual byes overridden, but manual two-character swaps are currently limited to independent rounds. Cross-group selection prefers fewer prior external matches, then lower points; it is a bounded search rather than a global optimisation or full future-round feasibility solver. Existing conservative no-repeat round limits remain. Different round counts can make raw opponent-point comparisons unequal; no normalisation has been added. Browser smoke navigation was blocked by the environment; 51 automated domain/rendering tests and syntax checks passed, but live browser behaviour remains for acceptance testing.
+
+
+## 0.3.2 – Quick list cleanup
+
+0.3.1 acceptance passed. On the Tournaments and Matches lists, use **Delete** on a card, or **Select multiple**, tick the records, and press **Delete selected**. The match list supports deleting standalone records only; tournament fixtures must be removed with their tournament or through the existing untouched-round discard feature. Match filters can be used before bulk selection. All deletions require confirmation. A tournament deletion removes its entire record and all linked match results, including shared cross-group fixtures, but preserves unrelated records. Export a backup first if you may want the results later. Archive is still available for retaining tournament history. No schema migration (schema 5); replace repository files and verify version 0.3.2.
+
+Acceptance checks: cancel a deletion; delete a draft and a standalone match directly from the lists; bulk-delete several selected records without removing unselected ones; delete an expendable tournament with generated fixtures and recorded results, check its fixtures disappear from Matches but other records remain; ensure individual tournament fixtures have no delete control; reload and check deleted records remain gone, including after offline use. Run `npm test` (56 passed in development) and `python tests/deletion_smoke.py` with Playwright/Chromium. Local navigation blocked in development; browser checks outstanding.
