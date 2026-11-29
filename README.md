@@ -1,4 +1,4 @@
-# Dice Throne Tournament Manager — 0.3.2
+# Dice Throne Tournament Manager — 0.4.0
 
 Advanced Swiss tournaments / playtest release. A separate, mobile-first, offline-capable PWA for personal Dice Throne tournaments. No backend, account, build step or external runtime dependencies.
 
@@ -141,3 +141,16 @@ Limitations: coordinated previews can be regenerated and actual byes overridden,
 0.3.1 acceptance passed. On the Tournaments and Matches lists, use **Delete** on a card, or **Select multiple**, tick the records, and press **Delete selected**. The match list supports deleting standalone records only; tournament fixtures must be removed with their tournament or through the existing untouched-round discard feature. Match filters can be used before bulk selection. All deletions require confirmation. A tournament deletion removes its entire record and all linked match results, including shared cross-group fixtures, but preserves unrelated records. Export a backup first if you may want the results later. Archive is still available for retaining tournament history. No schema migration (schema 5); replace repository files and verify version 0.3.2.
 
 Acceptance checks: cancel a deletion; delete a draft and a standalone match directly from the lists; bulk-delete several selected records without removing unselected ones; delete an expendable tournament with generated fixtures and recorded results, check its fixtures disappear from Matches but other records remain; ensure individual tournament fixtures have no delete control; reload and check deleted records remain gone, including after offline use. Run `npm test` (56 passed in development) and `python tests/deletion_smoke.py` with Playwright/Chromium. Local navigation blocked in development; browser checks outstanding.
+
+
+## 0.4.0 – Sequential multi-stage Swiss
+
+0.3.2 acceptance passed. Update the existing repository as usual, after exporting a backup. Schema 6 automatically migrates prior snapshots; old app versions cannot read new schema-6 exports. Verify Settings displays 0.4.0.
+
+1. Finish all qualifying groups. From the tournament overview, below the group cards, open **Advance to another stage**.
+2. Enter a stage name, then select a qualification policy. Top places per group lets you choose a different quota for each group. For the six original blocks, enter 3, 3, 3, 3, 3, 1 for a 16-character championship.
+3. Press **Preview qualifiers**. If the cutoff is tied, tick exactly the requested number of characters from the tied set(s). Wildcards use points per scheduled round; unresolved group cutoffs cannot be combined with wildcards automatically in this release. Use manual selection for that combination.
+4. Press **Confirm and configure stage**. This locks previous results and creates a saved pending stage. Allocate the qualified characters into groups (one group is the default), choose round counts and scoring, and finalise. Points, byes and repeat history reset for each stage.
+5. Play the stage normally. Use the stage selector to revisit earlier results. Their fixtures remain read-only. You may append further sequential stages. Before generating any fixtures in a new stage you can reopen setup; cancel a pending stage to unlock its source.
+
+Acceptance: test migration, qualification preview and exact cutoff resolution, different quotas, manual/wildcard/threshold selection, fresh points, configurable stage groups/rules, stage completion, earlier-result locks, navigation, cancellation of pending stage, multi-stage deletion, backup/restore and offline reload. `npm test` executes automated tests; `tests/stage_smoke.py` is a mobile browser smoke script (local navigation blocked in the development environment). Parallel branches, advance planning, score carry-over and play-off fixtures are deferred; 0.4.1 is the proposed extended advancement increment.
