@@ -1,4 +1,4 @@
-# Dice Throne Tournament Manager — 0.5.0
+# Dice Throne Tournament Manager — 0.5.1
 
 Advanced Swiss tournaments / playtest release. A separate, mobile-first, offline-capable PWA for personal Dice Throne tournaments. No backend, account, build step or external runtime dependencies.
 
@@ -178,3 +178,10 @@ Choose **Stage format** in Groups (Swiss, Round-robin, Single elimination). Form
 Save a valid first-stage configuration from Review or the first stage overview using **Save as template**. In the Tournaments home screen expand **Saved templates**, then Create from template or Delete. Templates copy characters, groups, rules, format and the first stage's optional saved next-stage plan (with new group IDs), not fixtures, results or actual later stages. Editing the format or group membership of the draft clears a copied plan; recreate it after finalising. Template deletion never removes tournaments. Full backups include templates.
 
 Tests: `npm test` (84 passing), including schedules and brackets for 2–45 entrants, mixed-format qualification, template integrity, and migration. Local browser smoke attempted but navigation blocked; test mobile workflow, persistence and offline operation on deployment.
+
+
+## 0.5.1 – Format-sensitive configuration and progressive knockout bracket
+
+User feedback on 0.5.0: group allocation and league tables are inappropriate for single elimination. New knockout drafts automatically consolidate selected entrants into one seeded bracket. Format selection rerenders the setup step; the bracket step offers seed randomisation, automatic rounds and advance counts instead of group management. Match rules retain series length only. Switching back to Swiss or round-robin restores group controls, but the original group allocation is not restored automatically. Existing multi-bracket knockout drafts require explicit conversion before finalisation; existing activated multi-bracket stages and their fixtures are preserved and displayed separately. Schema remains 8.
+
+The single-bracket stage overview shows an interactive horizontal bracket rather than standings or group navigation. Future slots fill as each result is recorded, including partial rounds; automatic first-round advancement is visible from the start. Match cards open the shared result screen. Next-round preview and confirmation are still required before fixtures become playable; untouched-round discard remains available. On narrow displays scroll horizontally inside the bracket. Qualification rankings are still calculated internally. 88 automated tests pass (84 regression and four new tests); JS syntax checks pass. Browser smoke test blocked by ERR_BLOCKED_BY_ADMINISTRATOR. Acceptance remains outstanding for 0.5.0/0.5.1.

@@ -5,8 +5,31 @@ const fail=(ok,msg)=>{if(!ok)throw Error(msg);};
 export const formatRounds=(format,n)=>n<2?1:format==='roundRobin'?n-1+n%2:format==='knockout'?Math.ceil(Math.log2(n)):Math.ceil(Math.log2(n));
 export function syncFormat(s){if(s.format==='swiss'){delete s.rules.format;return;}s.rules.format=s.format;s.rules.crossGroup=false;s.rules.repeat='prohibit';if(s.format==='knockout')s.rules.allowDraw=false;for(const g of s.groups)g.roundCount=formatRounds(s.format,g.entrantIds.length);}
 export function setFormat(s,format){fail(Object.hasOwn(FORMATS,format)&&!s.groups.some(g=>g.rounds.length),'Invalid format change.');s.format=format;syncFormat(s);if(format==='swiss')for(const g of s.groups)g.roundCount=formatRounds(format,g.entrantIds.length);}
+// A new knockout stage has one internal bracket, never separate qualifying pools.
+export function singleBracket(s,ids){return s.groups.length===1&&s.groups[0].entrantIds.length===ids.length&&ids.every(id=>s.groups[0].entrantIds.includes(id));}
+export function configureBracket(s,ids){
+ fail(s.format==='knockout'&&!s.groups.some(g=>g.rounds.length),'Cannot change a bracket with fixtures.');
+ const ordered=[...new Set([...s.groups.flatMap(g=>g.entrantIds),...ids])].filter(id=>ids.includes(id));
+ const g=s.groups.length===1?s.groups[0]:{id:crypto.randomUUID(),rounds:[]};
+ g.name='Bracket';g.entrantIds=ordered;s.groups=[g];syncFormat(s);return g;
+}
 export function robinRound(ids,index){let a=[...ids];if(a.length%2)a.push(null);for(let i=0;i<index;i++)a=[a[0],a.at(-1),...a.slice(1,-1)];const pairs=[];let byeId=null;for(let i=0;i<a.length/2;i++){const p=[a[i],a[a.length-1-i]];if(p.includes(null))byeId=p.find(Boolean);else pairs.push(p);}return {pairs,byeId};}
 function bracket(ids){let order=[1,2];while(order.length<ids.length){const size=order.length*2;order=order.flatMap(x=>[x,size+1-x]);}return order.map(x=>ids[x-1]??null);}
+// Read-only bracket projection: null is an empty seed; undefined is an unresolved feeder.
+export function bracketProgress(g,matches){
+ let slots=bracket(g.entrantIds),rounds=[];const map=new Map(matches.map(m=>[m.id,m]));
+ for(let i=0;i<g.roundCount;i++){
+  const r=g.rounds[i],fixtures=(r?.matchIds??[]).map(id=>map.get(id)),nodes=[],next=[];
+  for(let j=0;j<slots.length;j+=2){
+   const pair=slots.slice(j,j+2),[a,b]=pair;
+   const automatic=i===0&&pair.includes(null),match=a&&b?fixtures.find(m=>m?.entrantIds.includes(a)&&m.entrantIds.includes(b)):null;
+   const res=match?seriesResult(match):null,winner=automatic?(a||b):res?.complete?res.outcome:undefined;
+   nodes.push({pair,automatic,match,winner});next.push(winner);
+  }
+  rounds.push(nodes);slots=next;
+ }
+ return {rounds,champion:slots[0]};
+}
 function pairSlots(slots){const pairs=[],advanceIds=[];for(let i=0;i<slots.length;i+=2){const p=slots.slice(i,i+2);if(p.every(Boolean))pairs.push(p);else if(p.some(Boolean))advanceIds.push(p.find(Boolean));}return {pairs,advanceIds,byeId:null};}
 function nextSlots(slots,round,map){const result=[];for(let i=0;i<slots.length;i+=2){const [a,b]=slots.slice(i,i+2);if(!a||!b){result.push(a||b);continue;}const m=round.matchIds.map(id=>map.get(id)).find(m=>m?.entrantIds.includes(a)&&m.entrantIds.includes(b));fail(m?.status==='completed','Finish outstanding knockout matches first.');const winner=seriesResult(m).outcome;fail(winner===a||winner===b,'Knockout requires a decisive result.');result.push(winner);}return result;}
 export function fixedProposal(g,format,matches){const index=g.rounds.length;fail(index<g.roundCount,'All rounds have been generated.');const map=new Map(matches.map(m=>[m.id,m]));fail(g.rounds.every(r=>r.matchIds.every(id=>map.get(id)?.status==='completed')),'Finish outstanding fixtures first.');if(format==='roundRobin')return {number:index+1,...robinRound(g.entrantIds,index)};let slots=bracket(g.entrantIds);for(const r of g.rounds)slots=nextSlots(slots,r,map);return {number:index+1,...pairSlots(slots)};}
