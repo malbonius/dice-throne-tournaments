@@ -1,4 +1,4 @@
-# Dice Throne Tournament Manager — 0.4.1
+# Dice Throne Tournament Manager — 0.5.0
 
 Advanced Swiss tournaments / playtest release. A separate, mobile-first, offline-capable PWA for personal Dice Throne tournaments. No backend, account, build step or external runtime dependencies.
 
@@ -167,3 +167,14 @@ Acceptance: test migration, qualification preview and exact cutoff resolution, d
 - Automated tests: 75 passed, including 66 regression and 9 new tests. The browser smoke attempt was blocked by ERR_BLOCKED_BY_ADMINISTRATOR. Test actual UI and offline persistence manually.
 
 Acceptance: save a plan before round one, reload, finish source, apply saved plan, select remaining entrants for a consolation branch, alternate between branches, confirm source stays locked, test cancel with another branch present, test all four carry modes, verify starting points do not inflate wins, confirm prior saves and offline operation.
+
+
+## 0.5.0 – Round-robin, single elimination and templates
+
+0.4.1 acceptance passed. Before updating, export your backup. Schema 8 adds templates and supports fixed-format fixtures; schema 1–7 migrate without changing match history. Settings should show 0.5.0.
+
+Choose **Stage format** in Groups (Swiss, Round-robin, Single elimination). Format applies to the whole stage; groups may still progress independently. Round-robin generates one fixed rotation, meeting every opponent once; odd groups receive exactly one bye per character over the schedule. Bye points and standings remain configurable. Single elimination uses group order as seeding, fixed bracket, decisive best-of-one/three/five series, first-round automatic advances with no win or points. Equal elimination rounds share rank; the final winner is first. Neither fixed format supports cross-group pairings, manual pairing swaps or editable round counts. Advance a completed stage as usual and choose the next format in Groups.
+
+Save a valid first-stage configuration from Review or the first stage overview using **Save as template**. In the Tournaments home screen expand **Saved templates**, then Create from template or Delete. Templates copy characters, groups, rules, format and the first stage's optional saved next-stage plan (with new group IDs), not fixtures, results or actual later stages. Editing the format or group membership of the draft clears a copied plan; recreate it after finalising. Template deletion never removes tournaments. Full backups include templates.
+
+Tests: `npm test` (84 passing), including schedules and brackets for 2–45 entrants, mixed-format qualification, template integrity, and migration. Local browser smoke attempted but navigation blocked; test mobile workflow, persistence and offline operation on deployment.
