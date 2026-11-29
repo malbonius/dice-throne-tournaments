@@ -1,0 +1,347 @@
+# Dice Throne Tournament Manager
+
+## System specification and development roadmap
+
+| Field | Value |
+|---|---|
+| Document status | Foundation implemented; browser acceptance pending |
+| Document revision | 1.1 |
+| Application version | 0.1.0 – Foundation playtest |
+| Date | 29 November 2026 |
+| Target platforms | Android and Windows; mobile-first progressive web app (PWA) |
+| Deployment | GitHub Pages; offline after initial installation and asset caching |
+
+This document is the living technical and functional reference for the project. Update it as features are implemented, decisions change, defects are discovered and releases are prepared. Planned functionality must not be described as implemented until it has been built and tested.
+
+## 1. Purpose and scope
+
+Build a standalone, offline-capable tournament manager for Dice Throne in which the characters, rather than human players, are tournament entrants. The initial use case is a personal tournament played manually, with the user recording the results. The engine must support different tournament sizes and structures, including independent qualifying Swiss tournaments feeding into a championship tournament.
+
+The application should be a general configurable tournament engine with a Dice Throne-specific presentation layer and character catalogue. It must not be hardcoded to one tournament involving all 45 characters.
+
+### Design principles
+
+- Mobile-first, responsive interface; usable on Android and desktop Windows.
+- Offline operation without an account, backend or internet dependency after initial installation.
+- Fast manual result entry, with optional detailed statistics.
+- Configurable points, byes, pairings, rounds, tiebreakers and advancement.
+- Independent modules for tournament orchestration, pairing, standings, advancement, statistics, persistence and UI.
+- Historical records preserved across releases and application updates.
+- Standalone initially; future integration with the existing Dice Throne game application must not be required for ordinary operation.
+- The match and bye records are authoritative. Standings and statistics are derived, not independent mutable totals.
+
+## 2. Character catalogue
+
+Include the following 45 characters at launch. Each character has a stable unique ID, display name, set identifier and optional portrait/artwork reference. Reuse existing Dice Throne assets and identifiers where practical, after inspecting the source project. Do not invent compatibility with identifiers that have not yet been inspected.
+
+| Set | Characters | Count |
+|---|---|---:|
+| Season One Rerolled | Barbarian, Moon Elf, Pyromancer, Shadow Thief, Monk, Paladin, Ninja, Treant | 8 |
+| Season Two | Gunslinger, Samurai, Tactician, Huntress, Cursed Pirate, Artificer, Seraph, Vampire Lord | 8 |
+| Outcasts | Headless Horseman, Necromancer, Pale Lady, Raveness | 4 |
+| Vanguard | Druid, Duelist, Forgemaster, Sun Elf | 4 |
+| Marvel | Black Panther, Black Widow, Captain Marvel, Doctor Strange, Loki, Scarlet Witch, Spider-Man, Thor | 8 |
+| X-Men | Cyclops, Gambit, Iceman, Jean Grey, Psylocke, Rogue, Storm, Wolverine | 8 |
+| Individual releases | Alchemist, Deadpool, Krampus, Mystic Brawler, Santa | 5 |
+| **Total** | | **45** |
+
+Outcasts and Vanguard remain separate catalogue sets but may be combined into a single qualifying block of eight. Tournament groups must be independent of catalogue sets. The catalogue should be extensible for future character releases without invalidating existing records.
+
+## 3. Tournament lifecycle and creation
+
+A tournament may be in draft, active, completed or archived state. Support multiple concurrent tournaments. The user can create a tournament, choose characters, configure its stages, review the expected workload, generate pairings, record results, advance qualifiers and archive the finished competition.
+
+Creation settings:
+
+| Setting | Options |
+|---|---|
+| Name | Custom tournament name |
+| Entrants | Select individually, by set, all, or random subset |
+| Stages | One or multiple; configurable independently |
+| Formats | Swiss first; round-robin and knockout in later versions |
+| Groups | Custom number, sizes, names and assignments |
+| Group allocation | Manual, random, by set or combined sets |
+| Rounds | Recommended or manual; different values per group permitted |
+| Match length | Best of 1, 3 or 5 |
+| Draws | Allowed or disallowed per stage |
+| Points and byes | Per-stage defaults with explicit group overrides if supported |
+| Tiebreakers | Ordered configurable list |
+| Seeding | Random, manual or historical performance |
+| Qualification | Configurable rules and destinations |
+| Optional statistics | Select which fields appear during result entry |
+
+Preview the configuration before activation, including validation warnings, expected matches and byes, estimated play time and proposed advancement. Allow reusable templates once the relevant feature is implemented. Templates copy rules, not historical results.
+
+### 3.1 Stage model
+
+A tournament contains stages, stages contain groups (a single group for an unpartitioned stage), and groups contain rounds and participating character IDs. Advancement connects stages; a championship and a consolation stage can both follow qualification. Stage/group membership is separate from the character catalogue. Prevent duplicate entry into a single stage unless an explicitly supported future format requires it.
+
+Stages progress independently where their dependencies allow. A stage requiring qualifiers cannot start until its relevant source groups are complete and qualification is confirmed. No new Swiss round in a group may be committed until the previous round is resolved. Cross-group matches introduce dependencies between the affected groups.
+
+### 3.2 Example configurations for the original 45-character tournament
+
+These are examples, not mandatory templates or fixed rules.
+
+| Format | Groups | Qualifying rounds | Advancement | Championship | Total matches* | Qualifying byes* |
+|---|---|---|---|---|---:|---:|
+| Six independent groups | 8, 8, 8, 8, 8, 5 | 3 in each eight; 4 in five | 3 per eight, 1 from five | 16 entrants, 4 rounds | 100 | 4 |
+| Five equal groups | 9, 9, 9, 9, 9 | 4 each | Top 3 each + 1 wildcard | 16 entrants, 4 rounds | 112 | 20 |
+| Five equal groups with cross-group matches | 9, 9, 9, 9, 9 | 4 each | Top 3 each + 1 wildcard | 16 entrants, 4 rounds | 120 | 4 |
+| Three larger groups | 16, 16, 13 | 4 each | 6, 6, 4 | 16 entrants, 4 rounds | 120 | 4 |
+
+*Assumes all entrants remain active, best-of-one matches, no additional play-offs and feasible pairings. In cross-group mode, the figures assume two cross-group matches per qualifying round. A fifth championship round adds eight matches in these examples. The first format has unequal qualification rates; the second has many byes; the third changes the independent Swiss format; the fourth combines original blocks. The user will select the actual format at tournament creation.
+
+## 4. Swiss tournament engine
+
+### 4.1 Scoring
+
+Allow numeric points for a victory, draw, defeat and bye. Support fractional values. Default: win 1, loss 0, bye 1; draws disabled. If enabled, propose 0.5 points for a draw, editable by the user. Match points, actual wins, losses, draws and byes are distinct values. A bye never counts as a played match or career victory.
+
+Snapshot the rules used by each active stage. Changes to rules after play has begun require an explicit warning and recalculation/review; do not silently rewrite past results.
+
+### 4.2 Round recommendations
+
+| Entrants | Suggested Swiss rounds |
+|---|---|
+| 2–3 | 1–3, subject to group size and bye policy |
+| 4 | 2–3 |
+| 5–6 | 3–4 |
+| 7–8 | 3–4 |
+| 9–12 | 4–5 |
+| 13–16 | 4–5 |
+| 17–24 | 5–6 |
+| 25–32 | 5–6 |
+| 33–45 | 6–7 |
+
+The lower end favours efficiency; the upper end gives more opportunity to distinguish entrants. Recommendations are heuristics, not guarantees of unique standings or feasible future pairings. For independent groups, the theoretical no-repeat scheduling limit is n−1 rounds for even n, or n rounds for odd n with one bye per round and a full rotation. This is not a guarantee that every Swiss pairing sequence can reach that limit. Offer a five-round round-robin alternative for five entrants when that format is implemented.
+
+### 4.3 Pairing priorities
+
+1. No self-pairings, duplicate appearances in a round or pairings involving ineligible entrants.
+2. Enforce the configured repeat-opponent and bye eligibility rules.
+3. Prefer pairing entrants with equal tournament points; minimise score differences when necessary.
+4. Apply stage-specific preferences and seeded/random ordering as appropriate.
+5. Evaluate complete group pairings rather than greedily pairing until the final match is impossible.
+
+Pairings must be reproducible from recorded rules, relevant standings and a saved random seed or pairing-generation record. Support random, manual-seeded and top-half-versus-bottom-half opening rounds. Allow same-set pairing preferences, avoidance of opponents from a previous stage, and random, balanced or manual initiative assignment. Starting-player allocation must be optional so the physical game's initiative roll can still determine who starts.
+
+Repeat policy: prohibit within the current stage, allow only as a last resort, or unrestricted. Recommended default is no repeats within a stage, with a clear exception workflow if no valid solution exists. If a legal pairing cannot be found, report the reason and offer explicit resolution options; never silently relax a hard rule.
+
+Preview pairings before commitment. Manual rearrangement must validate all participants and constraints; hard invariants cannot be overridden. Record deliberate overrides and their reasons. Do not regenerate completed or in-progress matches automatically.
+
+## 5. Byes and cross-group matches
+
+### 5.1 Bye policy
+
+Award full-win points, half-win points, a fixed custom value or zero. Bye points may affect standings, but not games played, head-to-head records, win percentage, streaks or Elo.
+
+Allocation options: lowest-ranked eligible character (default), highest-ranked eligible, random, lowest initial seed, manual, or rotation. Opening-round default when unseeded is random; subsequent defaults use current standings. Avoid a second bye until all eligible characters have had one, unless the user explicitly overrides the rule or the configured constraints require a different policy. Record bye type, recipient, points, round, allocation method and any override.
+
+### 5.2 Modified Swiss cross-group pairing
+
+Optional mode: odd-sized groups may nominate their otherwise unpaired characters for cross-group matches rather than awarding each a bye. Pair nominees across different groups where feasible; award ordinary match points to both characters' respective standings. Any remaining unmatched nominee receives a normal bye under the selected policy.
+
+For five groups of nine, a fully feasible synchronised round consists of 20 internal matches, two cross-group matches and one bye. A cross-group match is stored once with both group references; it contributes to both groups without being counted twice in overall workload or career statistics. Enforce stage-wide repeat constraints. A shared round coordinator manages dependencies and prevents an affected group advancing before its external match is resolved. If rounds differ by group, only groups eligible for a shared pairing cycle participate; warn when the expected cross-group reduction cannot be achieved.
+
+This is a custom tournament format, not a claim of conformity with any official Swiss pairing standard. The choice of cross-group nominees should account for prior nominations and actual byes, as these are not the same event.
+
+## 6. Matches and result entry
+
+Allow matches to be played in any order within an available round. Match states: unplayed, in progress, completed, postponed and cancelled. A bye is an explicit separate outcome, not a fake match against an unnamed opponent. Cancelled or unresolved matches require an explicit resolution before advancing a round.
+
+The result screen should show both character portraits, names, current records and large touch-friendly winner controls. A winner is the only mandatory manual entry for a decisive best-of-one match. Draws, where allowed, and individual game results in multi-game matches must also be supported. Do not preselect a winner or invent optional values in the real application.
+
+| Data | Requirement |
+|---|---|
+| Tournament, stage, round, group(s), match ID and character IDs | Automatic |
+| Outcome, winner/loser or draw | Required to resolve a played match |
+| Tournament points | Derived from applicable rules |
+| Result timestamp / date played | Automatic and editable where appropriate |
+| Starting player | Optional; unknown allowed |
+| Starting health | Configurable, recorded if known |
+| Final health of both characters | Optional |
+| Final combat points of both | Optional |
+| Turns and match duration | Optional |
+| Ultimate abilities activated | Optional |
+| Notes | Optional |
+| Individual game results | Required where a series is being recorded game by game |
+
+For best-of-three/five, distinguish series-level match results from individual game results. Stop a decisive series once the necessary number of victories is reached; define drawn-game handling before enabling draws in a multi-game format. Unknown statistics must be stored as null/unrecorded, not zero. Optional health and CP inputs must accommodate actual recorded values rather than arbitrarily restrict them to a misleading maximum.
+
+## 7. Standings and tiebreakers
+
+Display rank, character, matches played, wins, losses, draws where enabled, byes, points and selected tiebreakers. Indicate current qualification positions and provisional standings whilst a round is incomplete. Clicking a character opens its tournament record and calculation details.
+
+Configurable ordered tiebreakers:
+
+- Actual match victories (exclude byes).
+- Buchholz (sum of opponents' tournament points).
+- Median Buchholz (remove highest and lowest opponent contributions, with defined behaviour for too few opponents).
+- Sonneborn–Berger (opponent score weighted by the result).
+- Opponent win percentage.
+- Head-to-head, where relevant and sufficiently complete for the tied group.
+- Health differential and average winning health.
+- Game differential for multi-game matches.
+- Fewest byes.
+- Additional play-off or recorded random draw to resolve remaining ties.
+
+Recommended order: points, Buchholz, actual victories, head-to-head when applicable; unresolved qualification/championship ties require an explicit resolution. Display shared ranks where the chosen rules do not distinguish entrants. Stable display ordering must not silently determine advancement.
+
+Health-based tiebreakers are opt-in because healing and other character mechanics can bias them. Missing optional data must not be mistaken for zero health. Define a consistent missing-data policy or reject a tiebreaker for an affected comparison.
+
+Before implementing advanced opponent-based tiebreakers, settle and document their precise bye adjustments, handling of incomplete rounds and cross-group opponent scores. Do not treat an unplayed bye as a real opponent with zero points. If cross-group groups have unequal schedules, show a comparability warning and use a defined normalisation method where configured. Display actual calculation details and the selected policy.
+
+## 8. Qualification and advancement
+
+Support fixed qualifiers per group, individually specified group quotas, percentages with an explicit rounding policy, minimum points, minimum wins, wildcards, manual selection and inverse qualification for consolation stages. Combine methods without duplicate entrants. Validate that the destination stage can accommodate the result.
+
+For cross-group wildcards, allow normalised points per scheduled round and configured strength-of-schedule measures rather than simply comparing raw points from unequal schedules. Warn that independent groups cannot be compared perfectly. Resolve cutoff ties before confirming advancement. Show source group, final rank, selection reason, points and tiebreakers.
+
+Carry-over options: full reset (default), retain points, retain relevant previous results, qualification bonuses, or seeding only. Keep the original result records intact; inherited results/bonuses must be referenced or separately identified, never duplicated as newly played career matches. Separate rules governing whether inherited results affect opponent history and standings must be explicit.
+
+## 9. Tournament workload calculator
+
+Preview number of entrants, rounds, real matches, byes, potential series games, estimated play time and validation warnings. For an independent Swiss group of n active entrants, a full round contains floor(n/2) matches and n mod 2 byes. Sum across all groups and their configured round counts. In a shared cycle with k eligible odd groups, the theoretical additional cross-group matches are floor(k/2), leaving k mod 2 byes; actual numbers depend on legal pairings.
+
+For single-game matches, estimated play time equals total matches multiplied by the user-selected average game duration. For series, show a range or clearly labelled assumption about games per match. Exclude unknown play-offs and future conditional entrants from exact totals; identify estimates as such. Show per-stage and tournament totals. Warn about impossible sizes, invalid quotas, repeat limits and incomparable wildcard records.
+
+## 10. Historical statistics
+
+All completed played matches contribute once to historical statistics. Keep current tournament standings separate from career statistics. Provide character profiles, overall rankings and filtering by tournament, stage, date and set where applicable.
+
+Planned statistics: played, won, lost, drawn, win percentage; tournaments entered, qualifications, titles, placement; average recorded health, turns and duration; starting-player win rate; recent form and streaks; opponent strength; results against sets and individual characters. Use explicit sample counts for statistics based on optional data. Report draws separately and define win percentage as actual wins divided by played matches including draws.
+
+A 45-character head-to-head matrix should show results, win percentages and sample sizes for each pairing. No data is distinct from 0% wins. Avoid interpreting personal play records as objective character balance.
+
+Optional Elo: initial rating 1500; configurable or documented K factor and update formula; no changes from byes. Apply each rated match once, using stable chronological ordering (with a deterministic tie-break key). Define whether series or individual games are the unit of rating before enabling the feature. Correcting a result must replay affected rating history. Ratings may optionally seed later tournaments; historical seeds already committed should not be retroactively changed.
+
+## 11. Mobile interface
+
+Four principal navigation sections: **Tournaments**, **Matches**, **Characters**, **Statistics**. Settings and backup controls should be readily accessible. The home screen shows active tournaments, stage/group progress, outstanding matches and the ability to resume. Tournament detail shows its configuration, stages, standings, rounds and advancement.
+
+- Large touch targets, responsive cards, compact tables and readable typography.
+- No essential actions dependent on hover; desktop may provide supplementary hover details.
+- Character artwork and consistent visual identity, subject to supplied assets.
+- Filter pending/completed matches by tournament, stage, group or character.
+- Random Next Match: select an available unplayed match from the chosen scope, not a locked future round.
+- Confirmation for destructive changes and clear errors for invalid configurations.
+- Provide textual indicators alongside colour for standings and status.
+
+## 12. Architecture and data model
+
+The proposed module boundaries below are logical responsibilities, not a final file tree. Select exact technology and paths during the foundation phase.
+
+| Module | Responsibility |
+|---|---|
+| Character catalogue | Stable IDs, set metadata, artwork references |
+| Tournament domain | Tournament, stage and group lifecycle; configuration validation |
+| Pairing engine | Swiss matching, constraints, seeding, byes and cross-group pairing |
+| Results service | Match lifecycle, result entry, corrections and validation |
+| Standings engine | Pure derived points, ranks and tiebreaker calculations |
+| Advancement engine | Qualifier selection, tie resolution and stage dependencies |
+| Statistics engine | Career records, match-up matrix, ratings and filters |
+| Persistence | IndexedDB, schema migrations, import/export, atomic writes |
+| PWA shell | Offline assets, installability, cache/version management |
+| UI | Mobile-first views and interaction; no embedded tournament business logic |
+
+### 12.1 Persisted entities
+
+| Entity | Core fields |
+|---|---|
+| Character | ID, display name, set ID, artwork reference, metadata |
+| Tournament | ID, name, status, timestamps, entrant IDs, stage IDs, rules/template provenance |
+| Stage | ID, tournament ID, format, ordering/dependencies, rules snapshot, group IDs, status |
+| Group | ID, stage ID, name, entrant IDs, round count, optional rule overrides |
+| Round | ID, stage/group scope, index, state, pairing-generation metadata, match and bye references |
+| Match | ID, stage and round references, two entrant IDs, both group references if external, status, outcome, dates, result details and optional game records |
+| Bye | ID, stage/group/round, recipient, points, allocation metadata |
+| Qualification | Source stage/group, destination stage, character ID, rank, criteria, resolution details |
+| Template | ID, name, version, reusable configuration |
+| Rating history | Character/match reference, before/after ratings, calculation version (derived or rebuildable) |
+| Audit/revision | Entity, operation, timestamps, previous/new values or equivalent recoverable revision |
+| App metadata | Schema version, app version, preferences and migration status |
+
+Use stable IDs and reference integrity; store one record per real match. Persist confirmed pairings, results, bye allocations and advancement decisions. Derived standings/statistical caches are optional and must be rebuildable. Preserve the rules relevant to each recorded result. Avoid mutable duplicate truth across modules.
+
+### 12.2 Corrections and progression
+
+Allow undo/edit of previous results. Recalculate affected standings and historical statistics. If a correction changes the basis of later committed pairings, qualification or seeding, flag the affected downstream records. Offer explicit choices to preserve existing fixtures with an audit warning or roll back eligible unplayed downstream records and regenerate. Never silently discard completed matches, change historical seeds or replace a completed championship. The exact rollback UI will be refined during development.
+
+## 13. Persistence and portability
+
+Use IndexedDB for structured local data. Automatically persist every confirmed change; use atomic transactions for related updates. Use a service worker to cache the application and required assets for offline use. Version caches and implement schema migrations so ordinary releases preserve records.
+
+Support full JSON backup/restore, individual tournament JSON export/import, CSV export for standings/matches/statistics, reusable template export where appropriate, tournament duplication and archive management. Include schema version and stable IDs in exports. Validate imported data before changing existing records; preview collisions and make replace/merge behaviour explicit. Back up before destructive restore or migration where feasible.
+
+Browser data is device- and origin-specific. Clearing site data, uninstall behaviour or storage eviction can lose records; backups are essential. Cloud synchronisation is out of initial scope. Android/Windows transfer will use exports and imports until a separate synchronisation design is agreed.
+
+## 14. Future integration with existing Dice Throne app
+
+Keep the tournament manager independently usable. Later, an outstanding tournament match could launch the existing game app with both character IDs and a unique tournament-match identifier. On completion, a result payload could return the winner and available statistics for confirmation/import. Maintain manual result entry for physical games and non-integrated matches.
+
+Investigate integration only after examining the existing application's source, IDs, offline deployment and save model. Separate web origins do not automatically share IndexedDB; define a versioned exchange mechanism and validate results. Repeated result imports must be idempotent and must not overwrite an existing conflicting result silently. No integration protocol has yet been selected.
+
+## 15. Development roadmap
+
+| Release target | Deliverable | Acceptance gate |
+|---|---|---|
+| **0.1 – Foundation** | Character database; mobile PWA shell; tournament creation; group allocation; domain model; local persistence | All 45 characters selectable, configurable groups saved and restored; offline launch after caching; no data loss on reload |
+| **0.2 – Swiss engine** | Basic Swiss pairings, points, byes, rounds, manual result entry, standings | Even and odd groups run end-to-end; constraints enforced; byes and points correct; completed rounds persist; result corrections recalculate standings |
+| **0.3 – Advanced Swiss** | Configurable tiebreakers, advanced pairing policies, manual overrides, cross-group matches | No duplicate fixtures or double-counted external matches; tie/bye calculations tested; no silent constraint relaxation |
+| **0.4 – Multi-stage tournaments** | Qualification rules, wildcards, advancement, carry-over, championship stages | 45-character qualifying scenario can feed a 16-character final; cutoff ties handled explicitly; downstream dependencies respected |
+| **0.5 – Additional formats** | Round-robin, knockout, consolation stages, templates, further match-format support as needed | Complete competitions in each supported format; reusable configurations contain no previous results |
+| **0.6 – Statistics** | Character profiles, historical records, head-to-head matrix, Elo, filters | Aggregates rebuild from records; corrections propagate; byes excluded from played-match metrics; unknown data handled correctly |
+| **0.7 – UI refinement** | Artwork, mobile polish, filters, workload calculator, full export/import and portability | Android and Windows workflows checked; backup round-trip and CSV outputs verified; offline update preserves data |
+| **0.8 – Integration** | Optional connection to the existing Dice Throne app | Matched character IDs, validated result exchange, no duplicate imports, standalone operation unchanged |
+
+These are planned milestone targets rather than committed release dates. Establish persistence, basic backup protection and migration strategy in 0.1 rather than postponing data safety to 0.7. Introduce lightweight validation and workload estimates as early as useful; later releases complete the feature set. Test each increment before moving on.
+
+## 16. Test strategy and release discipline
+
+Maintain automated tests for pure pairing, scoring, standings, qualification and statistics logic, plus persistence and offline smoke tests. Include regression cases for:
+
+- Groups of 2, 5, 8, 9, 13, 16 and 45; uneven group configurations and multiple simultaneous tournaments.
+- Equal scores, odd score groups, blocked repeat pairings and impossible constraints.
+- Bye allocation, custom scoring including fractional points, and no repeated bye where feasible.
+- Five odd groups in cross-group mode, external-match dependencies and exact-once counting.
+- Draws, series, cancelled/postponed results, ties at qualification cutoffs and unresolved rankings.
+- Corrections before and after generation of subsequent rounds; no silent fixture loss.
+- Backup/restore, migrations, import collisions, app reload and offline updates.
+- Small-screen result entry and desktop usability.
+
+Maintain a README for installation/deployment and a version/changelog record as the codebase evolves. Update this document with implementation status, known limitations and decisions after each milestone. Verify test results rather than claiming completion solely because code was written.
+
+## 17. Agreed defaults and outstanding design decisions
+
+| Item | Proposed default / status |
+|---|---|
+| Application | Standalone offline PWA |
+| Entrants | Dice Throne characters; any subset of the catalogue |
+| Multiple active tournaments / stages | Supported |
+| Scoring | Win 1, loss 0, bye 1; draws disabled |
+| Bye allocation | Lowest-ranked eligible after the opening round |
+| Repeat opponents | Avoid within stage; explicit resolution if impossible |
+| Opening pairings | Random unless seeding chosen |
+| Tiebreakers | Points, Buchholz, actual victories, applicable head-to-head |
+| Cross-group matches | Optional; disabled by default |
+| Pairing overrides | Allowed subject to invariant validation |
+| Advancement | Configurable; points reset by default |
+| Statistics | Career records enabled; optional detailed fields and Elo |
+| Match format | Best of one by default |
+| Storage | Local IndexedDB; backup/export |
+| Cloud sync | Not initially planned |
+| Initial tournament configuration | User choice; no fixed format selected |
+
+Decisions deferred until the relevant implementation milestone: exact pairing algorithm and constraint solver, formal tiebreaker and bye-adjustment formulas, wildcard normalisation, multi-game draws, Elo K factor and rating unit, exact cross-group scheduling policy, import merge semantics and integration protocol. The existing game application's source and assets have not been inspected for this project. The named catalogue and platform plan are based on the agreed discussion; exact character IDs and artwork files remain to be verified.
+
+## 18. Current project status and handover
+
+**Version 0.1.0 – Foundation playtest.** Implementation packaged; acceptance gate remains open pending browser testing.
+
+Implemented: 45-character catalogue with stable local slug IDs (not verified against existing game app); separate sets and original six-block allocation; manual and random grouping; editable round counts, scoring and bye preferences; one draft Swiss stage per tournament; multiple tournament configurations; validation and match/bye workload preview; finalise/reopen/archive; responsive PWA shell; IndexedDB single-snapshot persistence with version 1 validation and atomic transaction; full JSON backup/replace restore; local service-worker cache; generic dice icon. Future stage entities are accommodated by the nested stages array; the current validator deliberately restricts imports to one Swiss stage with no played rounds. Finalisation locks configuration until reopened; it does not create fixtures. Draft input changes persist on confirmation/blur. No cross-tab concurrency reconciliation or merge restore in this release. No original character artwork supplied for this project.
+
+Files: `index.html`, `style.css`, `src/catalogue.js`, `src/domain.js`, `src/storage.js`, `src/app.js`, `manifest.webmanifest`, `sw.js`, `icons/`, `tests/`, `README.md`. Plain ES modules; no build process or runtime dependencies. The release includes the full living specification.
+
+Verification: eight Node domain tests passed, including original blocks, random allocation, manual reassignment, validation, workload estimates, fractional points and backup schema round trip. JavaScript syntax checked. Actual browser smoke test was attempted but local navigation was blocked by the environment (ERR_BLOCKED_BY_ADMINISTRATOR); installation, IndexedDB reload, backup UI, mobile rendering and offline behaviour are not yet browser-verified. A runnable Playwright smoke test and manual acceptance checklist are included. No claim that the 0.1 offline acceptance gate has passed.
+
+Next step: deploy 0.1.0 on a separate GitHub Pages repository and run the README checklist. Fix any reported issues, then begin 0.2 – Swiss engine: pairing, bye execution, actual results and derived standings. Cross-group pairing and advanced tiebreakers remain 0.3; qualification and championship progression remain 0.4. No existing game app files were changed.
