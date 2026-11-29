@@ -1,12 +1,30 @@
-// Qualification is explicit and auditable; all new stages start with zero points.
+// Qualification is explicit and auditable; stages form a dependency tree.
 import {standings,groupComplete} from './swiss.js';
 const fail=(ok,msg)=>{if(!ok)throw Error(msg);};
 export const stageEntrants=s=>s.groups.flatMap(g=>g.entrantIds);
 export const latestStage=t=>t.stages.at(-1);
+export const childrenOf=(t,s)=>t.stages.filter(x=>x.qualification?.sourceStageId===s.id);
+export const stageLocked=(t,s)=>childrenOf(t,s).length>0;
+export const remainingEntrants=(t,s)=>stageEntrants(s).filter(id=>!childrenOf(t,s).some(x=>x.qualification.selectedIds.includes(id)));
+export const CARRY_MODES=['reset','points','bonus','seeding'];
+export function startingPoints(records,carry){
+ if(!carry||!CARRY_MODES.includes(carry.mode)||!Number.isFinite(carry.bonus??0)||(carry.bonus??0)<0)throw Error('Invalid carry-over settings.');
+ const max=Math.max(...records.map(r=>r.rank));
+ return Object.fromEntries(records.map(r=>[r.id,carry.mode==='points'?r.points:carry.mode==='bonus'?(max-r.rank)*(carry.bonus??0):0]));
+}
+export function validateAdvancePlan(s,p){
+ fail(p&&typeof p.name==='string'&&p.name.trim()&&p.name.length<=120&&p.policy&&['top','bottom','percent','points','wins','manual'].includes(p.policy.mode),'Invalid stage plan.');
+ const q=p.policy;fail(Number.isInteger(q.wildcards??0)&&(q.wildcards??0)>=0&&(q.wildcards??0)<=stageEntrants(s).length,'Invalid wildcard count.');
+ if(['top','bottom'].includes(q.mode))fail(s.groups.every(g=>Number.isInteger(q.counts?.[g.id])&&q.counts[g.id]>=0&&q.counts[g.id]<=g.entrantIds.length),'Invalid planned quota.');
+ if(q.mode==='percent')fail(Number.isFinite(q.percent)&&q.percent>=0&&q.percent<=100,'Invalid planned percentage.');
+ if(['points','wins'].includes(q.mode))fail(Number.isFinite(q.threshold)&&(q.mode!=='wins'||Number.isInteger(q.threshold)&&q.threshold>=0),'Invalid planned threshold.');
+ startingPoints([{id:'test',rank:1,points:0}],p.carry);
+ fail(Number.isInteger(p.rounds)&&p.rounds>=0&&p.rounds<=45,'Enter 0 (automatic) or 1–45 planned rounds.');return p;
+}
 export const stageComplete=(s,m)=>s.groups.length>0&&s.groups.every(g=>groupComplete(g,m));
 export const stageMatches=(s,m)=>m.filter(x=>x.context?.stageId===s.id);
 export function stageView(t,s=latestStage(t)){
- return {...t,entrantIds:s.qualification?.selectedIds??t.entrantIds,stages:[s],status:s!==latestStage(t)?'archived':s.configurationPending?'draft':t.status};
+ return {...t,entrantIds:s.qualification?.selectedIds??t.entrantIds,stages:[s],status:stageLocked(t,s)?'archived':s.configurationPending?'draft':t.status};
 }
 export function qualificationRows(s,m){return s.groups.flatMap(g=>standings(g,s.rules,m,s.rules.crossGroup?s.groups:[g]).map(r=>({...r,groupId:g.id,groupName:g.name,roundCount:g.roundCount,pointsPerRound:r.points/g.roundCount})));}
 export function qualificationPlan(s,m,policy){

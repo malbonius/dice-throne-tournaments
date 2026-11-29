@@ -414,3 +414,24 @@ Data architecture: schema 6, additive migration from versions 1–5. Existing to
 Scope decisions: 0.4.0 implements fresh-score sequential advancement, not parallel championship/consolation branches, upfront stage planning, points carry-over, bonus points, avoiding earlier-stage opponents, or play-off fixtures for cutoff ties. Those remain planned for 0.4.1 or later format releases. Qualification rules can be chosen after finishing the source stage; it is advisable to decide them beforehand for fairness. Manual group reallocation UI remains on refinement backlog. No original game-app files or user saves were accessed or altered.
 
 Verification: 66 Node tests pass (56 prior regression cases, 10 new advancement tests), including simulated 45-character qualification (66 matches, three byes) feeding a four-round 16-character championship (32 matches), exact cutoff choices, wildcard ties, percentage/threshold/manual policies, pending-stage cancellation and result locks, cross-stage cross-group fixtures and discard, schema 5 migration, corrupted snapshots, cascade deletion, and rendered controls. The 45-character simulation uses three qualifying rounds for every group; per-group round counts remain configurable. Browser smoke test `tests/stage_smoke.py` was attempted with local Chromium and failed at initial navigation (`ERR_BLOCKED_BY_ADMINISTRATOR`), so actual mobile UI, IndexedDB persistence and offline operation require acceptance testing. No user data used in tests.
+
+
+## Revision 1.8 — Playtest 0.4.1 (extended advancement)
+
+**0.4.0 acceptance:** user confirmed all tests passed. 0.4.1 implements dependency-tree stages, persistent next-stage planning and four carry-over modes. Schema 7 (backwards migration from schema 1–6); PWA cache dt-tournament-0.4.1. No changes to IndexedDB store name.
+
+### Stage dependency and integrity
+
+Each new stage references one previously completed source via `qualification.sourceStageId` and `dependencies`. Creation order is topological, not necessarily chronological play order. Sibling stages cannot share an entrant; a source is locked as long as it has any child. Any leaf stage may run independently. Fixture edits and round changes target the selected stage ID, not the last stage. A pending stage can be cancelled if it has no fixtures or children; only cancelling the last child unlocks its source. Validation checks unique IDs, snapshots, source completion, dependencies, disjoint sibling membership and carry points. Shared matches are still stored once within their own stage. All materialised stages must finish for completion.
+
+### Plans and consolation
+
+`stage.advancePlan` optionally holds `{name, policy, carry, rounds}`. Available once the stage is finalised and before it completes. `rounds=0` means automatic; a positive count initially applies to a single group. Save and reload, preview at source completion, confirm manually. One saved plan per source; stage allocation and scoring are configured after advancement. Plans do not generate matches. A completed leaf with a saved plan is labelled Awaiting advancement in the home list. Remove a plan before reopening source configuration. On a completed source with children, the remaining-character action preselects unassigned entrants for a new manual qualification branch. Further advancement from each branch is supported; merging different source stages is not.
+
+### Carry modes
+
+`qualification.carry = {mode, bonus}`; historical stages with no carry metadata default to reset. `reset`: zero points; `points`: raw source total; `bonus`: (worst numerical qualifying rank − own source rank) × bonus; `seeding`: zero points, group order by source rank then points per scheduled round, seeded-halves opening. Rules contain `startingPoints` only for points/bonus, validated against the immutable qualification snapshot. Standings include these values in total points, opponent-score calculations and pairing; win/loss/bye/game histories stay fresh. Wildcard comparison still divides total points (including carry) by scheduled rounds. No previous-stage fixtures are copied, and carry of relevant prior results remains outstanding. Random/manual reallocation can change seed order. Default remains reset.
+
+### Tests and roadmap
+
+75 automated tests pass (66 regression + 9 branching/plan/carry tests), including schema-6 migration, disjoint parallel stages, source locks, non-latest stage cancellation and snapshot tamper rejection. JavaScript syntax checked. Chromium local navigation blocked (`ERR_BLOCKED_BY_ADMINISTRATOR`), so browser/offline acceptance is outstanding. 0.5 additional formats is next after acceptance; 0.6 statistics, 0.7 UI refinement, 0.8 integration remain planned. Manual group reallocation backlog retained.

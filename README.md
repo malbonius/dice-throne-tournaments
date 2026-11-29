@@ -1,4 +1,4 @@
-# Dice Throne Tournament Manager — 0.4.0
+# Dice Throne Tournament Manager — 0.4.1
 
 Advanced Swiss tournaments / playtest release. A separate, mobile-first, offline-capable PWA for personal Dice Throne tournaments. No backend, account, build step or external runtime dependencies.
 
@@ -154,3 +154,16 @@ Acceptance checks: cancel a deletion; delete a draft and a standalone match dire
 5. Play the stage normally. Use the stage selector to revisit earlier results. Their fixtures remain read-only. You may append further sequential stages. Before generating any fixtures in a new stage you can reopen setup; cancel a pending stage to unlock its source.
 
 Acceptance: test migration, qualification preview and exact cutoff resolution, different quotas, manual/wildcard/threshold selection, fresh points, configurable stage groups/rules, stage completion, earlier-result locks, navigation, cancellation of pending stage, multi-stage deletion, backup/restore and offline reload. `npm test` executes automated tests; `tests/stage_smoke.py` is a mobile browser smoke script (local navigation blocked in the development environment). Parallel branches, advance planning, score carry-over and play-off fixtures are deferred; 0.4.1 is the proposed extended advancement increment.
+
+
+## 0.4.1 – Planned and parallel stages
+
+0.4.0 acceptance passed. Schema 7 migrates schema 1–6. Export a backup before updating; verify Settings shows 0.4.1.
+
+- Before playing qualification, finalise its configuration, open its overview and use **Plan next stage**. Save its name, qualification rules, starting-points policy and initial single-group round count (0 = automatic). The plan survives reload and is loaded for preview when the stage is finished. One saved plan per source; actual group configuration happens after qualifiers are known. Remove the plan before reopening the source configuration.
+- To add a consolation branch, create the championship, then return to the completed qualifying stage using Stages → View. Select **Select remaining characters for consolation**; all characters not already advanced from that source are preselected. Confirm and configure it. Both branches can run simultaneously. Their fixtures and standings remain separate; the source is locked while any child exists. Cancel a pending branch without affecting others.
+- Starting points: reset, raw source points, qualification bonus (lowest selected source rank minus own source rank, multiplied by configurable points per rank), or reset with qualification-based seed order (rank, then points per scheduled round). The starting points column is displayed when applicable. Seed order can be altered by subsequent group allocation. Raw points and bonuses are included in score-based pairing and opponent-score tiebreakers; they are not actual wins or matches. Wildcard points per scheduled round includes starting points; comparisons across groups with different rules remain imperfect.
+- All branches must be completed for tournament completion. A saved but unrealised plan is labelled Awaiting advancement on the tournament list. A saved plan is advisory, not automatic fixture creation. Relevant-match carry-over is not implemented. Sibling membership must be disjoint; no combining multiple source stages. Earlier results remain read-only once any dependent stage exists.
+- Automated tests: 75 passed, including 66 regression and 9 new tests. The browser smoke attempt was blocked by ERR_BLOCKED_BY_ADMINISTRATOR. Test actual UI and offline persistence manually.
+
+Acceptance: save a plan before round one, reload, finish source, apply saved plan, select remaining entrants for a consolation branch, alternate between branches, confirm source stays locked, test cancel with another branch present, test all four carry modes, verify starting points do not inflate wins, confirm prior saves and offline operation.
