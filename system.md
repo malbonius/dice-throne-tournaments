@@ -4,9 +4,9 @@
 
 | Field | Value |
 |---|---|
-| Document status | Foundation accepted; standalone match release awaiting acceptance |
-| Document revision | 1.2 |
-| Application version | 0.2.0 – Shared match engine playtest |
+| Document status | Foundation and standalone matches accepted; Swiss release awaiting acceptance |
+| Document revision | 1.3 |
+| Application version | 0.2.1 – Swiss engine playtest |
 | Date | 29 November 2026 |
 | Target platforms | Android and Windows; mobile-first progressive web app (PWA) |
 | Deployment | GitHub Pages; offline after initial installation and asset caching |
@@ -360,3 +360,16 @@ Verification: eight Node domain tests passed, including original blocks, random 
 Verification: 18 automated Node domain tests pass (eight foundation regression tests, ten match/migration tests). Browser smoke test still blocked by local navigation policy (`ERR_BLOCKED_BY_ADMINISTRATOR`), so browser UI, real IndexedDB upgrade, and offline reload must be verified by the user. A new Playwright smoke script `tests/match_smoke.py` and README acceptance checklist are included. No actual user tournament or match data was accessed or changed.
 
 Next step: deploy 0.2.0 over the existing tournament-manager Pages repository, confirm the updated version and existing configuration preservation, then test standalone recording, series progression, random selection, edits, rematch, and backup/offline behaviour. Once accepted, proceed to 0.2.1: Swiss fixture generation, bye execution, tournament match recording through the shared match model and derived standings. Cross-group pairing and advanced tiebreakers remain 0.3; qualification and championship progression remain 0.4. No existing game app files were changed.
+
+
+**Version 0.2.0 acceptance:** The user confirmed all acceptance tests passed. Manual group reallocation remains on the existing UI refinement backlog.
+
+**Version 0.2.1 – Independent Swiss engine.** Implementation adds `src/swiss.js` (round generation, standings, integrity validation) and `src/swiss-ui.js` (group overview, live standings, preview/confirmation and round history). The existing match UI handles both fixture and standalone results. Matches have a source filter and display tournament, group and round context. The single-stage restriction remains. The tournament completion label is derived rather than stored; stage status remains active once rounds exist. Groups progress independently.
+
+Schema 3 retains the previous entities and adds round records `{id, number, byeId, matchIds, createdAt}`. Fixture `context` holds tournament, stage, group and round IDs. A round stores a bye recipient separately, never a synthetic victory record. Atomic snapshot validation checks membership, references, no repeat matches, bye eligibility, round order, rule agreement, earlier completed rounds and no orphan fixtures. Schema 1/2 migration preserves existing records and commits on next save. A preview is ephemeral; confirmation saves fixtures and round together. Discard is limited to an entirely untouched latest round and removes its bye and fixtures together. Corrections to the latest round use shared match revisions; earlier fixtures are locked until later untouched rounds are discarded. Archived fixtures are read-only. No individual fixture cancellation/deletion/reconfiguration; postponement and resumption are supported. Standalone behaviour remains unchanged.
+
+Algorithm decision: randomly order opening entrants, prefer adjacent score groups afterwards, use minimum-remaining-degree backtracking with a 150,000-node cap. Equal ranks are shuffled for pairing; standings retain stable display order for unresolved ties. For groups of up to 10 near the round-robin limit, feasibility lookahead avoids stranding later rounds. Not a globally optimal pairing solver; large-group long schedules can encounter an impossible or search-limited pairing, with explicit error and no silent repeats. Six bye policies are supported; least prior byes first. Rotation and lowest initial seed share reverse-seed priority in this release. Automatic bye choices may float to another eligible entrant if necessary. Manual bye selection is validated. Manual pairing swaps and override/repair workflows remain 0.3.
+
+Interim standings formula: points, Buchholz, actual wins, then decisive head-to-head for exactly two otherwise tied entrants. Buchholz sums completed actual opponents' current points and adds one mean-opponent-points contribution per bye (zero until actual opponents exist). This is a documented provisional house rule, not a claim of compliance with a federation standard. Unresolved ties share ranks. Tiny floating-point differences below 1e-9 are treated as equal for ranking; display rounds to five decimal places. Full configurable tiebreakers and cross-group calculations remain 0.3. Tournament matches are BO1 and rated by default, with 50 starting health each. Draw permission follows stage rules; standalone BO1/3/5 remains available. No advancement or second stage yet.
+
+Verification: 29 automated tests pass, including the 18 previous domain/regression cases and 11 Swiss cases (round generation, custom scoring/byes, manual bye, no repeat, draft isolation, result locks, integrity, migration, 45 entrants, independent groups, lookahead and Buchholz). JS syntax checks passed. Browser navigation is still blocked (`ERR_BLOCKED_BY_ADMINISTRATOR`), so the supplied `tests/swiss_smoke.py` and README manual checklist require user/browser execution. No actual user saves or original game-app files were accessed. Next after acceptance: 0.3 advanced Swiss settings, tiebreakers, pairing overrides and cross-group bye matches; 0.4 multi-stage advancement and championship.

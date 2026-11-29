@@ -47,7 +47,7 @@ try:
         page.get_by_role('button',name='Settings',exact=True).click()
         with page.expect_download() as dl: page.get_by_role('button',name='Export full backup').click()
         saved=json.loads(pathlib.Path(dl.value.path()).read_text())
-        assert saved['schemaVersion']==2 and saved['tournaments']==old['tournaments']
+        assert saved['schemaVersion']==3 and saved['tournaments']==old['tournaments']
         m=saved['matches'][0]; assert m['status']=='completed' and len(m['games'])==3 and m['games'][0]['health']==[8,None]
         assert m['games'][0]['starterId']=='monk'
         page.evaluate('navigator.serviceWorker.ready')

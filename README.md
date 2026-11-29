@@ -1,6 +1,6 @@
-# Dice Throne Tournament Manager — 0.2.0
+# Dice Throne Tournament Manager — 0.2.1
 
-Shared match engine / playtest release. A separate, mobile-first, offline-capable PWA for personal Dice Throne tournaments. No backend, account, build step or external runtime dependencies.
+Independent Swiss tournaments / playtest release. A separate, mobile-first, offline-capable PWA for personal Dice Throne tournaments. No backend, account, build step or external runtime dependencies.
 
 ## Deploy on GitHub Pages
 
@@ -22,7 +22,7 @@ Do not open `index.html` by double-clicking; the browser needs an HTTP(S) origin
 - Versioned IndexedDB snapshot; full JSON export and confirmed replacement restore, with validation. Export before replacing data. No cloud sync or merge.
 - PWA manifest, locally cached shell and generic dice icon. No external artwork included; character IDs are provisional pending comparison with the game app.
 
-**Tournament play not yet implemented:** Swiss match generation, tournament results, standings, bye execution, cross-group pairings, qualification and championship stages are upcoming milestones. Standalone matches are playable in the Matches tab. “Configured” means saved and validated, not that fixtures have been generated. No statistical records are fabricated. Current import validator accepts foundation tournaments and standalone match records.
+**Swiss play is now available:** independent groups, round previews, fixtures, byes, live standings and shared match recording. Cross-group pairings, advanced tiebreakers, advancement and championship stages remain future milestones. See the latest release notes below for current instructions.
 
 ## Playtest checklist
 
@@ -39,11 +39,11 @@ Do not open `index.html` by double-clicking; the browser needs an HTTP(S) origin
 
 ## Architecture
 
-`src/catalogue.js`: character and set records. `src/domain.js`: versioned data shape, selection, grouping, validation and workload. `src/storage.js`: atomic IndexedDB persistence. `src/app.js`: rendering and interactions. `sw.js`: versioned offline cache. `system.md`: living specification. `src/matches.js`: shared match domain; `src/match-ui.js`: standalone match UI. Future pairing, standings and advancement logic will be separate modules.
+`src/catalogue.js`: character and set records. `src/domain.js`: versioned data shape, selection, grouping, validation and workload. `src/storage.js`: atomic IndexedDB persistence. `src/app.js`: rendering and interactions. `sw.js`: versioned offline cache. `system.md`: living specification. `src/matches.js`: shared match domain; `src/match-ui.js`: standalone match UI. `src/swiss.js`: pairing, bye allocation, standings, round integrity and fixture locks. `src/swiss-ui.js`: tournament and group displays. Future advancement logic will be a separate module.
 
 Use the same GitHub Pages origin on later releases to retain saves; export backups regularly. Only use one open editing tab at a time in this release (concurrent tab edits are not reconciled). Data is device-specific and clearing site data may erase it.
 
-## 0.2.0 — Shared match engine and standalone matches
+## Historical release: 0.2.0 — Shared match engine and standalone matches (accepted)
 
 Foundation acceptance: user reported all tests passed. Manual group reallocation refinement remains on the backlog. This update keeps the same IndexedDB database and Pages scope. Before updating, export your existing backup; extract and overwrite the existing repository contents, including `sw.js` and the two new `src/` modules. Do not create a new repository. Reload after deployment until Settings shows 0.2.0 (the first reload may still show the previous cached version). Do not clear site data. Schema-1 snapshots migrate to schema 2 with existing tournaments unchanged; the migrated schema is saved with the next change. A full backup now contains both tournaments and matches. Restoring an old backup replaces all local data and will remove newer match records, so export first.
 
@@ -59,3 +59,29 @@ In Matches, create a standalone match, select either character manually or rando
 6. Check phone layout, especially the character selectors and result buttons. No actual browser validation could be completed in the development environment; local navigation remains blocked.
 
 Run `npm test` (18 automated domain tests) and `python tests/match_smoke.py` on a normal machine with Playwright/Chromium installed. Existing `tests/browser_smoke.py` is the foundation regression smoke test. Both are developer tools, not application dependencies.
+
+
+## 0.2.1 — Current release: Swiss engine
+
+0.2.0 acceptance: all user tests passed. Export a full backup before updating the existing Pages repository. Overwrite all release files, including the new Swiss modules and service worker. Keep the same origin; do not clear site data. Settings should report 0.2.1 after the new cache takes effect. Schema 1 and 2 snapshots migrate to schema 3 without changing existing tournament configurations or match records. The next save persists the migrated version. Restoring a backup replaces both collections. A schema 3 backup is not supported by earlier app versions.
+
+Open a finalised tournament, select a group, generate and review pairings, then confirm. Confirmation atomically creates the round, shared fixture records and any bye; the preview does not save anything. Group standings recalculate from completed fixtures and committed byes. Open a match, record its result and optional game statistics, and return to the same group. Groups progress independently. The next round is blocked until every fixture in the current group round is completed. A bye is not a match. Both tournament and standalone records are available in Matches via the source filter.
+
+Rules in this release: BO1 tournament fixtures, random opening pairings, later score-proximity pairing with no-repeat constraints, and backtracking with a finite node limit (150,000). Small groups of at most 10 entrants with longer schedules get a feasibility lookahead. All six bye policies execute; no second bye while another eligible entrant has fewer. Rotation follows reverse original seed order; lowest initial seed uses the same fixed priority in this release. For automatic policies the engine may try another eligible bye recipient if the first cannot be paired legally. Default lowest/highest choice uses a random ordering of unresolved ties in pairing. Manual selection is explicit. Regeneration may yield the same pairings if constraints leave no alternative.
+
+Tiebreakers: points, simplified Buchholz, actual victories, then decisive head-to-head for exactly two otherwise tied entrants. Each bye contributes the mean of that entrant's completed actual opponents' current points to Buchholz (zero if there are no such opponents). This is an interim house rule, not a FIDE implementation. Unresolved ties share a rank; seed is display order only. Tables display up to five decimal places. Points and byes are configurable and separate from real win/loss statistics.
+
+Latest-round results are editable/undoable until another round in that group is committed. A completely untouched latest round can be discarded (including its bye); started, postponed or revised fixtures cannot be silently removed. Earlier rounds and archived tournaments are read-only. Tournament fixtures cannot be deleted, cancelled or reconfigured individually; postponement/resumption is supported. A tournament is shown as completed when all its groups finish; archive is explicit. Only tournaments without rounds may be reopened for configuration. A legal future pairing cannot always be guaranteed by a simple no-repeat round limit, particularly for very long schedules in large groups. The engine reports a blocked or search-limited round rather than creating a repeat. Manual swaps, policy overrides and stronger scheduling/repair are deferred to 0.3. Qualification and additional stages are deferred to 0.4.
+
+### Acceptance tests for 0.2.1
+
+1. Update over 0.2.0; verify old tournament configurations and standalone match history. Check Settings version and backup.
+2. Create or finalise an eight-character, three-round group. Generate preview, discard or regenerate it, then confirm. Verify four fixtures and no bye; no character occurs twice.
+3. Record two results, then check live standings and that round 2 cannot be generated. Finish the other two; generate round 2. Verify no repeat opponents and scores are used. Complete three rounds.
+4. Test a five- or nine-character group, fractional bye points and manual bye selection. Verify one bye per round, no real match for the bye, and no repeat bye whilst other eligible characters remain.
+5. Test draws if enabled. Change/undo a latest-round result and check points recalculate. Confirm the next round and verify older results are locked. Discard an untouched latest round; earlier results unlock. Attempt discard after a result and ensure it is not offered.
+6. Run two independent groups, advancing one before the other. Check the tournament completion label only appears when all groups finish. Archive/restore.
+7. In Matches, switch between Standalone, Tournament and All; verify records and context. Create another standalone match.
+8. Export and restore a backup with played Swiss rounds and standalone matches. Reload, test offline result entry and phone layout.
+
+Developer checks: `npm test` (29 domain/regression tests), `node --check` for each JS file, and `python tests/swiss_smoke.py` with Playwright/Chromium installed. Live browser verification was attempted but local navigation failed with ERR_BLOCKED_BY_ADMINISTRATOR; the new smoke script is supplied for independent execution.
