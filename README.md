@@ -1,6 +1,6 @@
-# Dice Throne Tournament Manager — 0.2.1
+# Dice Throne Tournament Manager — 0.3.0
 
-Independent Swiss tournaments / playtest release. A separate, mobile-first, offline-capable PWA for personal Dice Throne tournaments. No backend, account, build step or external runtime dependencies.
+Advanced Swiss tournaments / playtest release. A separate, mobile-first, offline-capable PWA for personal Dice Throne tournaments. No backend, account, build step or external runtime dependencies.
 
 ## Deploy on GitHub Pages
 
@@ -85,3 +85,33 @@ Latest-round results are editable/undoable until another round in that group is 
 8. Export and restore a backup with played Swiss rounds and standalone matches. Reload, test offline result entry and phone layout.
 
 Developer checks: `npm test` (29 domain/regression tests), `node --check` for each JS file, and `python tests/swiss_smoke.py` with Playwright/Chromium installed. Live browser verification was attempted but local navigation failed with ERR_BLOCKED_BY_ADMINISTRATOR; the new smoke script is supplied for independent execution.
+
+## 0.3.0 – Advanced Swiss (independent groups)
+
+This supersedes 0.2.1. All 0.2.1 acceptance tests passed. Cross-group matches have been split into 0.3.1 for dedicated shared-fixture testing. The previous sections are retained as release history; where they conflict, this section describes the current release.
+
+**Update:** export a full backup, replace repository files, retain site storage and check Settings reports 0.3.0. Schema 1–3 snapshots migrate to schema 4 without modifying previous matches or tournament configurations. New backups require 0.3.0 or later. Cache version 0.3.0; no new dependencies. Existing active configurations remain locked if fixtures exist.
+
+New controls in tournament creation → Scoring:
+
+- Best of one, three or five; draws follow the existing series policy.
+- Opening pairings: random, seeded top-half preference or seeded adjacent (group entrant order is seed order).
+- Repeat policy: prohibit, only if no repeat-free pairing is found, or unrestricted. A search timeout is not permission to repeat.
+- Tiebreaker list: add, remove and reorder criteria. Points always first. Unresolved ties share ranks. Bye adjustment: mean completed opponent points, zero or own current points. See system.md for house-rule formulas.
+
+On an odd group's next-round panel, the bye allocation policy is always visible. Choose an eligible recipient to override automatic allocation, or leave Automatic selected. Manual policy requires a selection. Generate pairings, open Manually adjust pairings, select two paired characters and press Swap characters. Preview warnings identify different point totals and repeated opponents. Prohibited repeat pairings cannot be confirmed. Regenerate or discard the preview without affecting saved fixtures. Manual overrides are stored with committed round metadata. Manual swaps may make later long schedules harder to pair; use with care.
+
+### 0.3.0 acceptance tests
+
+1. Update and verify existing matches, tournament standings and fixtures are unchanged; backup/restore and offline reload still work.
+2. Create a new tournament, add/remove/reorder tiebreakers, change bye adjustment and reopen the saved draft to verify settings persist.
+3. Set a five-character group with automatic bye allocation; override its recipient in the group round panel and confirm the selected bye. In the next round the recipient must not be eligible again while others remain without a bye.
+4. Generate a four- or eight-character preview, swap characters between fixtures and verify the swapped pairs before confirming. Discard preview and regenerate; check nothing was saved prematurely.
+5. After finishing round one, deliberately swap into a repeat under Prohibit repeats; confirmation must be disabled and a warning shown.
+6. Configure a two-character group for two rounds with last-resort repeats. Finish the first round, then generate and confirm the required rematch. Try forcing a repeat in a four-character group with a legal repeat-free alternative: confirmation must fail.
+7. Test a best-of-three tournament fixture: one game must not count as a completed match; two wins must decide the series and update standings.
+8. Enable health differential with incomplete health records; missing data must not be treated as zero. Check the configured numerical tiebreaker columns.
+9. Try seeded openings in separate new tournaments and check pairings match the selected group-order strategy.
+10. Verify standalone matches and previous Swiss behaviours remain functional.
+
+Run `npm test` for 41 automated tests (29 regression + 12 advanced). Run `python tests/advanced_smoke.py` with Playwright/Chromium installed for the focused UI test. Local browser navigation is blocked in the development environment; actual browser behaviour still needs acceptance testing.
