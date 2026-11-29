@@ -1,9 +1,9 @@
-import {FORMATS,formatRounds,configureBracket,singleBracket} from './formats.js';
+import {FORMATS,formatRounds,configureBracket,singleBracket,syncFormat} from './formats.js';
 import {heroes,sets,heroById} from './catalogue.js';
 import {validateFixtures,TIEBREAKERS,BYE_ADJUSTMENTS} from './swiss.js';
 import {latestStage,stageView,stageMatches,stageComplete,resolveQualification,stageLocked,remainingEntrants,startingPoints,validateAdvancePlan} from './stages.js';
 import {validateMatch} from './matches.js';
-export const VERSION='0.6.0', SCHEMA=8;
+export const VERSION='0.6.1', SCHEMA=8;
 export const uid=()=>globalThis.crypto.randomUUID();
 export const now=()=>new Date().toISOString();
 export const rules=()=>({win:1,loss:0,draw:0.5,bye:1,allowDraw:false,byeAllocation:'lowest',repeat:'prohibit',opening:'random',bestOf:1,crossGroup:false,tiebreakers:['buchholz','wins','headToHead']});
@@ -24,10 +24,12 @@ export function addStage(t,m,policy,ids,name,options={}){
  const source=t.stages.find(s=>s.id===(options.sourceId??latestStage(t)?.id));if(t.status!=='active'||!source||source.configurationPending)throw Error('Only a completed active stage can advance.');
  const records=resolveQualification(source,m,policy,ids);if(!name.trim()||name.trim().length>120)throw Error('Enter a stage name (up to 120 characters).');
  if(ids.some(id=>!remainingEntrants(t,source).includes(id)))throw Error('A character has already advanced to another branch of this stage.');
- const carry=options.carry??{mode:'reset',bonus:0},points=startingPoints(records,carry);
+ const format=options.format??'swiss';if(!Object.hasOwn(FORMATS,format))throw Error('Invalid stage format.');
+ const carry=options.carry??{mode:'reset',bonus:0},points=startingPoints(records,carry);if(format==='knockout'&&!['reset','seeding'].includes(carry.mode))throw Error('Knockout stages cannot carry points.');
  const ordered=carry.mode==='seeding'?[...records].sort((a,b)=>a.rank-b.rank||b.points/b.roundCount-a.points/a.roundCount):records;
- const s={id:uid(),tournamentId:t.id,name:name.trim(),format:'swiss',status:'draft',dependencies:[source.id],configurationPending:true,qualification:{sourceStageId:source.id,policy:structuredClone(policy),selectedIds:records.map(r=>r.id),records,createdAt:now(),carry:structuredClone(carry)},rules:structuredClone(source.rules),groups:[group(name.trim(),ordered.map(r=>r.id))]};s.rules.crossGroup=false;delete s.rules.format;delete s.rules.startingPoints;if(carry.mode==='points'||carry.mode==='bonus')s.rules.startingPoints=points;if(carry.mode==='seeding')s.rules.opening='seededHalves';
- if(options.rounds!==undefined&&options.rounds!==0){if(!Number.isInteger(options.rounds)||options.rounds<1||options.rounds>45)throw Error('Invalid planned rounds.');s.groups[0].roundCount=options.rounds;}
+ const s={id:uid(),tournamentId:t.id,name:name.trim(),format,status:'draft',dependencies:[source.id],configurationPending:true,qualification:{sourceStageId:source.id,policy:structuredClone(policy),selectedIds:records.map(r=>r.id),records,createdAt:now(),carry:structuredClone(carry)},rules:structuredClone(source.rules),groups:[group(name.trim(),ordered.map(r=>r.id))]};s.rules.crossGroup=false;delete s.rules.format;delete s.rules.startingPoints;if(carry.mode==='points'||carry.mode==='bonus')s.rules.startingPoints=points;if(carry.mode==='seeding')s.rules.opening='seededHalves';
+ if(format==='knockout')configureBracket(s,ordered.map(r=>r.id));else syncFormat(s);
+ if(format==='swiss'&&options.rounds!==undefined&&options.rounds!==0){if(!Number.isInteger(options.rounds)||options.rounds<1||options.rounds>45)throw Error('Invalid planned rounds.');s.groups[0].roundCount=options.rounds;}
  t.stages.push(s);t.updatedAt=now();return s;
 }
 // Run the existing engine against one unlocked leaf stage and only its matches.

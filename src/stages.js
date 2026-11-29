@@ -1,4 +1,5 @@
 // Qualification is explicit and auditable; stages form a dependency tree.
+import {FORMATS} from './formats.js';
 import {standings,groupComplete} from './swiss.js';
 const fail=(ok,msg)=>{if(!ok)throw Error(msg);};
 export const stageEntrants=s=>s.groups.flatMap(g=>g.entrantIds);
@@ -18,8 +19,10 @@ export function validateAdvancePlan(s,p){
  if(['top','bottom'].includes(q.mode))fail(s.groups.every(g=>Number.isInteger(q.counts?.[g.id])&&q.counts[g.id]>=0&&q.counts[g.id]<=g.entrantIds.length),'Invalid planned quota.');
  if(q.mode==='percent')fail(Number.isFinite(q.percent)&&q.percent>=0&&q.percent<=100,'Invalid planned percentage.');
  if(['points','wins'].includes(q.mode))fail(Number.isFinite(q.threshold)&&(q.mode!=='wins'||Number.isInteger(q.threshold)&&q.threshold>=0),'Invalid planned threshold.');
+ fail(Object.hasOwn(FORMATS,p.format??'swiss'),'Invalid planned format.');
+ if(p.format==='knockout')fail(['reset','seeding'].includes(p.carry?.mode),'Knockout stages cannot carry points.');
  startingPoints([{id:'test',rank:1,points:0}],p.carry);
- fail(Number.isInteger(p.rounds)&&p.rounds>=0&&p.rounds<=45,'Enter 0 (automatic) or 1–45 planned rounds.');return p;
+ fail(Number.isInteger(p.rounds)&&p.rounds>=0&&p.rounds<=45&&((p.format??'swiss')==='swiss'||p.rounds===0),'Enter 0 (automatic) or 1–45 planned rounds.');return p;
 }
 export const stageComplete=(s,m)=>s.groups.length>0&&s.groups.every(g=>groupComplete(g,m));
 export const stageMatches=(s,m)=>m.filter(x=>x.context?.stageId===s.id);

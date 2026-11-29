@@ -4,10 +4,10 @@
 
 | Field | Value |
 |---|---|
-| Document status | All releases through 0.5.1 accepted; statistics awaiting acceptance |
-| Document revision | 1.11 |
-| Application version | 0.6.0 – Historical statistics and Elo |
-| Date | 29 November 2026 |
+| Document status | All releases through 0.5.1 accepted; 0.6.0/0.6.1 awaiting acceptance |
+| Document revision | 1.12 |
+| Application version | 0.6.1 – Format-aware stage advancement |
+| Date | 30 November 2026 |
 | Target platforms | Android and Windows; mobile-first progressive web app (PWA) |
 | Deployment | GitHub Pages; offline after initial installation and asset caching |
 
@@ -480,3 +480,15 @@ Top-level `templates` array, each `{id,name,config}`. A template stores a cloned
 - Explicit seed by Elo action in knockout bracket configuration and Swiss scoring. Sorts within groups, maintains membership, retains order for equal ratings, sets Swiss opening to seededHalves. Seed order persists as part of configuration; later results cannot reseed existing rounds. Changing allocation/order may invalidate saved advancement plan as in earlier releases. Ratings remain optional via rated/casual, fixed K for this release. Historical statistics are not exported as CSV until 0.7; full JSON already contains the authoritative records.
 
 **Verification:** 102 automated tests passed (88 regression + 14 new: empty data, Elo arithmetic/ordering, series vs games, missing measurements, exclusion of unfinished series, filters, correction/deletion, streaks, byes, cross-group deduplication, knockout advances/title/deletion, Elo seeding, stage rated flags, UI output, branching and casual cross-group). JS syntax checks passed. Browser smoke `tests/statistics_smoke.py` attempted but Chromium blocked localhost navigation (`ERR_BLOCKED_BY_ADMINISTRATOR`), so real mobile interaction, offline reload and persistence await acceptance. Next 0.7 UI and portability; retain manual allocation refinement backlog. 0.8 external game app integration remains planned.
+
+
+## Revision 1.12 — Playtest 0.6.1 (format-aware stage advancement and concise README)
+
+**User feedback:** shorten README so that only the latest release is explained in full; prior release notes should be very brief summaries. Next-stage configuration must offer the available formats and react immediately to the selected type. User has not explicitly confirmed all 0.6.0 acceptance tests; these remain outstanding alongside this patch. UI refinement remains next after acceptance.
+
+- Both advance planning and completed-stage qualification now expose a format selector (Swiss, round-robin, single elimination/knockout). `advancePlan.format` is optional for backward compatibility; omitted format defaults to Swiss. Plans persist, survive backup validation and template copying, and are passed directly to `addStage`. The new pending stage is created in the specified format before its setup wizard opens. No separate knockout format is introduced: single elimination and knockout are synonymous here.
+- Format-specific fields: Swiss allows a planned round count (0 for automatic), round-robin calculates rounds from group sizes, single elimination calculates its bracket from all selected qualifiers and does not offer scoring carry-over. Only point-based formats offer starting points/position bonuses; the bonus input is conditional on choosing bonus mode. Knockout offers default entrant order or qualification seeding. Switching to knockout clears incompatible point carry-over (also when changing format in the pending setup wizard); switching back restores applicable controls, not cleared values. The format selector and seeding selector preserve checked qualifiers and do not invalidate the qualification preview. Qualification method and cutoff ties continue to derive from the source stage, not the destination format.
+- `addStage` validates the requested format and initialises its round counts and rules through the existing fixed-format helpers; knockout uses `configureBracket` and disables draws. Swiss alone accepts explicit planned rounds. Plan validation rejects unknown formats, nonzero planned fixed-format rounds and knockout points/bonus carry-over. Existing saved plans remain valid, as do previously created active stages. No schema migration (schema 8); service worker cache updated to 0.6.1. Existing match records and results are unchanged.
+- README shortened from 32,483 bytes to 4,746 bytes; standing deployment instructions, full latest update and its acceptance checklist, and one-line summaries of older versions. Detailed technical history stays in this document. Keep the same README structure in future releases.
+
+**Verification:** 106 automated tests passed (102 regression plus 4 covering format-specific advancement UI output, creation of each format, correct round counts and knockout rules, plan/template/backup persistence, rejection of incompatible settings, and legacy defaults). JavaScript syntax checks passed. Added `tests/advance_format_smoke.py` for mobile browser interaction, including preserving manual qualifier selections and direct knockout configuration. Execution with system Chromium failed at localhost navigation with `ERR_BLOCKED_BY_ADMINISTRATOR`; live UI and persistence require user acceptance. Next: 0.7 UI refinement and portability, then 0.8 integration.
