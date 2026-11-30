@@ -538,3 +538,14 @@ Top-level `templates` array, each `{id,name,config}`. A template stores a cloned
 - No database changes, no new dependencies. Service worker precaches the new module. README uses full notes for current release only.
 
 **Verification:** 126 automated tests passed (120 regression plus 6 CSV tests covering escaping, partial series, null versus zero, cross-group deduplication, standings, bye/advance separation, filters, ratings, read-only behaviour and empty data). JavaScript syntax checks passed. Added browser download and offline smoke; attempted with system Chromium and blocked by localhost navigation (`ERR_BLOCKED_BY_ADMINISTRATOR`). Actual device download and offline checks remain outstanding. Patch overlay verified.
+
+
+## Revision 1.17 — Playtest 0.7.4 (bounded searchable tournament selection)
+
+**Acceptance:** User confirmed all 0.7.3 tests passed and raised the scaling issue of listing every tournament in the CSV dropdown. Schema remains 8; app/cache version 0.7.4. Changed-files-only overlay against 0.7.3.
+
+- CSV scope selector now has only All records, Standalone matches only and Specific tournament. A shared, collapsible tournament picker appears only for Specific tournament. Eight results per page, sorted by most recently updated; search by name/date (case-insensitive, all search terms must match). Results show update date, character count and short ID for duplicate names. The selected ID and name remain visible outside the current page; scope/type/selection are session-only. Download disabled until a valid specific tournament is chosen. Explicit ID validation prevents accidental broadening of an export when an event is removed.
+- The same picker is used in Statistics match filters, with All tournaments as a clear-selection option and no picker for standalone scope. Selecting a tournament sets source to Tournament. Existing statistics/CSV algorithms unchanged. Search and paging update only the results container, not the full view. Selection closes the picker. No new persistent fields or dependencies; new module precached.
+- README remains concise; future releases contain only changed/new files. Individual tournament JSON import/export and artwork remain outstanding.
+
+**Verification:** 132 automated tests passed (126 regressions plus six picker tests: 101-record pagination, search/no results, escaping and duplicate labels, exact scope and deleted IDs, statistics markup and delegated search/paging/selection). JavaScript syntax checks passed. Browser smoke attempted and blocked at localhost navigation (`ERR_BLOCKED_BY_ADMINISTRATOR`); updated smoke includes selection, filtered downloads and statistics. Live browser checks remain outstanding. Incremental overlay verified.

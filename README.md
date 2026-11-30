@@ -1,4 +1,4 @@
-# Dice Throne Tournament Manager — 0.7.3
+# Dice Throne Tournament Manager — 0.7.4
 
 Mobile-first, offline-capable PWA for personal Dice Throne tournaments and standalone matches. Includes all 45 characters, Swiss, round-robin and single-elimination knockout stages, qualification, templates, historical statistics and Elo. No backend or external runtime dependencies.
 
@@ -14,29 +14,29 @@ For updates from 0.7.2 onwards, release ZIPs are **changed-files-only patches**.
 
 Do not open `index.html` by double-clicking; the browser needs an HTTP(S) origin for ES modules, IndexedDB and service workers. For local testing, run `python -m http.server 8000` in the extracted directory and visit `http://localhost:8000`.
 
-## Latest update — 0.7.3: CSV data exports
+## Latest update — 0.7.4: searchable tournament pickers
 
-- Settings → CSV exports: choose all records, standalone matches or one tournament, then export match records, individual game records, standings/knockout ranks, byes/automatic advances, character statistics or directional head-to-head records. Standings and byes require a tournament scope or all records.
-- Statistics → Export rankings CSV / Export head-to-head CSV honours the match filters and selected character set. CSV rows are in catalogue order; Elo and tournament achievements remain all-time, consistent with the displayed statistics.
-- Match exports include all statuses; game exports include recorded games within unfinished series. Statistics include completed series only. Cross-group fixtures export once with both group references. Byes and automatic advances are separate; knockout rank exports omit scored fields. Standings are marked provisional or final by group completion.
-- UTF-8 with BOM, comma-separated, spreadsheet-safe escaping and blank unknown values. CSV is for analysis, not restoration; full JSON backup/restore is unchanged. No schema migration (schema 8). Offline cache bumped to 0.7.3.
-- Incremental patch requires 0.7.2. Overwrite included files only.
+- Settings → CSV exports now has three fixed scope options: All records, Standalone matches only, and Specific tournament. The latter opens a collapsible searchable picker with eight tournaments per page, newest updated first. Search by name or updated date; page through all results. Names, update dates and entrant counts help identify events; duplicate names also show an ID prefix.
+- The chosen tournament stays visible when the picker closes. Download is disabled until a valid specific tournament is selected. Export type and scope remain selected during the session; changing scope does not alter records. Missing specific selections never fall back to all records.
+- Statistics uses the same bounded picker, with an All tournaments choice; standalone scope hides the tournament selector. Existing CSV calculations, statistical filters and JSON backups are unchanged.
+- No schema migration (schema 8). Incremental patch requires 0.7.3; overwrite included files only. Offline cache bumped to 0.7.4.
 
 ### Acceptance checklist
 
-1. In Settings export all six CSV types; open them in a spreadsheet and check headers, Unicode, notes containing commas/quotes, and blank versus zero values.
-2. Export a selected tournament and standalone matches; verify scope, outstanding matches and games within unfinished series. Check a cross-group fixture appears once and bye/automatic advance records are separate.
-3. Compare exported standings with the on-screen standings. Test knockout ranks and check they contain no points. Compare character stats and head-to-head with the Statistics screen, including rated/casual and set filters.
-4. Check version 0.7.3, CSV download offline, and existing JSON backup/restore. Verify exports do not alter records.
+1. Verify the three CSV scopes. Choose Specific tournament and confirm Download CSV is disabled until a tournament is selected.
+2. Open the picker, search by name, try a search with no results and clear it. With more than eight tournaments, test Previous/Next and selecting an older tournament. Check the selected name and export type persist when the picker closes.
+3. Download a specific tournament CSV and verify only that tournament's records are included; test all records and standalone again.
+4. Open Statistics → Match filters, choose a tournament using the picker, clear it with All tournaments, and switch to Standalone. Check filtered exports and offline reload.
 
 ### Developer checks
 
-`npm test` (126 automated tests), JavaScript syntax and incremental overlay checks passed. Browser smoke (`tests/csv_smoke.py`) blocked at localhost navigation with `ERR_BLOCKED_BY_ADMINISTRATOR`; actual downloads and offline browser operation require device acceptance.
+`npm test` (132 automated tests), JavaScript syntax and incremental overlay checks passed. Browser smoke (`tests/csv_smoke.py`) blocked at localhost navigation with `ERR_BLOCKED_BY_ADMINISTRATOR`; live interactions and downloads require device acceptance.
 
 ## Previous releases — brief history
 
 | Version | Summary |
 |---|---|
+| 0.7.3 | CSV exports for match records, standings, byes and statistics. |
 | 0.7.2 | Multiple character moves/swaps; changed-files-only patches. |
 | 0.7.1 | Outstanding fixtures first, collapsible completed history and status colours. |
 | 0.7.0 | Touch-first group allocation and tournament status filters. |

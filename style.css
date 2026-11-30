@@ -24,3 +24,6 @@ details>summary{list-style:none;gap:10px;justify-content:space-between}details>s
 
 /* Bulk allocation: distinguish the source selection from the swap targets. */
 .allocation-chip.target-chosen{color:#121927;background:var(--green);border-color:var(--green);font-weight:750}.allocation-chip.chosen:disabled{opacity:1}.allocation-actions strong{font-size:.86rem}.allocation-actions button:disabled{opacity:.5}
+
+/* Shared bounded tournament picker for CSV exports and statistics. */
+.tournament-picker{margin:8px 0 12px;border:1px solid var(--line);border-radius:9px;padding:0 10px;min-width:0}.tournament-picker[open]{padding-bottom:10px}.tournament-picker>summary{color:var(--gold);overflow-wrap:anywhere}.tournament-picker>summary span{min-width:0}.picker-option{display:block;width:100%;text-align:left;margin:5px 0;padding:8px 10px;overflow-wrap:anywhere;white-space:normal}.picker-option small{display:block;font-weight:400}.picker-option.picker-selected{border-color:var(--gold);color:var(--gold)}.picker-count{margin:8px 0 4px;font-size:.85rem}.picker-pages{margin-top:8px;gap:6px}.picker-pages button{padding:7px 10px}
