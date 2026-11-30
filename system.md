@@ -4,9 +4,9 @@
 
 | Field | Value |
 |---|---|
-| Document status | All releases through 0.7.7 accepted; 0.8.0 integration foundation built, awaiting acceptance |
-| Document revision | 1.23 |
-| Application version | 0.8.0 – Integration foundation |
+| Document status | All releases through 0.8.0 accepted; 0.8.1 result transfer built, awaiting acceptance |
+| Document revision | 1.24 |
+| Application version | 0.8.1 – Result transfer |
 | Date | 30 November 2026 |
 | Target platforms | Android and Windows; mobile-first progressive web app (PWA) |
 | Deployment | GitHub Pages; offline after initial installation and asset caching |
@@ -610,3 +610,12 @@ See `integration-architecture.md` for the detailed source review, 45-ID mapping,
 - Validated URL-fragment launch and return navigation, shared ID mapping, per-attempt local navigation ticket and safe active-game replacement. No fixture/result data modified on navigation. Manual result recording remains available. No database migration. Save compares authoritative records atomically before writing to protect against stale windows.
 - Linked setup uses standard non-promo play; test toggle starts off. Game core unchanged. Both service-worker caches include the bridge. Actual result recording, outbox, receipts and continuous next fixture flow are explicitly deferred to 0.8.1–0.8.2.
 - 158 manager tests passed (149 regression + 9 integration); recovered game architecture suite with added bridge tests passed. Browser navigation blocked at localhost; mobile and offline device acceptance outstanding. Changed-files-only dual patches; no assets replaced.
+
+
+## Release 0.8.1 — completed game transfer (revision 1.24)
+
+- User confirmed all 0.8.0 / game 0.53.49 acceptance tests passed. Paired release: manager 0.8.1 and game 0.53.50. Versioned bridge v1 adds `result` and `ack` envelopes while retaining launch/return. Launch ticket snapshots match update timestamp and revision count; old tickets lacking these fields cannot automatically import results.
+- Manager previews results before confirmation. `src/result-import.js` verifies exact stored ticket, character order, match revision/next game, fixture editability and draw/rated policy. Uses existing `withGames` so series, standings and Elo continue to derive from the same authoritative match records. Standalone results default casual, with explicit rated opt-in if no Test mode. Duration and ultimate counts are null.
+- Atomic receipts: optional `bridgeReceipts` in schema 8 stores result ID, match ID and original envelope in same IndexedDB snapshot as result. Receipts survive deletion and are merged on full restore so stale results cannot resurrect deleted or rolled-back records; restoring an earlier backup does not permit automatic replay of already processed IDs. Individual tournament transfer preserves `bridgeResultId` on game and revision records; no separate global receipt export in individual transfers. Cross-profile transfers of unrecorded linked results need manual recovery, not automatic attachment to a different match.
+- Game creates stable result ID at initiative setup; stores starter and Test-mode-used flag with existing single autosave. Result captured after final engine resolution, independent local outbox retained until explicit receipt or discard. No complete gameplay save system added. Older already-started games or mirror matches use manual recording. Storage errors visibly warn; explicit override only after acknowledging loss risk. No shared database or network service.
+- 170 manager tests passed (158 + 12); game architecture suite with added completion/reload, receipt, standalone draw and test-use assertions passed. Shared bridge identical and caches versioned. Actual browser/PWA testing remains required. Next 0.8.2 continuous next-game/fixture sequencing; extended settings/stat capture deferred.

@@ -1,4 +1,4 @@
-# Dice Throne Tournament Manager — 0.8.0
+# Dice Throne Tournament Manager — 0.8.1
 
 Mobile-first, offline-capable PWA for personal Dice Throne tournaments and standalone matches. Includes all 45 characters, Swiss, round-robin and single-elimination knockout stages, qualification, templates, historical statistics and Elo. No backend or external runtime dependencies.
 
@@ -14,32 +14,33 @@ For updates from 0.7.2 onwards, release ZIPs are **changed-files-only patches**.
 
 Do not open `index.html` by double-clicking; the browser needs an HTTP(S) origin for ES modules, IndexedDB and service workers. For local testing, run `python -m http.server 8000` in the extracted directory and visit `http://localhost:8000`.
 
-## Latest update — 0.8.0: integration foundation
+## Latest update — 0.8.1: automatic result transfer
 
-Install with game Playtest 0.53.49. From a current 50/50-health fixture or standalone match with normal initiative, choose **Play in Dice Throne Offline**. Both heroes are preselected; roll initiative in the game. The linked game banner displays the real starter and **Return to fixture**. Return opens the same record; **record the result manually in this version**. In Settings, Open Dice Throne Offline opens the ordinary game. From the game header, Tournament Manager opens this app. A launch or return does not change match results or standings.
+Install with game Playtest 0.53.50. Complete a new linked or standalone game. Choose **Record result in Tournament Manager** or **Record as standalone match** from the game’s pending results panel. Review the winner/draw, actual starter, final health, CP, turn counter, completion date and provenance, then confirm. Standalone imports default to casual; choose rated explicitly if appropriate. Linked games follow the fixture's existing rules and series length. Unknown duration and ultimate counts stay blank.
 
-- Fixed trusted deployment URLs: `https://malbonius.github.io/dice-throne-tournaments/` and `https://malbonius.github.io/dice-throne/`.
-- Standard linked games use 50 HP each and no predetermined starter; clear a fixed starter or record manually for unsupported settings. The game initially disables promos and Test mode. Both apps must already be cached for offline handovers.
-- Browser/installed PWA may open a different window. A stale manager window's save aborts rather than overwriting newer data; reload before retrying. No database schema change. Export a backup before updating.
-- Existing game autosave is not required as a general save manager; return-link and starter metadata are saved when possible. Keep unfinished game open if storage fails. See `integration-architecture.md`.
+- The game stores completed results separately from its single gameplay autosave and retains them across new games/reloads until acknowledged or explicitly discarded. After confirmation, use **Return to Dice Throne Offline and acknowledge result** to clear that pending item. If the receipt is lost, resend the same result; it is recognised without creating duplicate records.
+- Result and receipt are saved together in one existing IndexedDB transaction. An optional validated `bridgeReceipts` ledger survives deletion and full backup restore (local receipts are retained); imported tournament games retain result IDs in their records and revisions. Schema version remains 8, with optional compatible metadata. Back up before updating both apps.
+- Rated imports with Test mode used are rejected; casual imports are allowed. Disallowed draws, missing tickets, manually changed/deleted/locked matches, stale game slots and unsupported mirror matches cannot be automatically scored. A fixture started before this paired update may require manual recording; relaunch from the updated manager for a new attempt.
+- Both apps must already be cached; installed-PWA window behaviour varies. Results are not synced across browser profiles or devices. No change to gameplay rules. Next-fixture sequencing and extended stats remain future releases.
 
 ### Acceptance checklist
 
-1. Install both patches and check Manager 0.8.0 and Game 0.53.49, then let both offline caches finish.
-2. Open an available tournament fixture, select Play in Dice Throne Offline, verify the correct two heroes are loaded, roll initiative (ties reroll), start normally and check the banner's actual starter.
-3. Return to fixture, confirm it is the same record and no result has been added. Record manually. Launch another fixture; try a later game of a best-of-three series.
-4. From the game header open Tournament Manager, and from Settings open the ordinary game. Try rejecting replacement of an unfinished game; confirm it is preserved. Ordinary game setup should remain independent.
-5. Custom health or a fixed first-game starter should explain why automatic launch is unavailable; manual record remains possible. Verify completed or locked fixtures cannot launch.
-6. With both apps cached, repeat handover offline. Check desktop and mobile window behaviour. If two manager windows are open, a stale write should be rejected rather than overwrite newer records.
+1. Update both apps and wait for offline caches. Launch a new fixture, roll initiative normally and complete a game; review the imported stats and confirm.
+2. Verify cancel does not record; retry, confirm, then acknowledge in the game. Repeat a transferred result and verify no extra games or Elo changes.
+3. Close the game or start another game before transferring; confirm the pending result survives reload. Test a best-of-three, recording each game separately.
+4. Play a standalone game from the game app; import as casual or explicitly rated. Check that Test-mode use remains marked after turning it off and blocks rated import.
+5. Test a permitted draw, a disallowed draw, and an edited/deleted/locked fixture. Check manual recording and normal navigation still work.
+6. Repeat offline on both devices; check ordinary tournament progression and statistics.
 
 ### Developer checks
 
-158 automated tests passed (149 + nine integration tests); game architecture regression suite and new bridge assertions passed. JavaScript syntax, shared script identity and overlay checks passed. Browser navigation blocked by `ERR_BLOCKED_BY_ADMINISTRATOR`; end-to-end device acceptance required. Automatic result transfer and next-fixture sequencing are future releases.
+170 automated tests passed (158 regression + 12 result-transfer tests); game architecture suite and added UI-harness assertions passed. JavaScript syntax, shared script identity and overlay checks passed. Browser navigation is not verified; actual PWA handovers require device acceptance.
 
 ## Previous releases — brief history
 
 | Version | Summary |
 |---|---|
+| 0.8.0 | Two-way links, fixture launch and normal initiative; accepted. |
 | 0.7.7 | Independent match-up and head-to-head filters. |
 | 0.7.6 | Supplied character portraits, logo and offline artwork. |
 | 0.7.5 | Individual tournament JSON import/export with replacement safeguards. |

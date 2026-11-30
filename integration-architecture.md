@@ -2,7 +2,15 @@
 
 **Integration foundation / protocol v1 — 30 November 2026**
 
-Status: phase 0.8.0 implemented, device acceptance pending. Manager 0.8.0 and game Playtest 0.53.49 are the proposed paired release. The user-supplied assembled game repository is Playtest 0.53.48, commit 6ee56eb5bd3faa4f5cb91d47299e5ca6285817f0. The sections below retain the original review and proposed future-result design; the implementation note immediately below supersedes any conflicting historical status or launch-envelope examples.
+Status: phase 0.8.0 accepted; phase 0.8.1 implemented (manager 0.8.1 / game 0.53.50), awaiting device acceptance. The implementation note below supersedes conflicting historical proposals.
+
+## Implemented phase 0.8.1 — authoritative update
+
+- Bridge v1 adds `result` and `ack` types. Result includes unique `resultId`, exact launch envelope or null for standalone, ordered hero IDs, outcome, starter ID, completion timestamp, health, CP, turn counter, Test-mode usage, promo state and game version. Launch now contains `matchUpdatedAt` and `revisionCount`; manager checks both alongside game index and eligibility. Old launch tickets lack this revision evidence and require manual recording. No fixed initiative override.
+- Game creates stable ID at new setup; state metadata `uiResultId`, `uiTestUsed`, `uiCapturedResult` supplements prior starter and link fields. Capture only when engine finished and no pending roll display. Completed result outbox stored under `dt-offline-result-outbox-v1`, independent of gameplay slot. Retain pending until manager acknowledgement or explicit discard; retry identical packet after lost receipt. Storage failures warn, and multiple independent concurrent game windows are not a supported workflow (localStorage outbox read/write is not a cross-tab transaction).
+- Manager preview confirms exact result, then uses `withGames` and existing optimistic IndexedDB transaction. Optional validated `bridgeReceipts` ledger and per-game `bridgeResultId` metadata in schema 8; receipt and match update atomic. Duplicate packets return receipt, even if original match deleted. Existing result IDs survive revisions and individual tournament transfers; full backup restoration preserves local receipt tombstones. No automatic replay after restoring an older backup. Receipt links identify handled result ID; no server or authentication, intended for personal local use, not trusted third-party competition.
+- Standalone imports default casual with opt-in rated; Test-mode use blocks rated imports. Prohibited draws rejected without scoring; user may discard and replay. No mirror support; no ultimate or duration estimate. Acknowledgement explicitly returns to game; next-fixture sequencing deferred. User must keep both apps updated and cached.
+- All 170 manager tests and game regression suite with new UI-harness checks passed; live PWA handover requires device acceptance. No core engine edits.
 
 ## Implemented phase 0.8.0 — authoritative update
 
