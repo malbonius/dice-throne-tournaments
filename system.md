@@ -4,9 +4,9 @@
 
 | Field | Value |
 |---|---|
-| Document status | All releases through 0.5.1 accepted; 0.6.0/0.6.1 awaiting acceptance |
-| Document revision | 1.12 |
-| Application version | 0.6.1 – Format-aware stage advancement |
+| Document status | All releases through 0.7.0 accepted; 0.7.1 awaiting acceptance |
+| Document revision | 1.14 |
+| Application version | 0.7.1 – Tournament fixture list refinement |
 | Date | 30 November 2026 |
 | Target platforms | Android and Windows; mobile-first progressive web app (PWA) |
 | Deployment | GitHub Pages; offline after initial installation and asset caching |
@@ -504,3 +504,14 @@ Top-level `templates` array, each `{id,name,config}`. A template stores a cloned
 - Keep README concise: full latest release only, one-line older summaries. Future 0.7 work: character portraits require the source artwork (not present in this tournament release); CSV data export, match entry, standings and broader layout review remain separate work. 0.8 integration remains planned. No new assets or runtime dependencies introduced.
 
 **Verification:** 110 automated tests passed (106 regressions plus 4 covering atomic swaps, seed positions, unassigned exchanges, invalid inputs, allocation UI markup, round-robin recalculation and knockout exclusion). Updated foundation browser smoke for the new controls and added `tests/allocation_smoke.py` for mobile moves, swaps, filtering and reload. Execution with system Chromium failed at localhost navigation with ERR_BLOCKED_BY_ADMINISTRATOR; real mobile interaction, IndexedDB persistence and offline behaviour require device acceptance. JavaScript syntax and archive integrity checks pass.
+
+
+## Revision 1.14 — Playtest 0.7.1 (outstanding fixtures and completed history)
+
+**Acceptance:** User reported everything else looked good in 0.7.0, with a request for fixture ordering, collapsible completed matches and status colours. Treat 0.7.0 as accepted. User explicitly excluded knockout from this change. Schema remains 8; cache dt-tournament-0.7.1.
+
+- Swiss and round-robin group views partition generated fixtures into outstanding and completed. Unplayed fixtures precede other outstanding statuses, retaining original order within each priority. All completed results appear in one native details disclosure per group, organised by round (newest first) with a result count; closed by default during an ongoing stage and open by default once the displayed stage is complete. The disclosure resets to its default on rerender; no saved data changes. Active round metadata remains visible, and finished round metadata is in history. Existing bye, cross-group badge, round discard and match navigation behaviour retained.
+- Explicit textual status labels: Unplayed uses theme red, Postponed/In progress gold, Completed (with winner/draw) green, Cancelled neutral. Colour is supplementary to text. Completed history summary uses green and existing disclosure arrow. Knockout renderer and bracket CSS untouched; standalone matches and global Matches list untouched. No engine, save schema, dependencies or artwork changes.
+- README retains only full current release details and short prior release summaries. Further UI refinements, artwork, exports and integration remain on roadmap.
+
+**Verification:** 114 automated tests passed (110 regression + 4 fixture display tests: status order/classes and no data mutation, grouped history and byes, round-robin/knockout isolation, shared cross-group match display). Updated Swiss browser smoke to expand history before selecting old results; attempted with system Chromium and blocked by localhost navigation (`ERR_BLOCKED_BY_ADMINISTRATOR`). Live mobile/browser checks remain outstanding. JS syntax and ZIP integrity checked.

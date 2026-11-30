@@ -1,4 +1,4 @@
-# Dice Throne Tournament Manager — 0.7.0
+# Dice Throne Tournament Manager — 0.7.1
 
 Mobile-first, offline-capable PWA for personal Dice Throne tournaments and standalone matches. Includes all 45 characters, Swiss, round-robin and single-elimination knockout stages, qualification, templates, historical statistics and Elo. No backend or external runtime dependencies.
 
@@ -12,31 +12,29 @@ Mobile-first, offline-capable PWA for personal Dice Throne tournaments and stand
 
 Do not open `index.html` by double-clicking; the browser needs an HTTP(S) origin for ES modules, IndexedDB and service workers. For local testing, run `python -m http.server 8000` in the extracted directory and visit `http://localhost:8000`.
 
-## Latest update — 0.7.0: touch-first group allocation and tournament filtering
+## Latest update — 0.7.1: tournament fixture lists
 
-- Select a character directly in its group, then press **Move here** in another group or choose a destination in the allocation toolbar and press **Move**. Unassigned characters have their own panel; moving a character there does not remove it from the tournament.
-- To exchange characters without changing group sizes, select one, press **Swap**, then tap a character in another group. This preserves existing seed positions. Cancel clears selection without changing data.
-- Groups show full character names as touch-friendly buttons. The selected character is highlighted; valid swap targets are outlined. Group sizes and suggested Swiss rounds update after each change. Existing Swiss round counts are retained; round-robin schedules recalculate automatically. Knockout remains a single bracket and does not show allocation controls.
-- Presets and random grouping remain available in an expandable panel. Existing group naming, round settings, and validation are unchanged. Moves and swaps use the existing autosave flow; changed group membership clears stale advancement plans as before.
-- Tournament list adds a status filter (all, active/awaiting advancement, draft/stage setup, completed, archived), result count and most-recently-updated ordering. Existing deletion controls act on visible checked records only; changing filters cancels bulk selection. New tournaments return to the all-records filter. Main navigation announces the current page.
-- Schema remains 8; cache updated to 0.7.0. Export a full JSON backup, replace repository files and verify Settings displays 0.7.0. Do not clear site storage. Character artwork, CSV export and broader screen refinements are deferred to later 0.7 releases.
+- Swiss and round-robin group views show unplayed fixtures before postponed or in-progress matches. The original fixture order is retained within each priority.
+- Completed results from all generated rounds appear together in **Completed matches (N)**, grouped by round and collapsed by default whilst the stage is ongoing. The history is open by default when the stage is complete. Winners, draws, round metadata and byes remain accessible. Selecting **View result** retains the existing edit/lock rules.
+- Status text is red for Unplayed, gold for Postponed/In progress, green for Completed (including winner or draw), and neutral for Cancelled. Cross-group fixtures remain visible in both relevant groups.
+- Knockout brackets, standalone match screens, match records, standings, rules and pairing logic are unchanged. Schema remains 8; cache updated to 0.7.1. Export a full JSON backup, replace repository files and verify Settings displays 0.7.1. Do not clear site storage.
 
 ### Acceptance checklist
 
-1. Open a Swiss draft, tap a character, move it to another group using **Move here**, and verify both group sizes. Repeat using the toolbar destination picker.
-2. Select a character, press **Swap**, then select one in another group. Check that they exchange positions, group sizes stay the same, and Cancel makes no changes.
-3. Move a character to Unassigned, assign it again, and verify review rejects missing assignments. Add/remove a group and use the original-block/random presets.
-4. Check round-robin automatic round counts after a move, and that single elimination never displays the group controls. Try the same allocation workflow in a pending subsequent stage.
-5. Test tournament list filters, most-recent-first order, and bulk selection reset on filter changes. Verify existing records survive reload and backup/restore. Check mobile layout, including landscape.
+1. Generate a Swiss round. Record a result and postpone another match. Check unplayed fixtures are first, postponed is gold and unplayed is red.
+2. Expand **Completed matches** to see green result text and the winner; open a result and verify the existing edit controls. Complete a best-of-three partially and verify In progress is gold.
+3. Generate the next round and verify that results from previous rounds are in the same collapsed history with round headings. Check a cross-group match and a round-robin group. Complete a stage and check history opens by default.
+4. Check the knockout bracket and standalone match screens are unchanged; reload to verify existing data and offline operation.
 
 ### Developer checks
 
-Run `npm test` (110 automated tests); `node --check` on the JS files; `python tests/allocation_smoke.py` with Playwright/Chromium installed. Browser smoke verification is reported in `system.md`. The technical specification, architecture, data format and regression history are in that document.
+Run `npm test` (114 automated tests), `node --check` on the JS files, and `python tests/swiss_smoke.py` with Playwright/Chromium installed. Browser smoke navigation was blocked in the development environment; device checks remain outstanding. See `system.md` for the detailed technical history.
 
 ## Previous releases — brief history
 
 | Version | Summary |
 |---|---|
+| 0.7.0 | Touch-first group allocation and tournament status filters. |
 | 0.6.1 | Format-aware stage advancement and concise README. |
 | 0.6.0 | Historical statistics, match-up matrix, Elo, rated stages and seeding. |
 | 0.5.1 | Format-sensitive setup and progressive knockout bracket. |

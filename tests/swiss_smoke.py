@@ -36,6 +36,7 @@ try:
         page.locator('#manual-bye').select_option(old['tournaments'][0]['entrantIds'][1])
         page.get_by_role('button',name='Generate pairings').click()
         page.get_by_role('button',name='Confirm pairings').click()
+        page.locator('.fixture-history > summary').click()
         page.get_by_role('button',name='View result').first.click()
         expect(page.get_by_text('Result locked:',exact=False)).to_be_visible()
         assert page.get_by_role('button',name='Undo last game').count()==0
