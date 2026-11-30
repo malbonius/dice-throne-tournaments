@@ -4,9 +4,9 @@
 
 | Field | Value |
 |---|---|
-| Document status | All releases through 0.7.2 accepted; 0.7.3 awaiting acceptance |
-| Document revision | 1.16 |
-| Application version | 0.7.3 – CSV data exports |
+| Document status | All releases through 0.7.5 accepted; 0.7.6 artwork and 0.7.7 filters awaiting explicit acceptance |
+| Document revision | 1.20 |
+| Application version | 0.7.7 – Independent match-up filters |
 | Date | 30 November 2026 |
 | Target platforms | Android and Windows; mobile-first progressive web app (PWA) |
 | Deployment | GitHub Pages; offline after initial installation and asset caching |
@@ -576,3 +576,14 @@ User confirmed all 0.7.5 acceptance tests passed. Individual tournament transfer
 - Service worker precaches all 45 portraits, logo, icons and portrait helper. Patch includes the new assets directory. All file paths are relative to the application root, compatible with GitHub Pages project subpaths. README contains current release details and short prior summaries only.
 
 **Verification:** 144 automated tests passed (138 regressions plus six artwork tests covering catalogue coverage, valid cache paths, known-ID rendering and placeholders, allocation, fixture and statistics/match markup). All source images decode, dimensions checked, JavaScript syntax and incremental overlay verified. Browser smoke attempted with system Chromium and blocked by local navigation (`ERR_BLOCKED_BY_ADMINISTRATOR`); visual sizing, mobile interaction and actual offline reload require device acceptance. Remaining work: user-led UI refinements as required, optional 0.8 game app integration and stable release.
+
+
+## Revision 1.20 — Playtest 0.7.7 (independent match-up filters)
+
+**Acceptance:** User requested independent filtering of horizontal and vertical matrix axes and filtering of character head-to-head tables after 0.7.6. No explicit artwork acceptance yet. Schema remains 8; app/cache version 0.7.7. Changed-files-only overlay against 0.7.6.
+
+- Matrix rows and columns each have a separate set selector (all seven catalogue sets plus All sets). Defaults are full roster; same-set shortcut copies row set to columns, reset restores both axes. Show the actual row and column counts. Matrix filters are independent of rankings and global match filters (source, rated/casual, date, tournament). Clear stale selected cell detail on filter changes. Keep fixed labels, existing cell scoring and scrolling.
+- Character profile Head-to-head table has separate opponent set and exact opponent selectors. Opponent choices are recorded opponents in the chosen set and current match selection. Show a count and empty-state message; set change clears specific opponent. Clear opponent filters restores all records. Reset these profile filters when opening a character. Other profile sections and totals are not filtered by this table-specific selection. UI filters are session-only, not stored in backups.
+- Direct matrix CSV export applies both axes through the existing directional export, preserving global match filters. Settings exports are unchanged. No scoring, rating, data or artwork changes; no schema migration or new dependencies. README retains latest release in full and brief previous summaries.
+
+**Verification:** 149 automated tests passed (144 regression plus five tests for matrix dimensions across set combinations, cell/detail filtering, profile table isolation, directional CSV and controller state/reset behaviour). JavaScript syntax and incremental overlay checks passed. Browser smoke attempted with system Chromium and blocked by local navigation (`ERR_BLOCKED_BY_ADMINISTRATOR`); mobile interaction and actual download require device acceptance.
