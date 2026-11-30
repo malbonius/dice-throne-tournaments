@@ -1,8 +1,10 @@
-# Dice Throne Tournament Manager — 0.7.1
+# Dice Throne Tournament Manager — 0.7.2
 
 Mobile-first, offline-capable PWA for personal Dice Throne tournaments and standalone matches. Includes all 45 characters, Swiss, round-robin and single-elimination knockout stages, qualification, templates, historical statistics and Elo. No backend or external runtime dependencies.
 
 ## Deploy on GitHub Pages
+
+For updates from 0.7.2 onwards, release ZIPs are **changed-files-only patches**. Extract over the specified previous release or upload the changed files into the existing repository, preserving relative paths. Do not remove unchanged files. A clean installation needs a full earlier release plus subsequent patches in order. Export a backup before updating.
 
 1. Create a **separate repository** from the Dice Throne game app (e.g. `dice-throne-tournaments`).
 2. Extract the release ZIP. Upload the contents of the extracted folder to the repository root, preserving `src/`, `icons/` and `tests/`. `index.html` must be at the root.
@@ -12,28 +14,29 @@ Mobile-first, offline-capable PWA for personal Dice Throne tournaments and stand
 
 Do not open `index.html` by double-clicking; the browser needs an HTTP(S) origin for ES modules, IndexedDB and service workers. For local testing, run `python -m http.server 8000` in the extracted directory and visit `http://localhost:8000`.
 
-## Latest update — 0.7.1: tournament fixture lists
+## Latest update — 0.7.2: bulk group allocation
 
-- Swiss and round-robin group views show unplayed fixtures before postponed or in-progress matches. The original fixture order is retained within each priority.
-- Completed results from all generated rounds appear together in **Completed matches (N)**, grouped by round and collapsed by default whilst the stage is ongoing. The history is open by default when the stage is complete. Winners, draws, round metadata and byes remain accessible. Selecting **View result** retains the existing edit/lock rules.
-- Status text is red for Unplayed, gold for Postponed/In progress, green for Completed (including winner or draw), and neutral for Cancelled. Cross-group fixtures remain visible in both relevant groups.
-- Knockout brackets, standalone match screens, match records, standings, rules and pairing logic are unchanged. Schema remains 8; cache updated to 0.7.1. Export a full JSON backup, replace repository files and verify Settings displays 0.7.1. Do not clear site storage.
+- Tap multiple character buttons to select them; tap again to deselect. Move the selection using the destination dropdown and Move, or the destination group's Move selected here button. Moves can span source groups, including Unassigned; characters already in the destination keep their positions.
+- To swap, select one or more characters from one group, press Swap, then select an equal number from one other group (including Unassigned). Source selection is gold; target selection is green. Confirm swap commits the exchange atomically, retaining group sizes and replacing existing seed slots in their order. Back returns to move selection; Cancel clears all selection without changing membership.
+- Selections are temporary and clear after a successful operation, leaving setup, changing format or changing allocations. Group membership saves through the existing transaction path. Round-robin counts are recalculated; configured Swiss round counts are retained. Knockout is unchanged. No schema migration (schema 8). Cache/version updated to 0.7.2.
+- This patch requires 0.7.1 as its base. Overwrite only the included files; preserve all other files and directories.
 
 ### Acceptance checklist
 
-1. Generate a Swiss round. Record a result and postpone another match. Check unplayed fixtures are first, postponed is gold and unplayed is red.
-2. Expand **Completed matches** to see green result text and the winner; open a result and verify the existing edit controls. Complete a best-of-three partially and verify In progress is gold.
-3. Generate the next round and verify that results from previous rounds are in the same collapsed history with round headings. Check a cross-group match and a round-robin group. Complete a stage and check history opens by default.
-4. Check the knockout bracket and standalone match screens are unchanged; reload to verify existing data and offline operation.
+1. Select two characters in one group, move both into another group, and verify counts and membership. Repeat with characters from multiple source groups.
+2. Select two from one group, press Swap, select two in a second group, and confirm. Check equal group sizes, seed slots and selection colours. Check confirmation is disabled with too few targets and that a third group cannot be mixed into the swap.
+3. Test deselection, Back, Cancel and single-character moves/swaps; move several to Unassigned and back. Check a later-stage setup and round-robin automatic round counts.
+4. Check selection clears on format/preset changes, reload after saving, and verify knockout remains unchanged. Check Settings shows 0.7.2 and offline reload works.
 
 ### Developer checks
 
-Run `npm test` (114 automated tests), `node --check` on the JS files, and `python tests/swiss_smoke.py` with Playwright/Chromium installed. Browser smoke navigation was blocked in the development environment; device checks remain outstanding. See `system.md` for the detailed technical history.
+`npm test` (120 automated tests), JS syntax checks, and patch overlay comparison passed. Updated `tests/allocation_smoke.py` for bulk moves and swaps; attempted browser test blocked at localhost navigation (`ERR_BLOCKED_BY_ADMINISTRATOR`). Device interaction and offline persistence remain outstanding.
 
 ## Previous releases — brief history
 
 | Version | Summary |
 |---|---|
+| 0.7.1 | Outstanding fixtures first, collapsible completed history and status colours. |
 | 0.7.0 | Touch-first group allocation and tournament status filters. |
 | 0.6.1 | Format-aware stage advancement and concise README. |
 | 0.6.0 | Historical statistics, match-up matrix, Elo, rated stages and seeding. |

@@ -21,3 +21,6 @@ details>summary{list-style:none;gap:10px;justify-content:space-between}details>s
 
 /* Swiss/round-robin fixture status and collapsible group history. */
 .fixture-status{font-weight:600}.fixture-status-completed,.fixture-history>summary{color:var(--green)}.fixture-status-unplayed{color:var(--red)}.fixture-status-pending{color:var(--gold)}.fixture-status-other{color:var(--muted)}.fixture-history-round+.fixture-history-round{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}.fixture-history-round h3{margin:8px 0}.fixture-card .fixture-status{margin:6px 0 10px}
+
+/* Bulk allocation: distinguish the source selection from the swap targets. */
+.allocation-chip.target-chosen{color:#121927;background:var(--green);border-color:var(--green);font-weight:750}.allocation-chip.chosen:disabled{opacity:1}.allocation-actions strong{font-size:.86rem}.allocation-actions button:disabled{opacity:.5}

@@ -3,7 +3,7 @@ import {heroes,sets,heroById} from './catalogue.js';
 import {validateFixtures,TIEBREAKERS,BYE_ADJUSTMENTS} from './swiss.js';
 import {latestStage,stageView,stageMatches,stageComplete,resolveQualification,stageLocked,remainingEntrants,startingPoints,validateAdvancePlan} from './stages.js';
 import {validateMatch} from './matches.js';
-export const VERSION='0.7.1', SCHEMA=8;
+export const VERSION='0.7.2', SCHEMA=8;
 export const uid=()=>globalThis.crypto.randomUUID();
 export const now=()=>new Date().toISOString();
 export const rules=()=>({win:1,loss:0,draw:0.5,bye:1,allowDraw:false,byeAllocation:'lowest',repeat:'prohibit',opening:'random',bestOf:1,crossGroup:false,tiebreakers:['buchholz','wins','headToHead']});
@@ -16,16 +16,30 @@ export function newTournament(){const id=uid();return {id,name:'',status:'draft'
 export function bySet(ids,combined=false){let result=sets.map(s=>group(s.name,s.heroes.map(h=>h.id).filter(id=>ids.includes(id))));if(combined){const a=result[2],b=result[3];result.splice(2,2,group('Outcasts + Vanguard',[...a.entrantIds,...b.entrantIds]));}return result.filter(g=>g.entrantIds.length);}
 export function randomGroups(ids,count){if(!Number.isInteger(count)||count<1||count>ids.length)throw Error('Choose a group count between 1 and the number of entrants.');const a=shuffle(ids), bins=Array.from({length:count},()=>[]);a.forEach((id,i)=>bins[i%count].push(id));return bins.map((b,i)=>group(`Group ${i+1}`,b));}
 export function setEntrants(t,ids){const s=t.stages[0],wasSingle=s.format==='knockout'&&singleBracket(s,t.entrantIds);t.entrantIds=[...new Set(ids)];for(const g of s.groups)g.entrantIds=g.entrantIds.filter(id=>ids.includes(id));if(wasSingle)configureBracket(s,t.entrantIds);}
-export function move(t,id,destination){if(!t.entrantIds.includes(id))throw Error('Entrant not selected.');const gs=t.stages[0].groups;const target=gs.find(g=>g.id===destination);if(destination&&!target)throw Error('Group not found.');for(const g of gs)g.entrantIds=g.entrantIds.filter(x=>x!==id);if(target)target.entrantIds.push(id);}
-// Atomic exchange; preserve seed positions and avoid duplicate entrants.
-export function swapGroupEntrants(t,a,b){
- const gs=t.stages[0].groups;
- if(a===b||!t.entrantIds.includes(a)||!t.entrantIds.includes(b))throw Error('Choose two different selected characters.');
- const ga=gs.find(g=>g.entrantIds.includes(a)),gb=gs.find(g=>g.entrantIds.includes(b));
- if(ga===gb)throw Error('Choose characters from different groups.');
- if(ga)ga.entrantIds[ga.entrantIds.indexOf(a)]=b;
- if(gb)gb.entrantIds[gb.entrantIds.indexOf(b)]=a;
+// Bulk allocation is validated before any membership changes are made.
+export function allocationLocation(t,id){return t.stages[0].groups.find(g=>g.entrantIds.includes(id))?.id??'';}
+function validateSelection(t,ids){if(!Array.isArray(ids)||!ids.length||new Set(ids).size!==ids.length||ids.some(id=>!t.entrantIds.includes(id)))throw Error('Choose distinct selected characters.');}
+export function moveGroupEntrants(t,ids,destination){
+ validateSelection(t,ids);const gs=t.stages[0].groups,target=gs.find(g=>g.id===destination);
+ if(destination!==''&&!target)throw Error('Group not found.');
+ const moving=new Set(ids.filter(id=>allocationLocation(t,id)!==destination));
+ for(const g of gs)if(g!==target)g.entrantIds=g.entrantIds.filter(id=>!moving.has(id));
+ if(target)target.entrantIds.push(...ids.filter(id=>moving.has(id)));
 }
+export function move(t,id,destination){moveGroupEntrants(t,[id],destination);}
+// Equal-sized selections from distinct groups (including Unassigned).
+// Pair by existing seed order, not tap order; replace slots without changing group sizes.
+export function swapGroupSelections(t,first,second){
+ validateSelection(t,first);validateSelection(t,second);
+ if(first.length!==second.length||first.some(id=>second.includes(id)))throw Error('Select equal numbers of different characters.');
+ const a=allocationLocation(t,first[0]),b=allocationLocation(t,second[0]);
+ if(a===b||first.some(id=>allocationLocation(t,id)!==a)||second.some(id=>allocationLocation(t,id)!==b))throw Error('Choose two different groups, one per selection.');
+ const gs=t.stages[0].groups,ga=gs.find(g=>g.id===a),gb=gs.find(g=>g.id===b);
+ const aa=(ga?.entrantIds??t.entrantIds).filter(id=>first.includes(id)),bb=(gb?.entrantIds??t.entrantIds).filter(id=>second.includes(id));
+ if(ga)ga.entrantIds=ga.entrantIds.map(id=>first.includes(id)?bb[aa.indexOf(id)]:id);
+ if(gb)gb.entrantIds=gb.entrantIds.map(id=>second.includes(id)?aa[bb.indexOf(id)]:id);
+}
+export function swapGroupEntrants(t,a,b){swapGroupSelections(t,[a],[b]);}
 function singleWorkload(t){const s=t.stages[0];if(s.format==='knockout')return s.groups.reduce((a,g)=>({matches:a.matches+Math.max(0,g.entrantIds.length-1),byes:a.byes+(g.entrantIds.length>=2?2**Math.ceil(Math.log2(g.entrantIds.length))-g.entrantIds.length:0)}),{matches:0,byes:0});if(s.rules.crossGroup){let matches=0,byes=0;for(let i=0;i<Math.max(0,...s.groups.map(g=>g.roundCount));i++){const n=s.groups.filter(g=>g.roundCount>i).reduce((a,g)=>a+g.entrantIds.length,0);matches+=Math.floor(n/2);byes+=n%2;}return {matches,byes};}return t.stages[0].groups.reduce((a,g)=>({matches:a.matches+Math.floor(g.entrantIds.length/2)*g.roundCount,byes:a.byes+(g.entrantIds.length%2)*g.roundCount}),{matches:0,byes:0});}
 export function workload(t){return t.stages.reduce((a,s)=>{const w=singleWorkload(stageView(t,s));return {matches:a.matches+w.matches,byes:a.byes+w.byes};},{matches:0,byes:0});}
 export function saveAdvancePlan(t,sourceId,plan){const s=t.stages.find(x=>x.id===sourceId);if(!s||t.status!=='active'||s.configurationPending||stageLocked(t,s))throw Error('This stage cannot be planned.');if(plan)s.advancePlan=structuredClone(validateAdvancePlan(s,plan));else delete s.advancePlan;t.updatedAt=now();}
