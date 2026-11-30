@@ -1,3 +1,5 @@
+import {nextAction} from './sequence.js';
+import {fixtureEditable} from './swiss.js';
 import './integration.js';
 import {inspectResult,commitResult} from './result-import.js';
 import {portrait} from './portraits.js';
@@ -75,7 +77,12 @@ function clearBridgeHash(){history.replaceState(history.state,'',location.pathna
 function openFixture(m){returnTournament=m.context?{t:m.context.tournamentId,g:m.context.groupId,s:m.context.stageId}:null;view='matches';matchUI.open(m.id);render();window.scrollTo(0,0);}
 function showReceipt(r,matchId,duplicate){
  const m=data.matches.find(x=>x.id===matchId);if(m)openFixture(m);
- inbox.hidden=false;inbox.innerHTML=`<h2>${duplicate?'Result already processed':'Result recorded'}</h2><p>${duplicate?'No additional game or points were recorded.':'The result has been saved. Standings and statistics reflect the existing match rules.'}</p><p><a href="${esc(DTBridge.url(DTBridge.receipt(r.resultId),'ack'))}">Return to Dice Throne Offline and acknowledge result</a></p><button type="button" data-dismiss>Stay in Tournament Manager</button>`;
+ const next=nextAction(data,m);
+ const labels={game:'Play next game',fixture:'Play next fixture',round:'Continue round setup',group:'View outstanding fixtures',groups:'Choose another group',advance:'Review stage advancement',overview:'View tournament',standalone:'Start another standalone game'};
+ const label=id=>heroById.get(id)?.name??id;
+ inbox.hidden=false;inbox.innerHTML=`<h2>${duplicate?'Result already processed':'Result recorded'}</h2><p>${duplicate?'No additional game or points were recorded.':'The result has been saved. Standings and statistics reflect the existing match rules.'}</p>${next.match?`<p>${esc(next.match.entrantIds.map(label).join(' vs '))}</p><button class="primary" data-next>${labels[next.kind]}</button>`:next.kind==='standalone'?`<a href="${esc(DTBridge.url(DTBridge.receipt(r.resultId),'ack'))}">Return to game to start another match</a>`:m?.context?`<button class="primary" data-overview>${labels[next.kind]??'View tournament'}</button>`:''}${m?.context&&next.match?'<button data-overview>Choose another fixture</button>':''}<p><a href="${esc(DTBridge.url(DTBridge.receipt(r.resultId),'ack'))}">Return to Dice Throne Offline and acknowledge result</a></p><button type="button" data-dismiss>Stay in Tournament Manager</button>`;
+ const nextButton=inbox.querySelector('[data-next]');if(nextButton)nextButton.onclick=async()=>{if(incomingBusy)return;incomingBusy=true;nextButton.disabled=true;try{await pending;const fresh=await load();const target=fresh.matches.find(x=>x.id===next.match.id);const reason=DTBridge.eligibility(target,!!target&&fixtureEditable(fresh.tournaments,target));if(reason||JSON.stringify(target)!==JSON.stringify(next.match))throw Error('The next fixture has changed. Open it again from the tournament.');const ticket=DTBridge.makeTicket(target,crypto.randomUUID());ticket.ackResultId=r.resultId;DTBridge.remember(localStorage,ticket);location.assign(DTBridge.url(ticket,'launch'));}catch(e){alert(e.message);nextButton.disabled=false;}finally{incomingBusy=false;}};
+ const overview=inbox.querySelector('[data-overview]');if(overview)overview.onclick=()=>{inbox.hidden=true;view='tournaments';selected=m.context.tournamentId;selectedStage=m.context.stageId;selectedGroup=['round','group'].includes(next.kind)?m.context.groupId:null;returnTournament=null;preview=null;resetQualification();render();window.scrollTo(0,0);};
  inbox.querySelector('[data-dismiss]').onclick=()=>{inbox.hidden=true;};clearBridgeHash();
 }
 async function openBridgeReturn(){

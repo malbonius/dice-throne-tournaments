@@ -12,6 +12,7 @@
     if (type==='result') return validateResult(ticket);
     if (!validId(ticket.ticketId) || !validId(ticket.matchId) || !Number.isInteger(ticket.gameIndex) || ticket.gameIndex < 0 || ticket.gameIndex > 4) throw Error('Invalid fixture reference.');
     if (!Array.isArray(ticket.heroes) || ticket.heroes.length !== 2 || ticket.heroes[0] === ticket.heroes[1] || !ticket.heroes.every(id => ids.includes(id))) throw Error('Invalid or unsupported characters.');
+    if (type === 'launch' && ticket.ackResultId!==undefined && !validId(ticket.ackResultId)) throw Error('Invalid combined receipt.');
     if (type === 'launch' && (!Array.isArray(ticket.health) || ticket.health.length !== 2 || !ticket.health.every(h => h === 50) || ticket.initiative !== 'game-roll')) throw Error('This integration version requires 50 health and normal initiative.');
     return ticket;
   }
