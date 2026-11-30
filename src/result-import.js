@@ -26,8 +26,8 @@ export function inspectResult(data,storage,r,{rated=false}={}) {
 }
 export function commitResult(data,storage,r,options={}){
  const p=inspectResult(data,storage,r,options);if(p.duplicate)return p;
- const m=p.match??newMatch({entrantIds:r.heroes,allowDraw:r.outcome==='draw',rated:!!options.rated,starterId:r.starterId});
- const game={outcome:r.outcome,starterId:r.starterId,playedAt:r.playedAt,health:[...r.health],cp:[...r.cp],turns:r.turns,minutes:null,ultimates:[null,null],bridgeResultId:r.resultId,notes:`Imported from Dice Throne Offline ${r.gameVersion}. Promos: ${r.promo?'on':'off'}. Test mode: ${r.testUsed?'used':'not used'}.`};
+ const m=p.match??newMatch({entrantIds:r.heroes,allowDraw:r.outcome==='draw',rated:!!options.rated,starterId:r.starterId,startingHealth:r.startingHealth??[50,50]});
+ const game={outcome:r.outcome,starterId:r.starterId,playedAt:r.playedAt,health:[...r.health],cp:[...r.cp],turns:r.turns,minutes:r.minutes??null,ultimates:r.ultimates?[...r.ultimates]:[null,null],bridgeResultId:r.resultId,notes:`Imported from Dice Throne Offline ${r.gameVersion}. Promos: ${r.promo?'on':'off'}. Test mode: ${r.testUsed?'used':'not used'}.`};
  const updated=withGames(m,[...m.games,game]);if(p.match)data.matches[data.matches.indexOf(m)]=updated;else data.matches.push(updated);
  if(m.context)data.tournaments.find(t=>t.id===m.context.tournamentId).updatedAt=new Date().toISOString();
  (data.bridgeReceipts??=[]).push({resultId:r.resultId,matchId:m.id,result:structuredClone(r)});

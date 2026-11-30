@@ -6,6 +6,7 @@
   const PREFIX = '#dt-bridge=';
   const ids = Object.freeze('barbarian moon-elf pyromancer shadow-thief monk paladin ninja treant cursed-pirate artificer seraph vampire-lord gunslinger samurai tactician huntress headless-horseman necromancer pale-lady raveness druid duelist forgemaster sun-elf black-panther black-widow captain-marvel doctor-strange loki scarlet-witch spider-man thor cyclops gambit iceman jean-grey psylocke rogue storm wolverine alchemist krampus mystic-brawler santa deadpool'.split(' '));
   const validId = s => typeof s === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(s);
+  const validHealth = h => Array.isArray(h) && h.length===2 && h.every(n=>Number.isSafeInteger(n)&&n>=1&&n<=60);
   function validate(ticket, type) {
     if (!ticket || ticket.v !== 1 || ticket.type !== type || !['launch','return','result','ack'].includes(type)) throw Error('Unsupported Dice Throne integration message.');
     if (type==='ack') { if (!validId(ticket.resultId)) throw Error('Invalid result receipt.'); return ticket; }
@@ -13,7 +14,7 @@
     if (!validId(ticket.ticketId) || !validId(ticket.matchId) || !Number.isInteger(ticket.gameIndex) || ticket.gameIndex < 0 || ticket.gameIndex > 4) throw Error('Invalid fixture reference.');
     if (!Array.isArray(ticket.heroes) || ticket.heroes.length !== 2 || ticket.heroes[0] === ticket.heroes[1] || !ticket.heroes.every(id => ids.includes(id))) throw Error('Invalid or unsupported characters.');
     if (type === 'launch' && ticket.ackResultId!==undefined && !validId(ticket.ackResultId)) throw Error('Invalid combined receipt.');
-    if (type === 'launch' && (!Array.isArray(ticket.health) || ticket.health.length !== 2 || !ticket.health.every(h => h === 50) || ticket.initiative !== 'game-roll')) throw Error('This integration version requires 50 health and normal initiative.');
+    if (type === 'launch' && (!validHealth(ticket.health) || ticket.initiative !== 'game-roll')) throw Error('Automatic launch requires 1–60 starting health per character and normal initiative.');
     return ticket;
   }
   function url(ticket, type) {
@@ -28,7 +29,7 @@
   }
   function eligibility(m, editable) {
     if (!m || !editable || !['unplayed','inProgress'].includes(m.status)) return 'This match is not available to play.';
-    if (!Array.isArray(m.startingHealth) || m.startingHealth.length !== 2 || !m.startingHealth.every(h => h === 50)) return 'Automatic launch currently requires 50 starting health for each character.';
+    if (!validHealth(m.startingHealth)) return 'Automatic launch requires known starting health from 1 to 60 for each character.';
     if (!m.games.length && m.starterId) return 'Clear the predetermined starting character to use the normal in-game initiative roll.';
     return null;
   }
@@ -57,6 +58,11 @@
     if (![...r.heroes,'draw'].includes(r.outcome) || !(r.starterId===null||r.heroes.includes(r.starterId)) || typeof r.playedAt!=='string' || !Number.isFinite(Date.parse(r.playedAt)) || typeof r.testUsed!=='boolean' || typeof r.promo!=='boolean' || typeof r.gameVersion!=='string' || !/^\d+\.\d+\.\d+$/.test(r.gameVersion)) throw Error('Invalid result metadata.');
     for (const k of ['health','cp']) if (!Array.isArray(r[k]) || r[k].length!==2 || !r[k].every(count)) throw Error('Invalid result statistics.');
     if (!(r.turns===null||count(r.turns))) throw Error('Invalid turn count.');
+    // Optional additions preserve existing v1 pending results and receipts byte-for-byte.
+    if (r.startingHealth!==undefined && !validHealth(r.startingHealth)) throw Error('Invalid starting health.');
+    if (r.link && (r.startingHealth===undefined ? r.link.health.some(h=>h!==50) : !r.startingHealth.every((h,i)=>h===r.link.health[i]))) throw Error('Result starting health does not match the launch.');
+    if (r.minutes!==undefined && r.minutes!==null && !count(r.minutes)) throw Error('Invalid game duration.');
+    if (r.ultimates!==undefined && (!Array.isArray(r.ultimates)||r.ultimates.length!==2||!r.ultimates.every(n=>n===null||count(n)))) throw Error('Invalid ultimate counts.');
     if (r.outcome==='draw' ? r.health.some(h=>h!==0) : r.health[1-r.heroes.indexOf(r.outcome)]!==0) throw Error('Result does not agree with final health.');
     return r;
   }
