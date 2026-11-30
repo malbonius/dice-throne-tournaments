@@ -1,4 +1,6 @@
-# Dice Throne Tournament Manager — 0.8.3
+# Dice Throne Tournament Manager — 0.8.4
+
+**Accepted baseline:** 0.8.3 / game 0.53.52. Recovered verification: 178 manager tests and the recovered game suite passed; see system.md for scope and limitations.
 
 Mobile-first, offline-capable PWA for personal Dice Throne tournaments and standalone matches. Includes all 45 characters, Swiss, round-robin and single-elimination knockout stages, qualification, templates, historical statistics and Elo. No backend or external runtime dependencies.
 
@@ -14,18 +16,23 @@ For updates from 0.7.2 onwards, release ZIPs are **changed-files-only patches**.
 
 Do not open `index.html` by double-clicking; the browser needs an HTTP(S) origin for ES modules, IndexedDB and service workers. For local testing, run `python -m http.server 8000` in the extracted directory and visit `http://localhost:8000`.
 
-## Latest update — 0.8.3: custom health and statistics
+## Latest update — 0.8.4: pre-release refinements
 
-Install with Dice Throne Offline 0.53.52. Linked matches accept known starting health of 1–60 per character (including asymmetric values). Configure standalone matches as before, or use the Custom starting health section of an unplayed, editable tournament fixture; it applies to every game of the series. Unknown or above-60 health remains manual. The existing 60-health healing ceiling and normal initiative roll are unchanged. Predetermined first-game starters still require manual recording or clearing the predetermined starter.
+Manager-only incremental update from 0.8.3. Dice Throne Offline remains at the accepted 0.53.52; bridge v1 and schema 8 are unchanged.
 
-New games track ultimate activations once at first actual ability resolution, after Blind succeeds if applicable. Announcements and failed abilities do not count. Elapsed duration is measured from the end of initiative until completed-result capture, rounded to the nearest whole minute; includes pauses and time away. These statistics, actual initial health and existing result metadata transfer through optional v1 fields. Older results and ongoing games without tracking retain unknown values; zero is distinct from unknown. Existing records, CSV and statistics use the same fields, with no schema migration. Manager service worker refreshes HTTP-cache entries during installation.
+- Rankings: collapsible multi-select character filter with whole-set toggles, all/none and individual selection; rankings CSV follows the same selection. Character profile tournament pickers show only non-draft tournaments the character entered.
+- New group setup: one group per fully selected catalogue set; partial sets are distributed among those groups, or all entrants go into one group when no whole set is selected. Manual group allocations, templates and existing tournaments are preserved.
+- Swiss only: build manual pairings from a pool in independent or coordinated Swiss rounds; reserve the chosen bye, add/remove pairs, validate through the existing engine and confirm before saving. Existing repeat policies and coordinated group parity rules apply. Round-robin scheduling and later knockout rounds remain unchanged.
+- Knockout: **Redraw first round** in the bracket view randomly changes the seed order, pairings and eligible automatic advances. Before confirmation only seed order changes; after confirmation, only a wholly untouched opening round may be replaced. Replacement creates fresh round and fixture IDs; previous fixture launch tickets become invalid. Confirmation warns that original seed order is replaced. No redraw for two entrants, archived/locked brackets or later rounds.
+- Single-stage tournaments: default name Main stage; legacy single-stage Qualification labels are displayed as Main stage without rewriting stored names. Advancement options are collapsed unless explicitly opened or a plan is already saved. Tournament completion requires no next-stage plan.
 
-181 manager tests passed. Game architecture and UI simulation suite passed, including ultimate activation for all 45 characters and 30,932 baseline comparisons (3,254 transitions). Actual installed-PWA and offline acceptance remain outstanding.
+Verification: 189 recovered/extended automated manager tests passed (178 accepted baseline checks, 11 new refinement checks); syntax and patch integrity checked. Live browser/device acceptance remains outstanding. Back up before installing. The supplied repositories omitted tests; this patch includes the recovered manager test directory so the test suite can run independently.
 
 ## Previous releases — brief history
 
 | Version | Summary |
 |---|---|
+| 0.8.3 | Custom health, duration and ultimate statistics; accepted. |
 | 0.8.2 | Continuous fixture sequencing; accepted. |
 | 0.8.1 | Automatic result transfer; accepted. |
 | 0.8.0 | Two-way links, fixture launch and normal initiative; accepted. |

@@ -2,7 +2,7 @@
 
 **Integration foundation / protocol v1 — 30 November 2026**
 
-Status: phases through 0.8.2 accepted; phase 0.8.3 implemented (manager 0.8.3 / game 0.53.52), awaiting device acceptance. The latest implementation note supersedes conflicting historical proposals.
+Status: phases through 0.8.3 accepted (manager 0.8.3 / game 0.53.52); authoritative baseline recovered. The latest implementation and recovery notes supersede conflicting historical proposals.
 
 ## Implemented phase 0.8.1 — authoritative update
 
@@ -181,8 +181,22 @@ Install with Dice Throne Offline 0.53.52. Linked matches accept known starting h
 
 New games track ultimate activations once at first actual ability resolution, after Blind succeeds if applicable. Announcements and failed abilities do not count. Elapsed duration is measured from the end of initiative until completed-result capture, rounded to the nearest whole minute; includes pauses and time away. These statistics, actual initial health and existing result metadata transfer through optional v1 fields. Older results and ongoing games without tracking retain unknown values; zero is distinct from unknown. Existing records, CSV and statistics use the same fields, with no schema migration. Manager service worker refreshes HTTP-cache entries during installation.
 
-181 manager tests passed. Game architecture and UI simulation suite passed, including ultimate activation for all 45 characters and 30,932 baseline comparisons (3,254 transitions). Actual installed-PWA and offline acceptance remain outstanding.
+Original release verification: 181 manager tests passed; the game architecture and UI simulation suite passed, including ultimate activation for all 45 characters and 30,932 baseline comparisons (3,254 transitions), as recorded in the supplied release documentation. The user subsequently confirmed both installed versions had been tested and accepted.
 
 Wire contract: launch `health` is an ordered pair of integers from 1 to 60. Result may contain `startingHealth` (same pair), `minutes` (non-negative integer or null), and `ultimates` (ordered pair of non-negative integers or null). Custom-health linked results must report matching actual initial health. Legacy standard-health results without these fields remain accepted. Result validation is shared byte-for-byte; no changes to identity, receipts, stale-ticket protection or acknowledgement flow.
 
 Game state adds `startingHealth`, `ultimateCounts`, `startedAt` for newly tracked games. These are stored in the existing local state slot. Each pending Ultimate has an `ultimateCounted` marker once resolution starts; repeated resolution entry does not increment twice. Tracking does not change ability effects or damage calculations.
+
+## Baseline recovery and acceptance — 30 November 2026
+
+Accepted installed versions: Tournament Manager **0.8.3** and Dice Throne Offline **0.53.52**, as confirmed by the user. The complete repository ZIPs supplied after the conversation reverted to an earlier development point are the authoritative baseline; ignore the older 0.8.2/0.53.51 patch offered in that earlier reply. No application code, schema, cache version or assets have been changed by this recovery.
+
+Fresh recovery verification: version declarations and cache versions agree; shared integration bridge is byte-identical; all 73 manager and 155 game cache entries exist; syntax checks passed for the manager modules/service worker and game non-art scripts. Neither supplied repository includes its test directory. An earlier local test suite was recovered, with obsolete health and sequencing assertions updated to the actual 0.8.3 source, and four new custom-health/statistic result tests. All 178 recovered manager tests passed; the recovered game architecture/UI simulation suite passed without the optional original-engine baseline comparison. The exact 181-test release suite and original 30,932-comparison run were not reproduced; these remain historical verification, not new results. Browser smoke scripts are older and have not been rerun. Actual deployment and device acceptance are based on the user's confirmation.
+
+Current sequencing uses `nextAction`: prioritise the same unfinished series, then an eligible fixture in the originating current round; otherwise offer a group, round, stage or tournament navigation action. Choosing an alternative fixture uses the existing tournament view, not a direct fixture dropdown. Cross-group fixtures listed in the originating round are eligible; other groups are explicitly selected. This supersedes any conflicting earlier mock-ups or proposals.
+
+Next: a focused 1.0 readiness review, not another integration milestone. Preserve existing independent offline operation, schema 8 and bridge v1; review known defects, migration/backup and browser/device behaviour before release. Stable manager 1.0 is not yet issued. Game versioning remains independent.
+
+### Manager-only 0.8.4 refinement
+
+Game 0.53.52 and integration protocol v1 are unchanged. Opening knockout redraw replaces untouched confirmed fixtures with fresh round/match IDs, so existing tickets for removed fixtures are rejected by the normal import validation. The user must confirm this action; later rounds are not redrawn. Swiss manual pairing still creates ordinary match records through the existing commit functions. No bridge or schema migration.

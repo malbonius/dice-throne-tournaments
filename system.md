@@ -4,9 +4,9 @@
 
 | Field | Value |
 |---|---|
-| Document status | All releases through 0.8.2 accepted; 0.8.3 awaiting acceptance |
-| Document revision | 1.26 |
-| Application version | 0.8.3 – Custom health and statistics |
+| Document status | Through 0.8.3 accepted; 0.8.4 awaiting acceptance |
+| Document revision | 1.28 |
+| Application version | 0.8.4 – Pre-release refinements |
 | Date | 30 November 2026 |
 | Target platforms | Android and Windows; mobile-first progressive web app (PWA) |
 | Deployment | GitHub Pages; offline after initial installation and asset caching |
@@ -628,12 +628,34 @@ User accepted all 0.8.1 tests. After receipt, suggest next eligible game in seri
 
 ## Integration 0.8.3 / game 0.53.52
 
-User confirmed 0.8.2 functionality and subsequent version refresh. Accepted baseline is 0.8.2 / 0.53.51.
+User confirmed 0.8.2 functionality and subsequent version refresh. Historical accepted baseline at that point was 0.8.2 / 0.53.51.
 
 Install with Dice Throne Offline 0.53.52. Linked matches accept known starting health of 1–60 per character (including asymmetric values). Configure standalone matches as before, or use the Custom starting health section of an unplayed, editable tournament fixture; it applies to every game of the series. Unknown or above-60 health remains manual. The existing 60-health healing ceiling and normal initiative roll are unchanged. Predetermined first-game starters still require manual recording or clearing the predetermined starter.
 
 New games track ultimate activations once at first actual ability resolution, after Blind succeeds if applicable. Announcements and failed abilities do not count. Elapsed duration is measured from the end of initiative until completed-result capture, rounded to the nearest whole minute; includes pauses and time away. These statistics, actual initial health and existing result metadata transfer through optional v1 fields. Older results and ongoing games without tracking retain unknown values; zero is distinct from unknown. Existing records, CSV and statistics use the same fields, with no schema migration. Manager service worker refreshes HTTP-cache entries during installation.
 
-181 manager tests passed. Game architecture and UI simulation suite passed, including ultimate activation for all 45 characters and 30,932 baseline comparisons (3,254 transitions). Actual installed-PWA and offline acceptance remain outstanding.
+Original release verification: 181 manager tests passed; the game architecture and UI simulation suite passed, including ultimate activation for all 45 characters and 30,932 baseline comparisons (3,254 transitions), as recorded in the supplied release documentation. The user subsequently confirmed both installed versions had been tested and accepted.
 
-Next: 1.0 readiness review and device acceptance; no other features assumed.
+Next: 1.0 readiness review; no other features assumed.
+
+## Baseline recovery and acceptance — 30 November 2026
+
+Accepted installed versions: Tournament Manager **0.8.3** and Dice Throne Offline **0.53.52**, as confirmed by the user. The complete repository ZIPs supplied after the conversation reverted to an earlier development point are the authoritative baseline; ignore the older 0.8.2/0.53.51 patch offered in that earlier reply. No application code, schema, cache version or assets have been changed by this recovery.
+
+Fresh recovery verification: version declarations and cache versions agree; shared integration bridge is byte-identical; all 73 manager and 155 game cache entries exist; syntax checks passed for the manager modules/service worker and game non-art scripts. Neither supplied repository includes its test directory. An earlier local test suite was recovered, with obsolete health and sequencing assertions updated to the actual 0.8.3 source, and four new custom-health/statistic result tests. All 178 recovered manager tests passed; the recovered game architecture/UI simulation suite passed without the optional original-engine baseline comparison. The exact 181-test release suite and original 30,932-comparison run were not reproduced; these remain historical verification, not new results. Browser smoke scripts are older and have not been rerun. Actual deployment and device acceptance are based on the user's confirmation.
+
+Current sequencing uses `nextAction`: prioritise the same unfinished series, then an eligible fixture in the originating current round; otherwise offer a group, round, stage or tournament navigation action. Choosing an alternative fixture uses the existing tournament view, not a direct fixture dropdown. Cross-group fixtures listed in the originating round are eligible; other groups are explicitly selected. This supersedes any conflicting earlier mock-ups or proposals.
+
+Next: a focused 1.0 readiness review, not another integration milestone. Preserve existing independent offline operation, schema 8 and bridge v1; review known defects, migration/backup and browser/device behaviour before release. Stable manager 1.0 is not yet issued. Game versioning remains independent.
+
+## 0.8.4 – Pre-release user refinements
+
+Accepted source baseline: manager 0.8.3, game 0.53.52. Only the manager is changed. Schema 8, integration v1 and game release remain unchanged. New cache: dt-tournament-0.8.4.
+
+- Rankings: multiple whole sets and arbitrary individual heroes can be combined; all/none shortcuts; CSV respects selection. Profile-specific tournament picker limits options to entered non-draft tournaments (including entrants awaiting their first fixture); an incompatible prior selection is cleared.
+- New tournament allocation: automatic group count equals complete sets selected, minimum one. Partial selections join the smallest existing groups; explicit manual allocation/presets or template groups disable automatic allocation. Existing saved groups are not rewritten.
+- Swiss manual pool: available for opening and subsequent independent/coordinated rounds; starts from a legal preview with the chosen bye reserved. Add/remove pairs; no duplicates; retain existing repeat, bye and group parity policies. Preview validation uses the normal commit functions on a clone, then the actual commit validates again. The user corrected scope to Swiss only; round-robin scheduling remains unchanged.
+- Knockout opening redraw (separate from manual pairing): randomised bracket seed order, with a different set of pairs or automatic advances guaranteed when possible. Available before opening confirmation or when all first-round fixtures are untouched; replaces confirmed opening round with new IDs after explicit confirmation. No redraw after any recorded or postponed fixture, later rounds, archived/locked stages or for two entrants. A redraw overrides seed order; outstanding game launch tickets for replaced fixtures cannot import. Later rounds remain winner-fed.
+- Optional further stages: Main stage is the default name. Legacy single-stage Qualification displayed as Main stage in tournament overview and stage navigation without mutating original data. Next-stage panel only opens by choice or if saved plan exists. Completion without plan is unchanged; existing advancement policies and locks are retained.
+
+Tests: 189 automated manager tests passed, including 11 new tests covering refinements and redraw; recovered baseline assertions adjusted for changed defaults and UI. Browser smoke/device acceptance not rerun. Patch includes recovered tests missing from supplied repository and changed documentation. No game application patch. Next: acceptance of 0.8.4, then 1.0 readiness review.
