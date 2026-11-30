@@ -1,4 +1,4 @@
-const CACHE='dt-tournament-0.6.1';
+const CACHE='dt-tournament-0.7.0';
 const ASSETS=['./','./index.html','./style.css','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./src/app.js','./src/catalogue.js','./src/domain.js','./src/storage.js','./src/matches.js','./src/match-ui.js','./src/swiss.js','./src/swiss-ui.js','./src/stages.js','./src/stage-ui.js','./src/formats.js','./src/config-ui.js','./src/statistics.js','./src/statistics-ui.js'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('dt-tournament-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));

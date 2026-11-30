@@ -1,4 +1,4 @@
-# Dice Throne Tournament Manager — 0.6.1
+# Dice Throne Tournament Manager — 0.7.0
 
 Mobile-first, offline-capable PWA for personal Dice Throne tournaments and standalone matches. Includes all 45 characters, Swiss, round-robin and single-elimination knockout stages, qualification, templates, historical statistics and Elo. No backend or external runtime dependencies.
 
@@ -12,33 +12,32 @@ Mobile-first, offline-capable PWA for personal Dice Throne tournaments and stand
 
 Do not open `index.html` by double-clicking; the browser needs an HTTP(S) origin for ES modules, IndexedDB and service workers. For local testing, run `python -m http.server 8000` in the extracted directory and visit `http://localhost:8000`.
 
-## Latest update — 0.6.1: format-aware stage advancement
+## Latest update — 0.7.0: touch-first group allocation and tournament filtering
 
-- **Plan next stage** and **Advance to another stage** now include a format selector: Swiss, round-robin or single elimination (knockout).
-- Swiss shows configurable planned rounds; round-robin automatically calculates rounds from group sizes; knockout uses one bracket, automatic rounds and automatic advances.
-- Knockout only offers default seed order or qualification seeding, not point carry-over or position bonuses. The bonus input appears only when the bonus method is selected. Switching to knockout clears incompatible carried points; switching away restores applicable controls, not discarded values.
-- The selected format is saved with the qualification plan, included in backups and reusable templates, and applied when the new stage is created. Existing plans without a format remain Swiss.
-- The subsequent configuration wizard opens directly in the chosen format. Qualified membership remains fixed; all existing format-specific rules and the progressive knockout bracket are reused. The format can still be changed before finalisation.
-- Historical records and existing active stages are unchanged. Schema remains 8; cache updated to 0.6.1. Export a full JSON backup, replace repository files and verify Settings displays 0.6.1. Do not clear site storage.
-- README history condensed; full technical details and historical decisions remain in `system.md`.
+- Select a character directly in its group, then press **Move here** in another group or choose a destination in the allocation toolbar and press **Move**. Unassigned characters have their own panel; moving a character there does not remove it from the tournament.
+- To exchange characters without changing group sizes, select one, press **Swap**, then tap a character in another group. This preserves existing seed positions. Cancel clears selection without changing data.
+- Groups show full character names as touch-friendly buttons. The selected character is highlighted; valid swap targets are outlined. Group sizes and suggested Swiss rounds update after each change. Existing Swiss round counts are retained; round-robin schedules recalculate automatically. Knockout remains a single bracket and does not show allocation controls.
+- Presets and random grouping remain available in an expandable panel. Existing group naming, round settings, and validation are unchanged. Moves and swaps use the existing autosave flow; changed group membership clears stale advancement plans as before.
+- Tournament list adds a status filter (all, active/awaiting advancement, draft/stage setup, completed, archived), result count and most-recently-updated ordering. Existing deletion controls act on visible checked records only; changing filters cancels bulk selection. New tournaments return to the all-records filter. Main navigation announces the current page.
+- Schema remains 8; cache updated to 0.7.0. Export a full JSON backup, replace repository files and verify Settings displays 0.7.0. Do not clear site storage. Character artwork, CSV export and broader screen refinements are deferred to later 0.7 releases.
 
 ### Acceptance checklist
 
-1. Save a knockout next-stage plan before qualification finishes; reopen and verify its format persists.
-2. Switch between all three formats and check that Swiss-only rounds and incompatible knockout points/bonus controls disappear. Select qualification seeding. Confirm selected qualifiers remain selected when changing format.
-3. Complete qualification and advance directly into knockout. Verify a single bracket, automatic rounds, no group/points controls, and the progressive bracket after finalisation.
-4. Advance directly into round-robin and verify automatic rounds and appropriate scoring; test Swiss with a custom round count.
-5. Save/restore a backup and create a tournament from a template containing a planned format. Verify existing tournaments and older plans remain usable.
-6. Run outstanding 0.6.0 statistics checks if not already done.
+1. Open a Swiss draft, tap a character, move it to another group using **Move here**, and verify both group sizes. Repeat using the toolbar destination picker.
+2. Select a character, press **Swap**, then select one in another group. Check that they exchange positions, group sizes stay the same, and Cancel makes no changes.
+3. Move a character to Unassigned, assign it again, and verify review rejects missing assignments. Add/remove a group and use the original-block/random presets.
+4. Check round-robin automatic round counts after a move, and that single elimination never displays the group controls. Try the same allocation workflow in a pending subsequent stage.
+5. Test tournament list filters, most-recent-first order, and bulk selection reset on filter changes. Verify existing records survive reload and backup/restore. Check mobile layout, including landscape.
 
 ### Developer checks
 
-Run `npm test` (106 automated tests); `node --check` on the JS files; `python tests/advance_format_smoke.py` with Playwright/Chromium installed. Browser smoke verification is reported in the system document. The technical specification, architecture, data format and regression history are in `system.md`.
+Run `npm test` (110 automated tests); `node --check` on the JS files; `python tests/allocation_smoke.py` with Playwright/Chromium installed. Browser smoke verification is reported in `system.md`. The technical specification, architecture, data format and regression history are in that document.
 
 ## Previous releases — brief history
 
 | Version | Summary |
 |---|---|
+| 0.6.1 | Format-aware stage advancement and concise README. |
 | 0.6.0 | Historical statistics, match-up matrix, Elo, rated stages and seeding. |
 | 0.5.1 | Format-sensitive setup and progressive knockout bracket. |
 | 0.5.0 | Round-robin, knockout and tournament templates. |
