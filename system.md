@@ -4,9 +4,9 @@
 
 | Field | Value |
 |---|---|
-| Document status | All releases through 0.7.5 accepted; 0.7.6 artwork and 0.7.7 filters awaiting explicit acceptance |
-| Document revision | 1.20 |
-| Application version | 0.7.7 – Independent match-up filters |
+| Document status | All releases through 0.7.7 accepted; 0.8.0 integration foundation built, awaiting acceptance |
+| Document revision | 1.23 |
+| Application version | 0.8.0 – Integration foundation |
 | Date | 30 November 2026 |
 | Target platforms | Android and Windows; mobile-first progressive web app (PWA) |
 | Deployment | GitHub Pages; offline after initial installation and asset caching |
@@ -587,3 +587,26 @@ User confirmed all 0.7.5 acceptance tests passed. Individual tournament transfer
 - Direct matrix CSV export applies both axes through the existing directional export, preserving global match filters. Settings exports are unchanged. No scoring, rating, data or artwork changes; no schema migration or new dependencies. README retains latest release in full and brief previous summaries.
 
 **Verification:** 149 automated tests passed (144 regression plus five tests for matrix dimensions across set combinations, cell/detail filtering, profile table isolation, directional CSV and controller state/reset behaviour). JavaScript syntax and incremental overlay checks passed. Browser smoke attempted with system Chromium and blocked by local navigation (`ERR_BLOCKED_BY_ADMINISTRATOR`); mobile interaction and actual download require device acceptance.
+
+
+## Revision 1.21 — Acceptance of 0.7.6 and 0.7.7
+
+User explicitly confirmed all acceptance tests for both releases passed. Version 0.7.7 is the accepted standalone baseline, including artwork, offline asset availability and independent matrix and head-to-head filters. All planned standalone milestones through 0.7 are accepted; further refinements are user-led. Re-ran the 0.7.7 automated suite: 149 passed, zero failed. No application, cache or schema changes; schema remains 8. This is a documentation-only revision.
+
+Next optional milestone: 0.8 integration with the existing Dice Throne game app. Inspect its current source, character IDs, match setup, completion and persistence before selecting a versioned exchange protocol. Preserve independent offline operation, avoid duplicate result imports, and require explicit conflict handling. Do not start implementation until the integration scope is agreed and both source baselines are available. Retain the incremental changed-files-only release policy and concise README.
+
+
+## Revision 1.22 — Integration architecture review (design only)
+
+User confirmed that the intended workflow is bidirectional: open either app, launch the other to start or record a match, and continue to the next fixture. User reports that Dice Throne Offline has no save feature. Recovered game 0.53.48 app.js nevertheless contains a single automatic localStorage state slot (`dice-throne-card-pilot-v2`); this is not a dedicated save manager and deployed behaviour is unverified. No general gameplay save manager is required.
+
+See `integration-architecture.md` for the detailed source review, 45-ID mapping, proposed versioned URL-fragment handover, durable tickets/outbox/receipts, validation, series/fixture sequencing, offline constraints and phased 0.8 implementation. This proposal supersedes the earlier open transport decision in section 14, subject to acceptance and verification against the complete game source. Manager 0.7.7 source inspected and all 149 tests rerun successfully. Game latest 0.53.48 incremental UI source and earlier recovered engine/turn/hero/damage sources inspected; complete assembled current game source and actual deployed app URLs are still required before implementing/testing both sides. No runtime, schema or cache changes; application remains 0.7.7. No patch.
+
+
+## Release 0.8.0 — integration foundation (revision 1.23)
+
+- Exact game baseline received in `dice-throne-main.zip` (Playtest 0.53.48); paired game patch is 0.53.49. Full deployment URLs supplied by user and recorded in `integration-architecture.md`.
+- User explicitly confirmed that initiative must be rolled normally in the game and actual starter returned with future results. Linked launch supports 50/50 HP, no fixed starter, distinct characters, next individual game slot. No predetermined initiative passed into the game. Existing optional autosave metadata captures the real starter independent of later turns.
+- Validated URL-fragment launch and return navigation, shared ID mapping, per-attempt local navigation ticket and safe active-game replacement. No fixture/result data modified on navigation. Manual result recording remains available. No database migration. Save compares authoritative records atomically before writing to protect against stale windows.
+- Linked setup uses standard non-promo play; test toggle starts off. Game core unchanged. Both service-worker caches include the bridge. Actual result recording, outbox, receipts and continuous next fixture flow are explicitly deferred to 0.8.1–0.8.2.
+- 158 manager tests passed (149 regression + 9 integration); recovered game architecture suite with added bridge tests passed. Browser navigation blocked at localhost; mobile and offline device acceptance outstanding. Changed-files-only dual patches; no assets replaced.
