@@ -1,4 +1,4 @@
-# Dice Throne Tournament Manager — 0.8.2
+# Dice Throne Tournament Manager — 0.8.3
 
 Mobile-first, offline-capable PWA for personal Dice Throne tournaments and standalone matches. Includes all 45 characters, Swiss, round-robin and single-elimination knockout stages, qualification, templates, historical statistics and Elo. No backend or external runtime dependencies.
 
@@ -14,16 +14,19 @@ For updates from 0.7.2 onwards, release ZIPs are **changed-files-only patches**.
 
 Do not open `index.html` by double-clicking; the browser needs an HTTP(S) origin for ES modules, IndexedDB and service workers. For local testing, run `python -m http.server 8000` in the extracted directory and visit `http://localhost:8000`.
 
-## Latest update — 0.8.2: continuous fixture sequencing
+## Latest update — 0.8.3: custom health and statistics
 
-Install with game 0.53.51. After confirming a result, play the next game of an unfinished series or the next eligible fixture in the current round. The launch acknowledges the previous result in the same handover. Choose another fixture or return to the existing tournament controls for round generation and advancement; these remain manual. Postponed, locked and incompatible fixtures are not automatically launched. Standalone results offer return to the game for a new match. No schema change.
+Install with Dice Throne Offline 0.53.52. Linked matches accept known starting health of 1–60 per character (including asymmetric values). Configure standalone matches as before, or use the Custom starting health section of an unplayed, editable tournament fixture; it applies to every game of the series. Unknown or above-60 health remains manual. The existing 60-health healing ceiling and normal initiative roll are unchanged. Predetermined first-game starters still require manual recording or clearing the predetermined starter.
 
-176 automated manager tests and the game architecture suite passed. Browser/device acceptance remains outstanding.
+New games track ultimate activations once at first actual ability resolution, after Blind succeeds if applicable. Announcements and failed abilities do not count. Elapsed duration is measured from the end of initiative until completed-result capture, rounded to the nearest whole minute; includes pauses and time away. These statistics, actual initial health and existing result metadata transfer through optional v1 fields. Older results and ongoing games without tracking retain unknown values; zero is distinct from unknown. Existing records, CSV and statistics use the same fields, with no schema migration. Manager service worker refreshes HTTP-cache entries during installation.
+
+181 manager tests passed. Game architecture and UI simulation suite passed, including ultimate activation for all 45 characters and 30,932 baseline comparisons (3,254 transitions). Actual installed-PWA and offline acceptance remain outstanding.
 
 ## Previous releases — brief history
 
 | Version | Summary |
 |---|---|
+| 0.8.2 | Continuous fixture sequencing; accepted. |
 | 0.8.1 | Automatic result transfer; accepted. |
 | 0.8.0 | Two-way links, fixture launch and normal initiative; accepted. |
 | 0.7.7 | Independent match-up and head-to-head filters. |

@@ -2,7 +2,7 @@
 
 **Integration foundation / protocol v1 — 30 November 2026**
 
-Status: phase 0.8.0 accepted; phase 0.8.1 implemented (manager 0.8.1 / game 0.53.50), awaiting device acceptance. The implementation note below supersedes conflicting historical proposals.
+Status: phases through 0.8.2 accepted; phase 0.8.3 implemented (manager 0.8.3 / game 0.53.52), awaiting device acceptance. The latest implementation note supersedes conflicting historical proposals.
 
 ## Implemented phase 0.8.1 — authoritative update
 
@@ -158,7 +158,7 @@ Dice Throne can draw by simultaneous defeat; manager may have draws disabled, es
 | 0.8.0 compatibility/bridge foundation | Connection settings, envelope validation, fixture launch and durable tickets | ID adapter, validated launch preview, existing initiative flow, safe replacement | All 45 mapping assertions, both directions navigation, invalid/version mismatch handling, old behaviour unchanged |
 | 0.8.1 return/results | Receipt ledger, preview, atomic result append via `withGames`, standalone result import | Stable result snapshot/outbox, retry/receipt, completion UI, starter capture/test marker | win/draw, both seats, BO1/3/5, unknown stats, idempotency, stale/locked/deleted/conflicting records, browser/profile and offline checks |
 | 0.8.2 sequencing | Next game/fixture, return to originating tournament, pending launch recovery, round/stage gates | Linked completion shortcuts, receipt on next launch, app open controls | Complete Swiss and cross-group round, round-robin, knockout, multi-stage, standalone workflow and update/backup tests |
-| 0.8.3 expanded match settings / telemetry (if agreed) | Support rules/promo provenance and optional stats | Custom HP and fixed starter through actual setup logic; ultimate counters/duration | Initialisation invariants and hero-specific starter effects, all gameplay regressions and data validation |
+| 0.8.3 expanded match settings / telemetry (if agreed) | Support rules/promo provenance and optional stats | Custom HP through actual setup logic; normal initiative; ultimate counters/duration | Initialisation invariants and hero-specific starter effects, all gameplay regressions and data validation |
 
 Run manager 149 existing regressions plus new bridge tests; run the full current game architecture/gameplay suite before and after each game-side patch. Include mapping verification for all 45, seat swaps, draws/Resist Death/isolated damage, test-mode flag, pending games, reload and retry, cross-group one-record rule, phase guards, wrong/missing ticket, conflicting imports, old tab overwrite, outbox failures and backup transfer. Validate changed-file-only overlays against exact accepted baselines; update both SYSTEM documents and concise READMEs. No gameplay or January 2027 rule update should be included incidentally.
 
@@ -173,3 +173,16 @@ Run manager 149 existing regressions plus new bridge tests; run the full current
 ## Integration 0.8.2 / game 0.53.51
 
 User accepted all 0.8.1 tests. After receipt, suggest next eligible game in series or fixture in current round; combined launch carries optional validated ackResultId, handled before new game setup. Revalidate target against latest database before launch. Other fixture selection, round generation and advancement use existing screens and remain explicit. No schema or gameplay rules changes. 176 manager tests and game architecture suite passed; browser acceptance pending.
+
+
+## Integration 0.8.3 / game 0.53.52 — authoritative update
+
+Install with Dice Throne Offline 0.53.52. Linked matches accept known starting health of 1–60 per character (including asymmetric values). Configure standalone matches as before, or use the Custom starting health section of an unplayed, editable tournament fixture; it applies to every game of the series. Unknown or above-60 health remains manual. The existing 60-health healing ceiling and normal initiative roll are unchanged. Predetermined first-game starters still require manual recording or clearing the predetermined starter.
+
+New games track ultimate activations once at first actual ability resolution, after Blind succeeds if applicable. Announcements and failed abilities do not count. Elapsed duration is measured from the end of initiative until completed-result capture, rounded to the nearest whole minute; includes pauses and time away. These statistics, actual initial health and existing result metadata transfer through optional v1 fields. Older results and ongoing games without tracking retain unknown values; zero is distinct from unknown. Existing records, CSV and statistics use the same fields, with no schema migration. Manager service worker refreshes HTTP-cache entries during installation.
+
+181 manager tests passed. Game architecture and UI simulation suite passed, including ultimate activation for all 45 characters and 30,932 baseline comparisons (3,254 transitions). Actual installed-PWA and offline acceptance remain outstanding.
+
+Wire contract: launch `health` is an ordered pair of integers from 1 to 60. Result may contain `startingHealth` (same pair), `minutes` (non-negative integer or null), and `ultimates` (ordered pair of non-negative integers or null). Custom-health linked results must report matching actual initial health. Legacy standard-health results without these fields remain accepted. Result validation is shared byte-for-byte; no changes to identity, receipts, stale-ticket protection or acknowledgement flow.
+
+Game state adds `startingHealth`, `ultimateCounts`, `startedAt` for newly tracked games. These are stored in the existing local state slot. Each pending Ultimate has an `ultimateCounted` marker once resolution starts; repeated resolution entry does not increment twice. Tracking does not change ability effects or damage calculations.
