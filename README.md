@@ -1,4 +1,4 @@
-# Dice Throne Tournament Manager — 0.7.4
+# Dice Throne Tournament Manager — 0.7.5
 
 Mobile-first, offline-capable PWA for personal Dice Throne tournaments and standalone matches. Includes all 45 characters, Swiss, round-robin and single-elimination knockout stages, qualification, templates, historical statistics and Elo. No backend or external runtime dependencies.
 
@@ -14,28 +14,29 @@ For updates from 0.7.2 onwards, release ZIPs are **changed-files-only patches**.
 
 Do not open `index.html` by double-clicking; the browser needs an HTTP(S) origin for ES modules, IndexedDB and service workers. For local testing, run `python -m http.server 8000` in the extracted directory and visit `http://localhost:8000`.
 
-## Latest update — 0.7.4: searchable tournament pickers
+## Latest update — 0.7.5: individual tournament transfer
 
-- Settings → CSV exports now has three fixed scope options: All records, Standalone matches only, and Specific tournament. The latter opens a collapsible searchable picker with eight tournaments per page, newest updated first. Search by name or updated date; page through all results. Names, update dates and entrant counts help identify events; duplicate names also show an ID prefix.
-- The chosen tournament stays visible when the picker closes. Download is disabled until a valid specific tournament is selected. Export type and scope remain selected during the session; changing scope does not alter records. Missing specific selections never fall back to all records.
-- Statistics uses the same bounded picker, with an All tournaments choice; standalone scope hides the tournament selector. Existing CSV calculations, statistical filters and JSON backups are unchanged.
-- No schema migration (schema 8). Incremental patch requires 0.7.3; overwrite included files only. Offline cache bumped to 0.7.4.
+- Settings → Individual tournament transfer: select one event with the existing searchable eight-per-page picker and Export tournament JSON. The file contains all its stages, groups, rounds, byes, qualification plans, fixtures, recorded games and revision history, including unfinished matches. Standalone matches, other tournaments and templates are excluded.
+- Import tournament JSON validates the file before any save. An unfamiliar tournament ID is added without disturbing other records; an identical existing tournament is ignored. For a differing copy with the same ID, compare the local and incoming summaries (updated date, stages, match and completion counts) and explicitly confirm replacement or cancel. Replacement removes local-only progress for that event, even if newer; no merging or automatic synchronisation. Same-name events with different IDs remain distinct. Unrelated record ID collisions and invalid references are rejected.
+- Individual transfer files are separate from full backups and CSV. Imported rated results participate in the existing derived statistics/Elo. Preserve record IDs and original timestamps. No schema migration (schema 8); transfer format version 1. Patch requires 0.7.4; offline cache bumped to 0.7.5.
 
 ### Acceptance checklist
 
-1. Verify the three CSV scopes. Choose Specific tournament and confirm Download CSV is disabled until a tournament is selected.
-2. Open the picker, search by name, try a search with no results and clear it. With more than eight tournaments, test Previous/Next and selecting an older tournament. Check the selected name and export type persist when the picker closes.
-3. Download a specific tournament CSV and verify only that tournament's records are included; test all records and standalone again.
-4. Open Statistics → Match filters, choose a tournament using the picker, clear it with All tournaments, and switch to Standalone. Check filtered exports and offline reload.
+1. In Settings, verify export is disabled until an event is selected. Search/select an event and export it, preferably an in-progress multi-stage event with recorded results.
+2. Import the file on another device or in a separate browser profile with unrelated tournaments and standalone matches. Check stages, fixtures, byes, results, unfinished games and standings; resume play.
+3. Import the same file again; verify there are no duplicate matches or statistics. Import a differing copy with the same ID, cancel and confirm nothing changes, then explicitly replace a test event. Verify unrelated records remain unchanged.
+4. Try importing a full backup or invalid JSON via the individual import control; verify rejection and unchanged data. Verify full backup/restore and CSV still work.
+5. Test export/import and reload offline after the new cache has installed.
 
 ### Developer checks
 
-`npm test` (132 automated tests), JavaScript syntax and incremental overlay checks passed. Browser smoke (`tests/csv_smoke.py`) blocked at localhost navigation with `ERR_BLOCKED_BY_ADMINISTRATOR`; live interactions and downloads require device acceptance.
+`npm test` (138 automated tests), JavaScript syntax and incremental overlay checks passed. Browser smoke (`tests/transfer_smoke.py`) blocked at localhost navigation with `ERR_BLOCKED_BY_ADMINISTRATOR`; device acceptance remains required.
 
 ## Previous releases — brief history
 
 | Version | Summary |
 |---|---|
+| 0.7.4 | Searchable, paginated tournament pickers for CSV and statistics. |
 | 0.7.3 | CSV exports for match records, standings, byes and statistics. |
 | 0.7.2 | Multiple character moves/swaps; changed-files-only patches. |
 | 0.7.1 | Outstanding fixtures first, collapsible completed history and status colours. |
