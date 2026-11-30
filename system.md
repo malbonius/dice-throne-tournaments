@@ -4,9 +4,9 @@
 
 | Field | Value |
 |---|---|
-| Document status | All releases through 0.7.0 accepted; 0.7.1 awaiting acceptance |
-| Document revision | 1.14 |
-| Application version | 0.7.1 – Tournament fixture list refinement |
+| Document status | All releases through 0.7.2 accepted; 0.7.3 awaiting acceptance |
+| Document revision | 1.16 |
+| Application version | 0.7.3 – CSV data exports |
 | Date | 30 November 2026 |
 | Target platforms | Android and Windows; mobile-first progressive web app (PWA) |
 | Deployment | GitHub Pages; offline after initial installation and asset caching |
@@ -527,3 +527,14 @@ Top-level `templates` array, each `{id,name,config}`. A template stores a cloned
 - **Release policy:** subsequent updates are changed-files-only ZIP overlays against the immediately preceding release, with relative paths preserved and the base version stated. Include modified source, styles, version/cache metadata, tests and documentation only. Never remove untouched repository files; a clean installation requires a full baseline plus patches in order. README remains concise (full current notes, one-line older summaries).
 
 **Verification:** 120 automated tests passed (114 previous tests including updated allocation markup expectations, plus six bulk allocation tests: multi-source moves, ordered equal-sized swap, unassigned exchange, atomic rejection, selection controls, fixed-format behaviour). JS syntax checked. Updated mobile browser smoke attempted but blocked at localhost navigation (`ERR_BLOCKED_BY_ADMINISTRATOR`). Real touch interactions, IndexedDB and offline reload require acceptance. Patch overlay verified against 0.7.1.
+
+
+## Revision 1.16 — Playtest 0.7.3 (CSV portability)
+
+**Acceptance:** User confirmed all 0.7.2 tests passed. Proceed with outstanding CSV export milestone before further UI/artwork work. Schema remains 8; app/cache version 0.7.3. Changed-files-only overlay against 0.7.2.
+
+- New pure `src/csv.js` module produces six read-only exports: match records (one row per fixture, all statuses), individual recorded games (including games in unfinished series), group standings/knockout ranks (provisional/final marker), separate byes and automatic advances, character statistics and directional head-to-head records. Preserve stable IDs, context names, stage/round references and current results; shared cross-group matches appear once with both groups. Byes do not become matches; knockout automatic advances have blank scored points and knockout rank exports omit scored standing metrics. Existing engines remain authoritative. Statistics use completed series only, existing filters and catalogue order; all-time Elo and achievements explicitly labelled. Unknown values remain blank, numeric zeros preserved. Head-to-head rows are directional, not a square matrix.
+- Settings export type and scope selectors allow all records, standalone matches, or a particular tournament. Standings/bye exports reject standalone scope. Statistics rankings and matrix views provide direct CSV exports using existing filters and row character set. CSV uses comma delimiter, CRLF records, UTF-8 BOM, quote escaping and apostrophe prefix on formula-like user text for spreadsheet safety. Files downloaded locally via Blob URLs; no server or persistence writes. CSV is analysis-only, not a substitute for full JSON backup. Individual tournament JSON import/export and artwork integration remain outstanding.
+- No database changes, no new dependencies. Service worker precaches the new module. README uses full notes for current release only.
+
+**Verification:** 126 automated tests passed (120 regression plus 6 CSV tests covering escaping, partial series, null versus zero, cross-group deduplication, standings, bye/advance separation, filters, ratings, read-only behaviour and empty data). JavaScript syntax checks passed. Added browser download and offline smoke; attempted with system Chromium and blocked by localhost navigation (`ERR_BLOCKED_BY_ADMINISTRATOR`). Actual device download and offline checks remain outstanding. Patch overlay verified.

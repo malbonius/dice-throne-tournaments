@@ -1,4 +1,4 @@
-# Dice Throne Tournament Manager — 0.7.2
+# Dice Throne Tournament Manager — 0.7.3
 
 Mobile-first, offline-capable PWA for personal Dice Throne tournaments and standalone matches. Includes all 45 characters, Swiss, round-robin and single-elimination knockout stages, qualification, templates, historical statistics and Elo. No backend or external runtime dependencies.
 
@@ -14,28 +14,30 @@ For updates from 0.7.2 onwards, release ZIPs are **changed-files-only patches**.
 
 Do not open `index.html` by double-clicking; the browser needs an HTTP(S) origin for ES modules, IndexedDB and service workers. For local testing, run `python -m http.server 8000` in the extracted directory and visit `http://localhost:8000`.
 
-## Latest update — 0.7.2: bulk group allocation
+## Latest update — 0.7.3: CSV data exports
 
-- Tap multiple character buttons to select them; tap again to deselect. Move the selection using the destination dropdown and Move, or the destination group's Move selected here button. Moves can span source groups, including Unassigned; characters already in the destination keep their positions.
-- To swap, select one or more characters from one group, press Swap, then select an equal number from one other group (including Unassigned). Source selection is gold; target selection is green. Confirm swap commits the exchange atomically, retaining group sizes and replacing existing seed slots in their order. Back returns to move selection; Cancel clears all selection without changing membership.
-- Selections are temporary and clear after a successful operation, leaving setup, changing format or changing allocations. Group membership saves through the existing transaction path. Round-robin counts are recalculated; configured Swiss round counts are retained. Knockout is unchanged. No schema migration (schema 8). Cache/version updated to 0.7.2.
-- This patch requires 0.7.1 as its base. Overwrite only the included files; preserve all other files and directories.
+- Settings → CSV exports: choose all records, standalone matches or one tournament, then export match records, individual game records, standings/knockout ranks, byes/automatic advances, character statistics or directional head-to-head records. Standings and byes require a tournament scope or all records.
+- Statistics → Export rankings CSV / Export head-to-head CSV honours the match filters and selected character set. CSV rows are in catalogue order; Elo and tournament achievements remain all-time, consistent with the displayed statistics.
+- Match exports include all statuses; game exports include recorded games within unfinished series. Statistics include completed series only. Cross-group fixtures export once with both group references. Byes and automatic advances are separate; knockout rank exports omit scored fields. Standings are marked provisional or final by group completion.
+- UTF-8 with BOM, comma-separated, spreadsheet-safe escaping and blank unknown values. CSV is for analysis, not restoration; full JSON backup/restore is unchanged. No schema migration (schema 8). Offline cache bumped to 0.7.3.
+- Incremental patch requires 0.7.2. Overwrite included files only.
 
 ### Acceptance checklist
 
-1. Select two characters in one group, move both into another group, and verify counts and membership. Repeat with characters from multiple source groups.
-2. Select two from one group, press Swap, select two in a second group, and confirm. Check equal group sizes, seed slots and selection colours. Check confirmation is disabled with too few targets and that a third group cannot be mixed into the swap.
-3. Test deselection, Back, Cancel and single-character moves/swaps; move several to Unassigned and back. Check a later-stage setup and round-robin automatic round counts.
-4. Check selection clears on format/preset changes, reload after saving, and verify knockout remains unchanged. Check Settings shows 0.7.2 and offline reload works.
+1. In Settings export all six CSV types; open them in a spreadsheet and check headers, Unicode, notes containing commas/quotes, and blank versus zero values.
+2. Export a selected tournament and standalone matches; verify scope, outstanding matches and games within unfinished series. Check a cross-group fixture appears once and bye/automatic advance records are separate.
+3. Compare exported standings with the on-screen standings. Test knockout ranks and check they contain no points. Compare character stats and head-to-head with the Statistics screen, including rated/casual and set filters.
+4. Check version 0.7.3, CSV download offline, and existing JSON backup/restore. Verify exports do not alter records.
 
 ### Developer checks
 
-`npm test` (120 automated tests), JS syntax checks, and patch overlay comparison passed. Updated `tests/allocation_smoke.py` for bulk moves and swaps; attempted browser test blocked at localhost navigation (`ERR_BLOCKED_BY_ADMINISTRATOR`). Device interaction and offline persistence remain outstanding.
+`npm test` (126 automated tests), JavaScript syntax and incremental overlay checks passed. Browser smoke (`tests/csv_smoke.py`) blocked at localhost navigation with `ERR_BLOCKED_BY_ADMINISTRATOR`; actual downloads and offline browser operation require device acceptance.
 
 ## Previous releases — brief history
 
 | Version | Summary |
 |---|---|
+| 0.7.2 | Multiple character moves/swaps; changed-files-only patches. |
 | 0.7.1 | Outstanding fixtures first, collapsible completed history and status colours. |
 | 0.7.0 | Touch-first group allocation and tournament status filters. |
 | 0.6.1 | Format-aware stage advancement and concise README. |
