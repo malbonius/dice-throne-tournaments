@@ -6,6 +6,6 @@ export const sets = [
  ['marvel','Marvel','Black Panther|Black Widow|Captain Marvel|Doctor Strange|Loki|Scarlet Witch|Spider-Man|Thor'],
  ['xmen','X-Men','Cyclops|Gambit|Iceman|Jean Grey|Psylocke|Rogue|Storm|Wolverine'],
  ['singles','Individual releases','Alchemist|Deadpool|Krampus|Mystic Brawler|Santa']
-].map(([id,name,names])=>({id,name,heroes:names.split('|').map(name=>({id:name.toLowerCase().replaceAll(' ','-'),name,setId:id,artwork:null}))}));
+].map(([id,name,names])=>({id,name,heroes:names.split('|').map(name=>({id:name.toLowerCase().replaceAll(' ','-'),name,setId:id,artwork:`./assets/portraits/${name.toLowerCase().replaceAll(' ','-')}.webp`}))}));
 export const heroes=sets.flatMap(s=>s.heroes);
 export const heroById=new Map(heroes.map(h=>[h.id,h]));

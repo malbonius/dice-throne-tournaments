@@ -1,1 +1,1 @@
-{"name":"dt-tournament-manager","version":"0.7.5","private":true,"type":"module","scripts":{"test":"node --test tests/*.test.js","serve":"python3 -m http.server 8000"}}
+{"name":"dt-tournament-manager","version":"0.7.6","private":true,"type":"module","scripts":{"test":"node --test tests/*.test.js","serve":"python3 -m http.server 8000"}}
