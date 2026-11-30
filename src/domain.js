@@ -1,9 +1,10 @@
+import './integration.js';
 import {FORMATS,formatRounds,configureBracket,singleBracket,syncFormat} from './formats.js';
 import {heroes,sets,heroById} from './catalogue.js';
 import {validateFixtures,TIEBREAKERS,BYE_ADJUSTMENTS} from './swiss.js';
 import {latestStage,stageView,stageMatches,stageComplete,resolveQualification,stageLocked,remainingEntrants,startingPoints,validateAdvancePlan} from './stages.js';
 import {validateMatch} from './matches.js';
-export const VERSION='0.8.0', SCHEMA=8;
+export const VERSION='0.8.1', SCHEMA=8;
 export const uid=()=>globalThis.crypto.randomUUID();
 export const now=()=>new Date().toISOString();
 export const rules=()=>({win:1,loss:0,draw:0.5,bye:1,allowDraw:false,byeAllocation:'lowest',repeat:'prohibit',opening:'random',bestOf:1,crossGroup:false,tiebreakers:['buchholz','wins','headToHead']});
@@ -69,6 +70,7 @@ function validateSingleBackup(data){if(isObj(data)&&data.schemaVersion===1&&Arra
 export function validateBackup(data){
  if(isObj(data)&&[1,2,3,4,5,6,7].includes(data.schemaVersion))data={...data,schemaVersion:SCHEMA,appVersion:VERSION,...(data.schemaVersion===1&&!('matches' in data)?{matches:[]}: {})};
  if(!isObj(data)||data.schemaVersion!==SCHEMA||!Array.isArray(data.tournaments)||!Array.isArray(data.matches))throw Error('Unsupported or invalid backup schema.');
+ if(data.bridgeReceipts!==undefined){const ids=new Set();if(!Array.isArray(data.bridgeReceipts)||!data.bridgeReceipts.every(r=>{if(!r||typeof r.resultId!=='string'||!r.resultId||typeof r.matchId!=='string'||!r.matchId||r.result?.resultId!==r.resultId||ids.has(r.resultId))return false;ids.add(r.resultId);try{globalThis.DTBridge.validate(r.result,'result');return true;}catch{return false;}}))throw Error('Invalid integration receipts.');}
  if(data.templates===undefined)data.templates=[];if(!Array.isArray(data.templates))throw Error('Invalid templates.');const templateIds=new Set();for(const p of data.templates){if(!p||typeof p.id!=='string'||templateIds.has(p.id)||typeof p.name!=='string'||!p.name.trim())throw Error('Invalid template.');templateIds.add(p.id);validateSingleBackup({schemaVersion:SCHEMA,appVersion:VERSION,tournaments:[p.config],matches:[]});if(p.config.status!=='draft'||p.config.stages[0].groups.some(g=>g.rounds.length)||validate(p.config).errors.length)throw Error('Invalid template configuration.');}
  if(data.tournaments.every(t=>Array.isArray(t?.stages)&&t.stages.length===1&&!t.stages[0]?.qualification&&!t.stages[0]?.configurationPending)){if(data.tournaments.some(t=>t.stages[0].rules?.startingPoints!==undefined))throw Error('Unexpected starting points.');return validateSingleBackup(data);}
  const tids=new Set(),sids=new Set(),gids=new Set(),rids=new Set(),mids=new Set(),projections=[];

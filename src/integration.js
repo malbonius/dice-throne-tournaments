@@ -7,7 +7,9 @@
   const ids = Object.freeze('barbarian moon-elf pyromancer shadow-thief monk paladin ninja treant cursed-pirate artificer seraph vampire-lord gunslinger samurai tactician huntress headless-horseman necromancer pale-lady raveness druid duelist forgemaster sun-elf black-panther black-widow captain-marvel doctor-strange loki scarlet-witch spider-man thor cyclops gambit iceman jean-grey psylocke rogue storm wolverine alchemist krampus mystic-brawler santa deadpool'.split(' '));
   const validId = s => typeof s === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(s);
   function validate(ticket, type) {
-    if (!ticket || ticket.v !== 1 || ticket.type !== type || !['launch','return'].includes(type)) throw Error('Unsupported Dice Throne integration message.');
+    if (!ticket || ticket.v !== 1 || ticket.type !== type || !['launch','return','result','ack'].includes(type)) throw Error('Unsupported Dice Throne integration message.');
+    if (type==='ack') { if (!validId(ticket.resultId)) throw Error('Invalid result receipt.'); return ticket; }
+    if (type==='result') return validateResult(ticket);
     if (!validId(ticket.ticketId) || !validId(ticket.matchId) || !Number.isInteger(ticket.gameIndex) || ticket.gameIndex < 0 || ticket.gameIndex > 4) throw Error('Invalid fixture reference.');
     if (!Array.isArray(ticket.heroes) || ticket.heroes.length !== 2 || ticket.heroes[0] === ticket.heroes[1] || !ticket.heroes.every(id => ids.includes(id))) throw Error('Invalid or unsupported characters.');
     if (type === 'launch' && (!Array.isArray(ticket.health) || ticket.health.length !== 2 || !ticket.health.every(h => h === 50) || ticket.initiative !== 'game-roll')) throw Error('This integration version requires 50 health and normal initiative.');
@@ -15,7 +17,7 @@
   }
   function url(ticket, type) {
     validate(ticket, type);
-    return (type === 'launch' ? GAME_URL : MANAGER_URL) + PREFIX + encodeURIComponent(JSON.stringify(ticket));
+    return (['launch','ack'].includes(type) ? GAME_URL : MANAGER_URL) + PREFIX + encodeURIComponent(JSON.stringify(ticket));
   }
   function read(hash, type) {
     if (!hash.startsWith(PREFIX)) return null;
@@ -31,7 +33,7 @@
   }
   function makeTicket(m, ticketId) {
     const reason = eligibility(m, true); if (reason) throw Error(reason);
-    return validate({v:1,type:'launch',ticketId,matchId:m.id,gameIndex:m.games.length,heroes:[...m.entrantIds],health:[...m.startingHealth],initiative:'game-roll'},'launch');
+    return validate({v:1,type:'launch',ticketId,matchId:m.id,gameIndex:m.games.length,heroes:[...m.entrantIds],health:[...m.startingHealth],initiative:'game-roll',matchUpdatedAt:m.updatedAt,revisionCount:m.revisions.length},'launch');
   }
   function returnTicket(t) {
     validate(t,'launch'); const {v,ticketId,matchId,gameIndex,heroes}=t;
@@ -47,5 +49,30 @@
     if (!old || old.type!=='launch' || old.v!==1 || old.ticketId!==t.ticketId || !matchesTicket(t,m) || !matchesTicket(old,m) || old.gameIndex!==t.gameIndex) throw Error('This launch ticket or fixture is no longer available. Open the match manually.');
     return m;
   }
-  root.DTBridge = Object.freeze({GAME_URL,MANAGER_URL,ids,validate,url,read,eligibility,makeTicket,returnTicket,matchesTicket,remember,verifyReturn});
+  function validateResult(r) {
+    if (!validId(r.resultId) || !Array.isArray(r.heroes) || r.heroes.length!==2 || r.heroes[0]===r.heroes[1] || !r.heroes.every(id=>ids.includes(id))) throw Error('Invalid result characters or ID.');
+    if (r.link!==null) { validate(r.link,'launch'); if (!r.heroes.every((id,i)=>id===r.link.heroes[i])) throw Error('Result characters do not match the launch.'); }
+    const count=x=>Number.isSafeInteger(x)&&x>=0;
+    if (![...r.heroes,'draw'].includes(r.outcome) || !(r.starterId===null||r.heroes.includes(r.starterId)) || typeof r.playedAt!=='string' || !Number.isFinite(Date.parse(r.playedAt)) || typeof r.testUsed!=='boolean' || typeof r.promo!=='boolean' || typeof r.gameVersion!=='string' || !/^\d+\.\d+\.\d+$/.test(r.gameVersion)) throw Error('Invalid result metadata.');
+    for (const k of ['health','cp']) if (!Array.isArray(r[k]) || r[k].length!==2 || !r[k].every(count)) throw Error('Invalid result statistics.');
+    if (!(r.turns===null||count(r.turns))) throw Error('Invalid turn count.');
+    if (r.outcome==='draw' ? r.health.some(h=>h!==0) : r.health[1-r.heroes.indexOf(r.outcome)]!==0) throw Error('Result does not agree with final health.');
+    return r;
+  }
+  const outboxKey='dt-offline-result-outbox-v1';
+  function readOutbox(storage) {
+    const raw=storage.getItem(outboxKey); if (!raw) return {pending:[],handled:[]};
+    const box=JSON.parse(raw); if (!Array.isArray(box.pending)||!Array.isArray(box.handled)) throw Error('Invalid result outbox.');
+    box.pending.forEach(r=>validate(r,'result')); if (!box.handled.every(validId)) throw Error('Invalid result receipts.'); return box;
+  }
+  function queueResult(storage,r) {
+    validate(r,'result'); const box=readOutbox(storage);
+    if (!box.handled.includes(r.resultId)&&!box.pending.some(x=>x.resultId===r.resultId)) {box.pending.push(r);storage.setItem(outboxKey,JSON.stringify(box));} return box;
+  }
+  function handleResult(storage,id) {
+    if (!validId(id)) throw Error('Invalid result receipt.');const box=readOutbox(storage);
+    if (box.pending.some(r=>r.resultId===id)) {box.pending=box.pending.filter(r=>r.resultId!==id);if(!box.handled.includes(id))box.handled.push(id);storage.setItem(outboxKey,JSON.stringify(box));} return box;
+  }
+  function receipt(resultId) {return validate({v:1,type:'ack',resultId},'ack');}
+  root.DTBridge = Object.freeze({GAME_URL,MANAGER_URL,ids,validate,url,read,eligibility,makeTicket,returnTicket,matchesTicket,remember,verifyReturn,readOutbox,queueResult,handleResult,receipt});
 })(globalThis);
