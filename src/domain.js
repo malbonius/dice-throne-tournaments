@@ -4,7 +4,7 @@ import {heroes,sets,heroById} from './catalogue.js';
 import {validateFixtures,TIEBREAKERS,BYE_ADJUSTMENTS} from './swiss.js';
 import {latestStage,stageView,stageMatches,stageComplete,resolveQualification,stageLocked,remainingEntrants,startingPoints,validateAdvancePlan} from './stages.js';
 import {validateMatch} from './matches.js';
-export const VERSION='0.8.3', SCHEMA=8;
+export const VERSION='0.8.4', SCHEMA=8;
 export const uid=()=>globalThis.crypto.randomUUID();
 export const now=()=>new Date().toISOString();
 export const rules=()=>({win:1,loss:0,draw:0.5,bye:1,allowDraw:false,byeAllocation:'lowest',repeat:'prohibit',opening:'random',bestOf:1,crossGroup:false,tiebreakers:['buchholz','wins','headToHead']});
@@ -13,10 +13,12 @@ export const recommend=n=>n<2?0:Math.ceil(Math.log2(n));
 export const maxRounds=n=>n<2?0:n%2?n:n-1;
 export function shuffle(ids){const a=[...ids];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 export function group(name,entrantIds=[]){return {id:uid(),name,entrantIds:[...entrantIds],roundCount:recommend(entrantIds.length)||1,rounds:[]};}
-export function newTournament(){const id=uid();return {id,name:'',status:'draft',createdAt:now(),updatedAt:now(),entrantIds:heroes.map(h=>h.id),stages:[{id:uid(),tournamentId:id,name:'Qualification',format:'swiss',status:'draft',dependencies:[],rules:rules(),groups:bySet(heroes.map(h=>h.id),true)}]};}
+export function newTournament(){const id=uid();return {id,name:'',status:'draft',createdAt:now(),updatedAt:now(),entrantIds:heroes.map(h=>h.id),stages:[{id:uid(),tournamentId:id,name:'Main stage',autoGroups:true,format:'swiss',status:'draft',dependencies:[],rules:rules(),groups:defaultGroups(heroes.map(h=>h.id))}]};}
 export function bySet(ids,combined=false){let result=sets.map(s=>group(s.name,s.heroes.map(h=>h.id).filter(id=>ids.includes(id))));if(combined){const a=result[2],b=result[3];result.splice(2,2,group('Outcasts + Vanguard',[...a.entrantIds,...b.entrantIds]));}return result.filter(g=>g.entrantIds.length);}
+// Keep whole selected sets together; distribute partial sets into those groups.
+export function defaultGroups(ids){const full=sets.filter(s=>s.heroes.every(h=>ids.includes(h.id)));if(!full.length)return [group('Main group',ids)];const gs=full.map(s=>group(s.name,s.heroes.map(h=>h.id)));for(const id of ids.filter(id=>!gs.some(g=>g.entrantIds.includes(id)))){const g=[...gs].sort((a,b)=>a.entrantIds.length-b.entrantIds.length)[0];g.entrantIds.push(id);}for(const g of gs)g.roundCount=recommend(g.entrantIds.length)||1;return gs;}
 export function randomGroups(ids,count){if(!Number.isInteger(count)||count<1||count>ids.length)throw Error('Choose a group count between 1 and the number of entrants.');const a=shuffle(ids), bins=Array.from({length:count},()=>[]);a.forEach((id,i)=>bins[i%count].push(id));return bins.map((b,i)=>group(`Group ${i+1}`,b));}
-export function setEntrants(t,ids){const s=t.stages[0],wasSingle=s.format==='knockout'&&singleBracket(s,t.entrantIds);t.entrantIds=[...new Set(ids)];for(const g of s.groups)g.entrantIds=g.entrantIds.filter(id=>ids.includes(id));if(wasSingle)configureBracket(s,t.entrantIds);}
+export function setEntrants(t,ids){const s=t.stages[0],wasSingle=s.format==='knockout'&&singleBracket(s,t.entrantIds);t.entrantIds=[...new Set(ids)];for(const g of s.groups)g.entrantIds=g.entrantIds.filter(id=>ids.includes(id));if(wasSingle)configureBracket(s,t.entrantIds);else if(s.autoGroups&&s.format!=='knockout')s.groups=defaultGroups(t.entrantIds);}
 // Bulk allocation is validated before any membership changes are made.
 export function allocationLocation(t,id){return t.stages[0].groups.find(g=>g.entrantIds.includes(id))?.id??'';}
 function validateSelection(t,ids){if(!Array.isArray(ids)||!ids.length||new Set(ids).size!==ids.length||ids.some(id=>!t.entrantIds.includes(id)))throw Error('Choose distinct selected characters.');}
@@ -25,7 +27,7 @@ export function moveGroupEntrants(t,ids,destination){
  if(destination!==''&&!target)throw Error('Group not found.');
  const moving=new Set(ids.filter(id=>allocationLocation(t,id)!==destination));
  for(const g of gs)if(g!==target)g.entrantIds=g.entrantIds.filter(id=>!moving.has(id));
- if(target)target.entrantIds.push(...ids.filter(id=>moving.has(id)));
+ if(target)target.entrantIds.push(...ids.filter(id=>moving.has(id)));t.stages[0].autoGroups=false;
 }
 export function move(t,id,destination){moveGroupEntrants(t,[id],destination);}
 // Equal-sized selections from distinct groups (including Unassigned).
@@ -38,7 +40,7 @@ export function swapGroupSelections(t,first,second){
  const gs=t.stages[0].groups,ga=gs.find(g=>g.id===a),gb=gs.find(g=>g.id===b);
  const aa=(ga?.entrantIds??t.entrantIds).filter(id=>first.includes(id)),bb=(gb?.entrantIds??t.entrantIds).filter(id=>second.includes(id));
  if(ga)ga.entrantIds=ga.entrantIds.map(id=>first.includes(id)?bb[aa.indexOf(id)]:id);
- if(gb)gb.entrantIds=gb.entrantIds.map(id=>second.includes(id)?aa[bb.indexOf(id)]:id);
+ if(gb)gb.entrantIds=gb.entrantIds.map(id=>second.includes(id)?aa[bb.indexOf(id)]:id);t.stages[0].autoGroups=false;
 }
 export function swapGroupEntrants(t,a,b){swapGroupSelections(t,[a],[b]);}
 function singleWorkload(t){const s=t.stages[0];if(s.format==='knockout')return s.groups.reduce((a,g)=>({matches:a.matches+Math.max(0,g.entrantIds.length-1),byes:a.byes+(g.entrantIds.length>=2?2**Math.ceil(Math.log2(g.entrantIds.length))-g.entrantIds.length:0)}),{matches:0,byes:0});if(s.rules.crossGroup){let matches=0,byes=0;for(let i=0;i<Math.max(0,...s.groups.map(g=>g.roundCount));i++){const n=s.groups.filter(g=>g.roundCount>i).reduce((a,g)=>a+g.entrantIds.length,0);matches+=Math.floor(n/2);byes+=n%2;}return {matches,byes};}return t.stages[0].groups.reduce((a,g)=>({matches:a.matches+Math.floor(g.entrantIds.length/2)*g.roundCount,byes:a.byes+(g.entrantIds.length%2)*g.roundCount}),{matches:0,byes:0});}
@@ -116,6 +118,6 @@ export function deleteStandaloneMatches(data, ids){
 }
 
 // Templates contain configuration only, never historical fixtures or results.
-export function cloneConfiguration(t,name=t.name){const fresh=newTournament(),source=t.stages[0],s=fresh.stages[0];fresh.name=name;fresh.entrantIds=[...t.entrantIds];s.name=source.name;s.format=source.format;s.rules=structuredClone(source.rules);delete s.rules.startingPoints;s.groups=source.groups.map(g=>({...group(g.name,g.entrantIds),roundCount:g.roundCount}));if(source.advancePlan){s.advancePlan=structuredClone(source.advancePlan);if(s.advancePlan.policy.counts)s.advancePlan.policy.counts=Object.fromEntries(source.groups.map((g,i)=>[s.groups[i].id,source.advancePlan.policy.counts[g.id]??0]));}return fresh;}
+export function cloneConfiguration(t,name=t.name){const fresh=newTournament(),source=t.stages[0],s=fresh.stages[0];fresh.name=name;fresh.entrantIds=[...t.entrantIds];s.name=source.name;s.autoGroups=false;s.format=source.format;s.rules=structuredClone(source.rules);delete s.rules.startingPoints;s.groups=source.groups.map(g=>({...group(g.name,g.entrantIds),roundCount:g.roundCount}));if(source.advancePlan){s.advancePlan=structuredClone(source.advancePlan);if(s.advancePlan.policy.counts)s.advancePlan.policy.counts=Object.fromEntries(source.groups.map((g,i)=>[s.groups[i].id,source.advancePlan.policy.counts[g.id]??0]));}return fresh;}
 export function saveTemplate(data,t,name){name=name.trim();if(!name||name.length>120)throw Error('Enter a template name (up to 120 characters).');const config=cloneConfiguration(t);if(validate(config).errors.length)throw Error('Complete a valid first-stage configuration before saving a template.');const p={id:uid(),name,config};data.templates.push(p);return p;}
 export function fromTemplate(data,id){const p=data.templates.find(p=>p.id===id);if(!p)throw Error('Template not found.');const t=cloneConfiguration(p.config);data.tournaments.push(t);return t;}
