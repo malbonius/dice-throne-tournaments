@@ -1,4 +1,4 @@
-# Dice Throne Tournament Manager — 0.8.1
+# Dice Throne Tournament Manager — 0.8.2
 
 Mobile-first, offline-capable PWA for personal Dice Throne tournaments and standalone matches. Includes all 45 characters, Swiss, round-robin and single-elimination knockout stages, qualification, templates, historical statistics and Elo. No backend or external runtime dependencies.
 
@@ -14,32 +14,17 @@ For updates from 0.7.2 onwards, release ZIPs are **changed-files-only patches**.
 
 Do not open `index.html` by double-clicking; the browser needs an HTTP(S) origin for ES modules, IndexedDB and service workers. For local testing, run `python -m http.server 8000` in the extracted directory and visit `http://localhost:8000`.
 
-## Latest update — 0.8.1: automatic result transfer
+## Latest update — 0.8.2: continuous fixture sequencing
 
-Install with game Playtest 0.53.50. Complete a new linked or standalone game. Choose **Record result in Tournament Manager** or **Record as standalone match** from the game’s pending results panel. Review the winner/draw, actual starter, final health, CP, turn counter, completion date and provenance, then confirm. Standalone imports default to casual; choose rated explicitly if appropriate. Linked games follow the fixture's existing rules and series length. Unknown duration and ultimate counts stay blank.
+Install with game 0.53.51. After confirming a result, play the next game of an unfinished series or the next eligible fixture in the current round. The launch acknowledges the previous result in the same handover. Choose another fixture or return to the existing tournament controls for round generation and advancement; these remain manual. Postponed, locked and incompatible fixtures are not automatically launched. Standalone results offer return to the game for a new match. No schema change.
 
-- The game stores completed results separately from its single gameplay autosave and retains them across new games/reloads until acknowledged or explicitly discarded. After confirmation, use **Return to Dice Throne Offline and acknowledge result** to clear that pending item. If the receipt is lost, resend the same result; it is recognised without creating duplicate records.
-- Result and receipt are saved together in one existing IndexedDB transaction. An optional validated `bridgeReceipts` ledger survives deletion and full backup restore (local receipts are retained); imported tournament games retain result IDs in their records and revisions. Schema version remains 8, with optional compatible metadata. Back up before updating both apps.
-- Rated imports with Test mode used are rejected; casual imports are allowed. Disallowed draws, missing tickets, manually changed/deleted/locked matches, stale game slots and unsupported mirror matches cannot be automatically scored. A fixture started before this paired update may require manual recording; relaunch from the updated manager for a new attempt.
-- Both apps must already be cached; installed-PWA window behaviour varies. Results are not synced across browser profiles or devices. No change to gameplay rules. Next-fixture sequencing and extended stats remain future releases.
-
-### Acceptance checklist
-
-1. Update both apps and wait for offline caches. Launch a new fixture, roll initiative normally and complete a game; review the imported stats and confirm.
-2. Verify cancel does not record; retry, confirm, then acknowledge in the game. Repeat a transferred result and verify no extra games or Elo changes.
-3. Close the game or start another game before transferring; confirm the pending result survives reload. Test a best-of-three, recording each game separately.
-4. Play a standalone game from the game app; import as casual or explicitly rated. Check that Test-mode use remains marked after turning it off and blocks rated import.
-5. Test a permitted draw, a disallowed draw, and an edited/deleted/locked fixture. Check manual recording and normal navigation still work.
-6. Repeat offline on both devices; check ordinary tournament progression and statistics.
-
-### Developer checks
-
-170 automated tests passed (158 regression + 12 result-transfer tests); game architecture suite and added UI-harness assertions passed. JavaScript syntax, shared script identity and overlay checks passed. Browser navigation is not verified; actual PWA handovers require device acceptance.
+176 automated manager tests and the game architecture suite passed. Browser/device acceptance remains outstanding.
 
 ## Previous releases — brief history
 
 | Version | Summary |
 |---|---|
+| 0.8.1 | Automatic result transfer; accepted. |
 | 0.8.0 | Two-way links, fixture launch and normal initiative; accepted. |
 | 0.7.7 | Independent match-up and head-to-head filters. |
 | 0.7.6 | Supplied character portraits, logo and offline artwork. |

@@ -168,3 +168,8 @@ Run manager 149 existing regressions plus new bridge tests; run the full current
 - Confirm deployed URLs for both apps; no GitHub credentials needed. Test runtime single-slot autosave vs user experience; do not depend on it for durable tournament reporting.
 - Proposed initial compatibility limits: normal health and initiative, distinct heroes, no auto-rating developer-assisted results, draw replay when draw forbidden, explicit confirmation before committing result, no automatic round creation. These are proposals, not user-approved implementation decisions yet.
 - Historical prerequisite closed by the implementation update above. Phase 0.8.0 is built, but cross-app device acceptance is still required. Remaining result and sequencing features are proposed.
+
+
+## Integration 0.8.2 / game 0.53.51
+
+User accepted all 0.8.1 tests. After receipt, suggest next eligible game in series or fixture in current round; combined launch carries optional validated ackResultId, handled before new game setup. Revalidate target against latest database before launch. Other fixture selection, round generation and advancement use existing screens and remain explicit. No schema or gameplay rules changes. 176 manager tests and game architecture suite passed; browser acceptance pending.

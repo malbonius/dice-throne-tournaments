@@ -4,9 +4,9 @@
 
 | Field | Value |
 |---|---|
-| Document status | All releases through 0.8.0 accepted; 0.8.1 result transfer built, awaiting acceptance |
-| Document revision | 1.24 |
-| Application version | 0.8.1 – Result transfer |
+| Document status | All releases through 0.8.1 accepted; 0.8.2 awaiting acceptance |
+| Document revision | 1.25 |
+| Application version | 0.8.2 – Fixture sequencing |
 | Date | 30 November 2026 |
 | Target platforms | Android and Windows; mobile-first progressive web app (PWA) |
 | Deployment | GitHub Pages; offline after initial installation and asset caching |
@@ -619,3 +619,8 @@ See `integration-architecture.md` for the detailed source review, 45-ID mapping,
 - Atomic receipts: optional `bridgeReceipts` in schema 8 stores result ID, match ID and original envelope in same IndexedDB snapshot as result. Receipts survive deletion and are merged on full restore so stale results cannot resurrect deleted or rolled-back records; restoring an earlier backup does not permit automatic replay of already processed IDs. Individual tournament transfer preserves `bridgeResultId` on game and revision records; no separate global receipt export in individual transfers. Cross-profile transfers of unrecorded linked results need manual recovery, not automatic attachment to a different match.
 - Game creates stable result ID at initiative setup; stores starter and Test-mode-used flag with existing single autosave. Result captured after final engine resolution, independent local outbox retained until explicit receipt or discard. No complete gameplay save system added. Older already-started games or mirror matches use manual recording. Storage errors visibly warn; explicit override only after acknowledging loss risk. No shared database or network service.
 - 170 manager tests passed (158 + 12); game architecture suite with added completion/reload, receipt, standalone draw and test-use assertions passed. Shared bridge identical and caches versioned. Actual browser/PWA testing remains required. Next 0.8.2 continuous next-game/fixture sequencing; extended settings/stat capture deferred.
+
+
+## Integration 0.8.2 / game 0.53.51
+
+User accepted all 0.8.1 tests. After receipt, suggest next eligible game in series or fixture in current round; combined launch carries optional validated ackResultId, handled before new game setup. Revalidate target against latest database before launch. Other fixture selection, round generation and advancement use existing screens and remain explicit. No schema or gameplay rules changes. 176 manager tests and game architecture suite passed; browser acceptance pending.
