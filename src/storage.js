@@ -3,4 +3,20 @@ const DB='dice-throne-tournament-manager', STORE='state';
 let dbPromise;
 function db(){return dbPromise??=new Promise((resolve,reject)=>{const req=indexedDB.open(DB,1);req.onupgradeneeded=()=>req.result.createObjectStore(STORE);req.onsuccess=()=>{req.result.onversionchange=()=>req.result.close();resolve(req.result);};req.onerror=()=>reject(req.error);req.onblocked=()=>reject(Error('Close other app tabs and retry.'));});}
 export async function load(){const d=await db();return new Promise((resolve,reject)=>{const req=d.transaction(STORE).objectStore(STORE).get('main');req.onsuccess=()=>{try{resolve(req.result?validateBackup(req.result):empty());}catch(e){reject(e);}};req.onerror=()=>reject(req.error);});}
-export async function save(data){const snapshot=structuredClone(data);snapshot.appVersion=VERSION;validateBackup(snapshot);const d=await db();return new Promise((resolve,reject)=>{const tx=d.transaction(STORE,'readwrite');tx.objectStore(STORE).put(snapshot,'main');tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('Save aborted'));});}
+// Compare the authoritative records, ignoring only the release label. The read and
+// write are in one IndexedDB transaction so another tab cannot race between them.
+export function sameRecords(a,b){
+ const normalise=v=>{const x=validateBackup(structuredClone(v??empty()));const {appVersion,...records}=x;return JSON.stringify(records);};
+ return normalise(a)===normalise(b);
+}
+export async function save(data,expected){
+ const snapshot=structuredClone(data);snapshot.appVersion=VERSION;validateBackup(snapshot);
+ const d=await db();return new Promise((resolve,reject)=>{
+  const tx=d.transaction(STORE,'readwrite'),store=tx.objectStore(STORE);let failure;
+  tx.oncomplete=()=>resolve();tx.onerror=()=>reject(failure||tx.error);tx.onabort=()=>reject(failure||tx.error||Error('Save aborted'));
+  const req=store.get('main');req.onsuccess=()=>{try{
+   if(!sameRecords(req.result,expected))throw Error('Another app window changed your records. Nothing was overwritten. Reload before trying again.');
+   store.put(snapshot,'main');
+  }catch(e){failure=e;tx.abort();}};
+ });
+}
