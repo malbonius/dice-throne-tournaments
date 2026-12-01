@@ -4,10 +4,10 @@
 
 | Field | Value |
 |---|---|
-| Document status | Through 0.8.3 accepted; 0.8.4 awaiting acceptance |
-| Document revision | 1.28 |
-| Application version | 0.8.4 – Pre-release refinements |
-| Date | 30 November 2026 |
+| Document status | Manager through 0.8.4 accepted; 0.8.5 awaiting acceptance; game 0.53.56 accepted |
+| Document revision | 1.35 |
+| Application version | 0.8.5 – Data integrity and recovery |
+| Date | 1 December 2026 |
 | Target platforms | Android and Windows; mobile-first progressive web app (PWA) |
 | Deployment | GitHub Pages; offline after initial installation and asset caching |
 
@@ -659,3 +659,45 @@ Accepted source baseline: manager 0.8.3, game 0.53.52. Only the manager is chang
 - Optional further stages: Main stage is the default name. Legacy single-stage Qualification displayed as Main stage in tournament overview and stage navigation without mutating original data. Next-stage panel only opens by choice or if saved plan exists. Completion without plan is unchanged; existing advancement policies and locks are retained.
 
 Tests: 189 automated manager tests passed, including 11 new tests covering refinements and redraw; recovered baseline assertions adjusted for changed defaults and UI. Browser smoke/device acceptance not rerun. Patch includes recovered tests missing from supplied repository and changed documentation. No game application patch. Next: acceptance of 0.8.4, then 1.0 readiness review.
+
+
+## 0.8.4 acceptance and 1.0 readiness review
+
+User confirmed all 0.8.4 acceptance tests passed. Current accepted applications: Manager 0.8.4 / Game 0.53.52. Fresh regression checks: 189 manager tests and recovered game suite passed; identical v1 bridge and all listed cache assets present. Browser smoke navigation blocked by administrator policy. See `1.0-readiness-review.md` for evidence, reproducible backup/revision defects, storage and cache limitations, and release gates. Proposed next step is focused 0.8.5 hardening (game release only if needed), then device acceptance before Manager 1.0. No runtime, schema or protocol changes in this review.
+
+
+## Legacy-code and offline-update audit
+
+User reports crashes during game update preparation, not after successful installation. `offline-and-legacy-audit.md` records confirmed source findings: monolithic reload precache, eagerly parsed Base64 artwork (220.28 MiB of 223.50 MiB total), version-insensitive readiness, and conservative legacy candidates. Prioritise safe staged/bounded caching and verified target-version readiness; separate lossless binary artwork extraction and content-hash reuse from gameplay changes. No runtime changes or version bump. Manager hardening remains 0.8.5; game reliability requires a separate release and real-device acceptance before manager 1.0. Fresh 189 manager tests and recovered game suite passed. Exact crash cause not established.
+
+
+## Game offline reliability patch — 0.53.53 (pending acceptance)
+
+The manager remains 0.8.4 accepted, schema 8 and bridge v1 unchanged. Game-only incremental patch implements a verified, content-keyed shared asset cache, sequential preparation, progress/retry and natural activation after old windows close. 152 of 155 listed resources are byte-identical to 0.53.52. First migration still needs temporary storage for copied assets and the old UI cannot report the new worker's progress. Later updates reuse matching content keys without copying the entire cache. No artwork extraction or legacy deletion yet; no gameplay rules changed. Recovered game suite and 11 new simulated worker/UI tests passed; actual browser navigation blocked and Android upgrade/offline acceptance still required. Next: lossless artwork extraction after acceptance; manager 0.8.5 data integrity hardening remains separately outstanding.
+
+
+## Game artwork externalisation — 0.53.54 (pending acceptance)
+
+User confirmed successful installation of 0.53.53; broader device tests were not explicitly reported. 0.53.54 preserves the exact original bytes of all 1,373 WebP images, externalises them from the 47 old Base64 scripts and keeps the original script names as lightweight URL catalogues. All 1,528 resources are verified offline; total listed asset size 168.45 MiB (down 24.63%). The worker can reconstruct original images from the complete verified 0.53.53 cache without network downloads, processing one bundle at a time and checking each new hash; missing or changed resources use normal sequential downloads. The old complete cache is retained until natural activation, so the one-time conversion can temporarily use about 389 MiB before browser overhead. Recovered game suite, 15 simulated worker/UI tests and three actual artwork catalogue/hash tests passed. All original images and rewritten catalogues were directly compared against the supplied source archive; gameplay, hero modules, bridge v1 and manager 0.8.4 are unchanged. Real device upgrade, offline image/gameplay/integration checks are required. No speculative legacy deletions; manager 0.8.5 data integrity hardening remains separately outstanding.
+
+
+## Game offline retry recovery — 0.53.55
+
+User reports 0.53.54 installed successfully on PC after two preparation failures and manual refreshes; mobile completed quickly with no crashes. The PC may have had a less complete cache, but download counts and the root cause of failures were not captured. Full functional acceptance not explicitly reported. Fixed Retry clearing failure state before replacement worker starts; offer explicit reload-to-resume after unsuccessful update request, handle failed first registration and repair active cache directly. Network failure diagnostics include resource path. No automatic reload, cache clearing, artwork changes, gameplay changes or manager runtime changes. 22 worker/UI/artwork tests and recovered gameplay suite pass; actual browser lifecycle remains unverified. Next: device testing, then conservative legacy cleanup and manager 0.8.5 release hardening.
+
+
+## Game legacy cleanup — 0.53.56
+
+User confirmed all 0.53.55 acceptance tests passed. Game-only cleanup removes unused card-choice CSS, two unreferenced install icons and Psylocke’s obsolete single Manifest artwork. Six current die faces and their original migration ordinals remain intact. Uncertain artwork and compatibility code retained; no gameplay or manager runtime changes, schema 8 and bridge v1 unchanged. 23 game offline/UI/artwork tests plus recovered gameplay suite passed; 1,527 verified cache entries. Device acceptance outstanding. Manager 0.8.5 backup/data integrity hardening is next; do not remove legacy migration/history code as part of cosmetic cleanup.
+
+
+## Game 0.53.56 acceptance and manager 0.8.5 hardening — 1 December 2026
+
+User confirmed all 0.53.56 tests passed, with quick updates and no crashes. The offline optimisation and conservative legacy-cleanup releases are accepted. Manager 0.8.5 is a focused incremental update from 0.8.4; game 0.53.56, schema 8 and bridge v1 unchanged.
+
+- R1: unique imported result ID within each snapshot and exclusive ownership by one match across live games, revision snapshots and receipts, including deleted-match tombstones. Repeated IDs across historical snapshots of the original match are valid; manual edits remain supported. Applies to full backup and merged individual tournament imports.
+- R2: validate full revision snapshot structure, game statistics, series state and invariant match ID/creation/context; no nested revisions. Defensive lookup does not assume arrays. Invalid input rejected before save; no automatic deletion or rewriting of history.
+- R4 manager portion: read-only raw recovery export on validation failure, with diagnostic error and reload; existing invalid record remains untouched. Not a repair/restore operation.
+- R5: validate merged full-restore snapshot, reject conflicting immutable receipts; warn that local receipts survive older restore and may prevent resubmission. Export current backup first. No schema migration.
+- R7 manager portion: reject new wins with both health values zero at intake, retain legacy receipt compatibility. No change to shared bridge or game rules.
+- 202/202 manager tests pass, including 13 new integrity/recovery checks; 74 cache paths including root alias present; JavaScript syntax checked. Raw recovery test uses a mock IndexedDB read. Actual browser/IndexedDB, backup round-trip, offline and integration acceptance remain outstanding. Game concurrent-window localStorage writes (R3) and standalone autosave warnings (game portion of R4) remain open; do not imply concurrent games are supported. No fresh game suite run for this manager-only patch. Next: acceptance of 0.8.5, review remaining game recovery safeguards and final release gates before manager 1.0.

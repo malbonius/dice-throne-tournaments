@@ -2,7 +2,7 @@
 
 **Integration foundation / protocol v1 — 30 November 2026**
 
-Status: phases through 0.8.3 accepted (manager 0.8.3 / game 0.53.52); authoritative baseline recovered. The latest implementation and recovery notes supersede conflicting historical proposals.
+Status: phases through 0.8.4 accepted (manager 0.8.4 / game 0.53.52); 1.0 readiness review complete, hardening pending. The latest implementation and recovery notes supersede conflicting historical proposals.
 
 ## Implemented phase 0.8.1 — authoritative update
 
@@ -200,3 +200,13 @@ Next: a focused 1.0 readiness review, not another integration milestone. Preserv
 ### Manager-only 0.8.4 refinement
 
 Game 0.53.52 and integration protocol v1 are unchanged. Opening knockout redraw replaces untouched confirmed fixtures with fresh round/match IDs, so existing tickets for removed fixtures are rejected by the normal import validation. The user must confirm this action; later rounds are not redrawn. Swiss manual pairing still creates ordinary match records through the existing commit functions. No bridge or schema migration.
+
+
+### 0.8.4 acceptance and release readiness
+
+User acceptance passed. Fresh manager suite 189/189; recovered game suite passed; shared bridge byte-identical. Review reproduced duplicate live imported IDs accepted by backup validation and malformed revision game arrays accepted by validation but breaking subsequent imports. Multi-window game writes remain unsupported; backup receipt preservation policy and offline cache installation require final device checks. See `1.0-readiness-review.md`. No runtime changes in this review.
+
+
+### Manager 0.8.5 integrity hardening — 1 December 2026
+
+Game 0.53.56 accepted; user reports rapid crash-free updates. Shared bridge v1 and schema 8 unchanged. Match revision snapshots validated in full, and imported result IDs may belong only to their original match across games, historical snapshots and receipt tombstones. Full restore preserves local receipts, rejects conflicts, and validates the merged state before committing; individual tournament import validates the prospective merged database. New incoming wins with both characters at zero health are rejected at manager intake without invalidating existing v1 receipts. Read-only raw recovery export is available if local validation fails. 202 manager Node tests passed; actual IndexedDB/browser checks still required. Game simultaneous writers remain unsupported and game autosave warnings are outstanding. No game runtime changes.

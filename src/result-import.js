@@ -8,8 +8,10 @@ export function inspectResult(data,storage,r,{rated=false}={}) {
  const prior=(data.bridgeReceipts??[]).find(x=>x.resultId===r.resultId);
  if(prior){if(JSON.stringify(prior.result)!==JSON.stringify(r))throw Error('Result ID conflicts with an already processed result.');return {duplicate:true,matchId:prior.matchId};}
  // Individual tournament imports retain the ID on the game, including revisions.
- const existing=data.matches.find(m=>[m,...m.revisions.map(x=>x.before)].some(x=>x.games?.some(g=>g.bridgeResultId===r.resultId)));
+ const existing=data.matches.find(m=>[m,...(Array.isArray(m.revisions)?m.revisions.map(x=>x?.before):[])].some(x=>Array.isArray(x?.games)&&x.games.some(g=>g?.bridgeResultId===r.resultId)));
  if(existing)return {duplicate:true,matchId:existing.id};
+ // Reject impossible new results without invalidating previously stored v1 receipts.
+ if(r.outcome!=='draw'&&r.health.every(h=>h===0))throw Error('Both characters have zero health. The result must be a draw.');
  if(r.link){
   const m=data.matches.find(x=>x.id===r.link.matchId);
   b.verifyReturn(storage,b.returnTicket(r.link),m);

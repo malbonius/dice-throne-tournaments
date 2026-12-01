@@ -1,6 +1,6 @@
-# Dice Throne Tournament Manager — 0.8.4
+# Dice Throne Tournament Manager — 0.8.5
 
-**Accepted baseline:** 0.8.3 / game 0.53.52. Recovered verification: 178 manager tests and the recovered game suite passed; see system.md for scope and limitations.
+**Accepted baseline:** 0.8.4 / game 0.53.56. Manager 0.8.5 awaits acceptance. See system.md for test scope and limitations.
 
 Mobile-first, offline-capable PWA for personal Dice Throne tournaments and standalone matches. Includes all 45 characters, Swiss, round-robin and single-elimination knockout stages, qualification, templates, historical statistics and Elo. No backend or external runtime dependencies.
 
@@ -16,22 +16,23 @@ For updates from 0.7.2 onwards, release ZIPs are **changed-files-only patches**.
 
 Do not open `index.html` by double-clicking; the browser needs an HTTP(S) origin for ES modules, IndexedDB and service workers. For local testing, run `python -m http.server 8000` in the extracted directory and visit `http://localhost:8000`.
 
-## Latest update — 0.8.4: pre-release refinements
+## Latest update — 0.8.5: data integrity and recovery
 
-Manager-only incremental update from 0.8.3. Dice Throne Offline remains at the accepted 0.53.52; bridge v1 and schema 8 are unchanged.
+Manager-only incremental patch from 0.8.4. Game 0.53.56 is accepted; no game update needed. Schema 8 and bridge v1 unchanged.
 
-- Rankings: collapsible multi-select character filter with whole-set toggles, all/none and individual selection; rankings CSV follows the same selection. Character profile tournament pickers show only non-draft tournaments the character entered.
-- New group setup: one group per fully selected catalogue set; partial sets are distributed among those groups, or all entrants go into one group when no whole set is selected. Manual group allocations, templates and existing tournaments are preserved.
-- Swiss only: build manual pairings from a pool in independent or coordinated Swiss rounds; reserve the chosen bye, add/remove pairs, validate through the existing engine and confirm before saving. Existing repeat policies and coordinated group parity rules apply. Round-robin scheduling and later knockout rounds remain unchanged.
-- Knockout: **Redraw first round** in the bracket view randomly changes the seed order, pairings and eligible automatic advances. Before confirmation only seed order changes; after confirmation, only a wholly untouched opening round may be replaced. Replacement creates fresh round and fixture IDs; previous fixture launch tickets become invalid. Confirmation warns that original seed order is replaced. No redraw for two entrants, archived/locked brackets or later rounds.
-- Single-stage tournaments: default name Main stage; legacy single-stage Qualification labels are displayed as Main stage without rewriting stored names. Advancement options are collapsed unless explicitly opened or a plan is already saved. Tournament completion requires no next-stage plan.
+- Reject duplicate imported result IDs within a series or across distinct matches, including revision history and retained receipt tombstones. Repeated snapshots of the same original match remain valid.
+- Validate full historical match snapshots and their immutable identity/context; malformed revisions are rejected before writes. Defensive duplicate lookup avoids malformed-history type errors.
+- Full restore validates the combined snapshot and receipt ledger before committing; conflicting receipts are rejected. Local receipts survive restoration of older backups. Export current data first: previously processed packets cannot be used to replay results lost by restoring an older backup.
+- If local validation fails, show the error and offer a read-only raw recovery export where stored records are accessible. This is diagnostic data, not a validated backup; no reset or automatic repair.
+- Refuse a new incoming winner result when both characters have zero health. Historical v1 receipts remain readable; shared protocol is unchanged.
 
-Verification: 189 recovered/extended automated manager tests passed (178 accepted baseline checks, 11 new refinement checks); syntax and patch integrity checked. Live browser/device acceptance remains outstanding. Back up before installing. The supplied repositories omitted tests; this patch includes the recovered manager test directory so the test suite can run independently.
+Verification: 202/202 manager Node tests pass (189 existing, 13 new), source syntax and cache paths checked. Actual IndexedDB/browser recovery, offline and cross-app device tests remain necessary. Game multi-window writes and standalone autosave warning improvements are separate outstanding game-side work. Back up before installing.
 
 ## Previous releases — brief history
 
 | Version | Summary |
 |---|---|
+| 0.8.4 | Ranking/group filters, manual Swiss pairing, opening knockout redraw and optional stages; accepted. |
 | 0.8.3 | Custom health, duration and ultimate statistics; accepted. |
 | 0.8.2 | Continuous fixture sequencing; accepted. |
 | 0.8.1 | Automatic result transfer; accepted. |

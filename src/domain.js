@@ -4,7 +4,7 @@ import {heroes,sets,heroById} from './catalogue.js';
 import {validateFixtures,TIEBREAKERS,BYE_ADJUSTMENTS} from './swiss.js';
 import {latestStage,stageView,stageMatches,stageComplete,resolveQualification,stageLocked,remainingEntrants,startingPoints,validateAdvancePlan} from './stages.js';
 import {validateMatch} from './matches.js';
-export const VERSION='0.8.4', SCHEMA=8;
+export const VERSION='0.8.5', SCHEMA=8;
 export const uid=()=>globalThis.crypto.randomUUID();
 export const now=()=>new Date().toISOString();
 export const rules=()=>({win:1,loss:0,draw:0.5,bye:1,allowDraw:false,byeAllocation:'lowest',repeat:'prohibit',opening:'random',bestOf:1,crossGroup:false,tiebreakers:['buchholz','wins','headToHead']});
@@ -73,6 +73,13 @@ export function validateBackup(data){
  if(isObj(data)&&[1,2,3,4,5,6,7].includes(data.schemaVersion))data={...data,schemaVersion:SCHEMA,appVersion:VERSION,...(data.schemaVersion===1&&!('matches' in data)?{matches:[]}: {})};
  if(!isObj(data)||data.schemaVersion!==SCHEMA||!Array.isArray(data.tournaments)||!Array.isArray(data.matches))throw Error('Unsupported or invalid backup schema.');
  if(data.bridgeReceipts!==undefined){const ids=new Set();if(!Array.isArray(data.bridgeReceipts)||!data.bridgeReceipts.every(r=>{if(!r||typeof r.resultId!=='string'||!r.resultId||typeof r.matchId!=='string'||!r.matchId||r.result?.resultId!==r.resultId||ids.has(r.resultId))return false;ids.add(r.resultId);try{globalThis.DTBridge.validate(r.result,'result');return true;}catch{return false;}}))throw Error('Invalid integration receipts.');}
+ // Each imported result belongs to one match for its entire lifetime, including
+ // undo/edit history and receipts retained after deletion. Historical snapshots
+ // of the same match may legitimately contain the same ID many times.
+ const owners=new Map();
+ function claim(resultId,matchId){if(owners.has(resultId)&&owners.get(resultId)!==matchId)throw Error('Imported result ID belongs to multiple matches. Nothing was imported.');owners.set(resultId,matchId);}
+ for(const r of data.bridgeReceipts??[]){if(r.result.link&&r.result.link.matchId!==r.matchId)throw Error('Integration receipt does not match its original fixture.');claim(r.resultId,r.matchId);}
+ for(const m of data.matches){validateMatch(m);for(const snapshot of [m,...m.revisions.map(r=>r.before)])for(const g of snapshot.games)if(g.bridgeResultId!==undefined)claim(g.bridgeResultId,m.id);}
  if(data.templates===undefined)data.templates=[];if(!Array.isArray(data.templates))throw Error('Invalid templates.');const templateIds=new Set();for(const p of data.templates){if(!p||typeof p.id!=='string'||templateIds.has(p.id)||typeof p.name!=='string'||!p.name.trim())throw Error('Invalid template.');templateIds.add(p.id);validateSingleBackup({schemaVersion:SCHEMA,appVersion:VERSION,tournaments:[p.config],matches:[]});if(p.config.status!=='draft'||p.config.stages[0].groups.some(g=>g.rounds.length)||validate(p.config).errors.length)throw Error('Invalid template configuration.');}
  if(data.tournaments.every(t=>Array.isArray(t?.stages)&&t.stages.length===1&&!t.stages[0]?.qualification&&!t.stages[0]?.configurationPending)){if(data.tournaments.some(t=>t.stages[0].rules?.startingPoints!==undefined))throw Error('Unexpected starting points.');return validateSingleBackup(data);}
  const tids=new Set(),sids=new Set(),gids=new Set(),rids=new Set(),mids=new Set(),projections=[];
@@ -121,3 +128,17 @@ export function deleteStandaloneMatches(data, ids){
 export function cloneConfiguration(t,name=t.name){const fresh=newTournament(),source=t.stages[0],s=fresh.stages[0];fresh.name=name;fresh.entrantIds=[...t.entrantIds];s.name=source.name;s.autoGroups=false;s.format=source.format;s.rules=structuredClone(source.rules);delete s.rules.startingPoints;s.groups=source.groups.map(g=>({...group(g.name,g.entrantIds),roundCount:g.roundCount}));if(source.advancePlan){s.advancePlan=structuredClone(source.advancePlan);if(s.advancePlan.policy.counts)s.advancePlan.policy.counts=Object.fromEntries(source.groups.map((g,i)=>[s.groups[i].id,source.advancePlan.policy.counts[g.id]??0]));}return fresh;}
 export function saveTemplate(data,t,name){name=name.trim();if(!name||name.length>120)throw Error('Enter a template name (up to 120 characters).');const config=cloneConfiguration(t);if(validate(config).errors.length)throw Error('Complete a valid first-stage configuration before saving a template.');const p={id:uid(),name,config};data.templates.push(p);return p;}
 export function fromTemplate(data,id){const p=data.templates.find(p=>p.id===id);if(!p)throw Error('Template not found.');const t=cloneConfiguration(p.config);data.tournaments.push(t);return t;}
+
+// Prepare a complete replacement without mutating either source. Existing receipt
+// tombstones survive restores; conflicting immutable receipts cannot be merged.
+export function prepareRestore(current,raw){
+ const incoming=validateBackup(structuredClone(raw));
+ const receipts=new Map((incoming.bridgeReceipts??[]).map(r=>[r.resultId,r]));
+ for(const r of current.bridgeReceipts??[]){
+  const prior=receipts.get(r.resultId);
+  if(prior&&JSON.stringify(prior)!==JSON.stringify(r))throw Error('Backup contains a conflicting integration receipt. Nothing was restored.');
+  receipts.set(r.resultId,structuredClone(r));
+ }
+ if(receipts.size)incoming.bridgeReceipts=[...receipts.values()];
+ return validateBackup(incoming);
+}
