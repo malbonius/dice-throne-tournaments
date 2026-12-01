@@ -1,12 +1,12 @@
-# Dice Throne Tournament Manager — 1.0.0-rc.1
+# Dice Throne Tournament Manager — 1.0.0
 
-**Accepted baseline:** Manager 0.8.6 / Dice Throne Offline 0.53.57. This is a release candidate, not the stable 1.0 release. See `system.md` and `1.0-readiness-review.md` for test scope and remaining device checks.
+**Stable release:** RC1 accepted by the user; Dice Throne Offline 0.53.57 remains the compatible accepted game release. See `system.md` and `1.0-readiness-review.md` for the verification scope.
 
 Mobile-first, offline-capable PWA for personal Dice Throne tournaments and standalone matches. Includes all 45 characters, Swiss, round-robin and single-elimination knockout stages, qualification, templates, historical statistics and Elo. No backend or external runtime dependencies.
 
 ## Deploy on GitHub Pages
 
-For updates from 0.7.2 onwards, release ZIPs are **changed-files-only patches**. Extract over the specified previous release or upload the changed files into the existing repository, preserving relative paths. Do not remove unchanged files. A clean installation needs a full earlier release plus subsequent patches in order. Export a backup before updating.
+For updates from 0.7.2 onwards, release ZIPs are **changed-files-only patches**. Extract over the specified previous release or upload the changed files into the existing repository, preserving relative paths. Do not remove unchanged files. The 1.0.0 complete installation ZIP can be deployed directly; no previous patches are needed. Export a backup before updating.
 
 1. Create a **separate repository** from the Dice Throne game app (e.g. `dice-throne-tournaments`).
 2. Extract the release ZIP. Upload the contents of the extracted folder to the repository root, preserving `src/`, `icons/`, `assets/` and `tests/`. `index.html` must be at the root.
@@ -16,20 +16,21 @@ For updates from 0.7.2 onwards, release ZIPs are **changed-files-only patches**.
 
 Do not open `index.html` by double-clicking; the browser needs an HTTP(S) origin for ES modules, IndexedDB and service workers. For local testing, run `python -m http.server 8000` in the extracted directory and visit `http://localhost:8000`.
 
-## Latest update — 1.0.0-rc.1: final acceptance candidate
+## Latest update — 1.0.0: stable release
 
-Changed-files-only manager update from 0.8.6. Game 0.53.57 is accepted and unchanged; schema 8 and bridge v1 retained. The only runtime differences are the release version label and service-worker cache name. No changes to tournament rules, Elo, gameplay, artwork or save structure.
+RC1 passed all 19 user acceptance checks. The final manager-only update from 1.0.0-rc.1 changes the release/cache labels, Settings description and JSON export filenames. Both a complete installation and changed-files-only patch are provided. Game 0.53.57, schema 8 and bridge v1 are unchanged.
 
-- 207/207 automated manager tests pass, including three new release-candidate checks covering metadata/cache completeness, mixed-record full backup/restore and 0.8.6 compatibility with isolated tournament transfer. Synthetic data only.
-- 29/29 game offline/artwork/session tests and the recovered game architecture suite pass; shared bridge modules match exactly.
-- Corrected two browser scripts' default-group counts and two scripts' fixed version labels. Python syntax checked, but actual Chromium navigation remains blocked by local policy; these changes are not a claim that the full older browser suite passes.
-- Export a backup before updating. Test upgrade on both devices, and use a separate browser profile for fresh installation and restoration testing. Keep existing data intact. Follow `1.0-readiness-review.md` for final acceptance gates. Do not clear site data to force updates.
-- If accepted, promote to stable 1.0 with a version/cache bump and final packaging. The game app has its own release cycle.
+- Full backup, individual tournament and raw recovery filenames include the UTC date and time down to milliseconds, with filename-safe separators. For example, `dt-tournaments-backup-2026-12-01T10-08-21.347Z.json`. JSON structure and restore behaviour are unchanged; old date-only backups remain compatible.
+- Settings now describes offline tournaments and match management, Elo, statistics and Dice Throne Offline integration.
+- All 209 manager Node tests pass, including the two new release tests for filenames and Settings. Real-browser execution of the automated UI suite remains unavailable locally. RC1 was device-tested by the user; the final small patch still needs a filename/Settings and upgrade smoke check.
+- Future heroes are additive, coordinated releases; preserve all existing IDs. See `adding-characters.md` for the onboarding process. No future hero is included in 1.0.0.
+- Export a backup before updating. Keep site data and existing application URLs intact. The game app has its own release cycle.
 
 ## Previous releases — brief history
 
 | Version | Summary |
 |---|---|
+| 1.0.0-rc.1 | Final device acceptance and mixed-record restoration checks; accepted. |
 | 0.8.6 | Standalone Elo wording and custom pool set controls; accepted. |
 | 0.8.5 | Backup validation, result integrity and raw recovery export; accepted. |
 | 0.8.4 | Ranking/group filters, manual Swiss pairing, opening knockout redraw and optional stages; accepted. |

@@ -4,9 +4,11 @@ import {heroes,sets,heroById} from './catalogue.js';
 import {validateFixtures,TIEBREAKERS,BYE_ADJUSTMENTS} from './swiss.js';
 import {latestStage,stageView,stageMatches,stageComplete,resolveQualification,stageLocked,remainingEntrants,startingPoints,validateAdvancePlan} from './stages.js';
 import {validateMatch} from './matches.js';
-export const VERSION='1.0.0-rc.1', SCHEMA=8;
+export const VERSION='1.0.0', SCHEMA=8;
 export const uid=()=>globalThis.crypto.randomUUID();
 export const now=()=>new Date().toISOString();
+// UTC with milliseconds; filename-safe on Windows and Android.
+export const jsonExportFilename=(prefix,at=new Date())=>`${prefix}-${at.toISOString().replaceAll(':','-')}.json`;
 export const rules=()=>({win:1,loss:0,draw:0.5,bye:1,allowDraw:false,byeAllocation:'lowest',repeat:'prohibit',opening:'random',bestOf:1,crossGroup:false,tiebreakers:['buchholz','wins','headToHead']});
 export const empty=()=>({schemaVersion:SCHEMA,appVersion:VERSION,tournaments:[],matches:[],templates:[]});
 export const recommend=n=>n<2?0:Math.ceil(Math.log2(n));

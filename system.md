@@ -4,9 +4,9 @@
 
 | Field | Value |
 |---|---|
-| Document status | Manager 0.8.6 and game 0.53.57 accepted; manager 1.0.0-rc.1 awaiting final device acceptance |
-| Document revision | 1.38 |
-| Application version | 1.0.0-rc.1 – Final acceptance candidate |
+| Document status | Manager RC1 and game 0.53.57 accepted; manager 1.0.0 stable release prepared |
+| Document revision | 1.39 |
+| Application version | 1.0.0 – Stable release |
 | Date | 1 December 2026 |
 | Target platforms | Android and Windows; mobile-first progressive web app (PWA) |
 | Deployment | GitHub Pages; offline after initial installation and asset caching |
@@ -718,3 +718,10 @@ User confirmed all tests for both manager releases passed. Manager 0.8.6 is acce
 ### 1 December 2026 — game 0.53.57 accepted; manager 1.0.0-rc.1
 
 User confirmed all 0.53.57 acceptance tests passed. Accepted baseline is Manager 0.8.6 and Dice Throne Offline 0.53.57. All planned implementation work for manager 1.0 is complete. RC1 is a manager-only incremental release: the only runtime changes are VERSION in domain.js and the cache label in sw.js; package version matches. Schema 8 and bridge v1 unchanged. 207/207 manager Node tests pass (204 existing and three new release checks). Synthetic mixed backup preserves branch stages, byes, unfinished series, revisions, templates, receipts and Elo; 0.8.6 records compare equal across version labels; individual transfer retains unrelated records. Four browser scripts corrected for current group defaults and dynamic version labels, Python syntax verified. Actual Chromium navigation still blocked by administrator policy; no full browser-suite pass claimed. Fresh game tests: 29/29 offline/artwork/session tests and recovered architecture suite passed; identical shared bridge. All 74 manager precache entries checked, including root alias. No new game update. Final gates: user tests upgrade and preserved data, fresh profile installation, full restore, independent manual tournament workflows and linked offline gameplay on Windows/Android. Mark stable only after final acceptance. Historical game rules defects remain separate; no claim that every possible gameplay case has been audited.
+
+
+### 1 December 2026 — RC1 acceptance and stable 1.0.0
+
+User confirmed all 19 RC1 acceptance checks passed, with two final requests: timestamped backup filenames and an updated Settings release description. Stable 1.0.0 changes only manager version/cache metadata, the JSON filename helper and callers, Settings text, tests and documentation. Full database backups, individual tournament files and raw recovery exports now include filename-safe UTC ISO dates/times with milliseconds; no change to stored JSON, database schema 8, receipts, old imports or CSV naming. Settings identifies offline tournaments and match management, Elo, statistics and Dice Throne Offline integration. All 209 manager tests pass, including two new filename/Settings checks. Game 0.53.57 and bridge v1 unchanged. Full clean installation and incremental patch from RC1 provided. Real-browser automated execution remains blocked; final minor upgrade/filename/Settings smoke check requested. No new gameplay or tournament features.
+
+Future catalogue extensions: see `adding-characters.md` (source-audited procedure for both repositories). Maintain stable manager slugs and append-only game indices/bridge order; never renumber or recycle existing heroes. Shield Maiden is a possible future addition, not part of this release. Audit fixed roster-size limits and the original six-block allocation preset; update both catalogues, assets, bridge allowlist, UI and tests together. Old records must retain their membership and ratings. Old releases cannot necessarily read backups or packets containing new hero IDs. No database migration or protocol bump is expected for a purely additive hero, subject to verification at that release.

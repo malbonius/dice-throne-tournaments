@@ -2,7 +2,7 @@
 
 **Integration foundation / protocol v1 — 30 November 2026**
 
-Status: manager 0.8.6 and game 0.53.57 accepted; manager 1.0.0-rc.1 awaiting final device acceptance. The latest implementation and recovery notes supersede conflicting historical proposals.
+Status: manager RC1 and game 0.53.57 accepted; stable manager 1.0.0 prepared. The latest implementation and recovery notes supersede conflicting historical proposals.
 
 ## Implemented phase 0.8.1 — authoritative update
 
@@ -215,3 +215,8 @@ Game 0.53.56 accepted; user reports rapid crash-free updates. Shared bridge v1 a
 ## Final manager release candidate — 1.0.0-rc.1
 
 Accepted game 0.53.57 retains the exclusive session lock, persistent result queue and explicit recovery warnings. Manager 0.8.6 is accepted. RC1 changes only the manager version/cache label and test/documentation files. Bridge v1 and schema 8 remain unchanged; shared bridge files verified byte-identical. No game patch needed. 207 manager Node tests, 29 game offline/artwork/session tests and recovered architecture suite passed; browser execution remains blocked locally. Final upgrade/fresh profile/restore/offline handover acceptance is required before stable manager 1.0.
+
+
+## Stable manager 1.0.0 — 1 December 2026
+
+RC1 passed all 19 user acceptance checks. Final manager-only patch updates the version/cache labels, Settings note and UTC timestamped JSON filenames; schema 8 and bridge v1 unchanged. 209 manager tests pass. No game runtime changes. The accepted game 0.53.57 remains compatible. See `adding-characters.md` for the coordinated append-only extension process: preserve numeric game positions and manager string IDs, extend the identical bridge allowlist in both apps, retain old records and test cross-version behaviour. An older app may reject a new character packet; do not substitute a different character. Adding a character does not in itself require changing the packet shape.

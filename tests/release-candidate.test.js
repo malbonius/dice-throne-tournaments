@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {empty,newTournament,group,addStage,validateBackup,prepareRestore,saveTemplate,applyStageChange,VERSION,SCHEMA} from '../src/domain.js';
+import {empty,newTournament,group,addStage,validateBackup,prepareRestore,jsonExportFilename,saveTemplate,applyStageChange,VERSION,SCHEMA} from '../src/domain.js';
 import {stageComplete} from '../src/stages.js';
 import {proposeRound,commitRound,standings} from '../src/swiss.js';
 import {blankGame,newMatch,withGames} from '../src/matches.js';
@@ -31,4 +31,16 @@ test('full mixed backup round-trip retains branches, byes, series, revisions, te
 });
 test('RC accepts 0.8.6 data without changing records and transfer preserves unrelated history',()=>{
  const {d,t}=fixtureData();const old={...clone(d),appVersion:'0.8.6'};assert.ok(sameRecords(old,d));assert.deepEqual(validateBackup(old),old);const exported=exportTournament(d,t.id);const unrelated=clone(d);unrelated.tournaments=[];unrelated.matches=unrelated.matches.filter(m=>!m.context);const oldMatches=clone(unrelated.matches);const oldTemplates=clone(unrelated.templates);const oldReceipts=clone(unrelated.bridgeReceipts);importTournament(unrelated,roundtrip(exported));assert.deepEqual(unrelated.matches.filter(m=>!m.context),oldMatches);assert.deepEqual(unrelated.templates,oldTemplates);assert.deepEqual(unrelated.bridgeReceipts,oldReceipts);assert.deepEqual(stats(unrelated),stats(d));validateBackup(unrelated);
+});
+
+test('JSON backup, individual tournament and recovery filenames retain UTC time and milliseconds',()=>{
+ const a=new Date('2026-12-01T10:08:21.347Z'), b=new Date('2026-12-01T10:08:21.348Z');
+ for(const prefix of ['dt-tournaments-backup','dt-raw-recovery','dt-tournament-cup-abcd1234']) {
+  const first=jsonExportFilename(prefix,a),second=jsonExportFilename(prefix,b);
+  assert.equal(first,`${prefix}-2026-12-01T10-08-21.347Z.json`);assert.notEqual(first,second);assert.ok(!/[:<>"|?*\\/]/.test(first));
+ }
+ const src=read('src/app.js');assert.ok(src.includes("download(data,jsonExportFilename('dt-tournaments-backup'))"));assert.ok(src.includes("download(raw,jsonExportFilename('dt-raw-recovery'))"));assert.ok(src.includes('jsonExportFilename(`dt-tournament-${slug}-${file.tournament.id.slice(0,8)}`,new Date(file.exportedAt))'));
+});
+test('stable release settings identify current integrated functionality',()=>{
+ assert.equal(VERSION,'1.0.0');const src=read('src/app.js');assert.ok(src.includes('Version ${VERSION} · Offline tournaments &amp; match management · Elo, statistics &amp; Dice Throne Offline integration'));assert.ok(!src.includes('eligible for future Elo'));
 });
