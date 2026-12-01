@@ -1,6 +1,6 @@
-# Dice Throne Tournament Manager — 0.8.5
+# Dice Throne Tournament Manager — 0.8.6
 
-**Accepted baseline:** 0.8.4 / game 0.53.56. Manager 0.8.5 awaits acceptance. See system.md for test scope and limitations.
+**Accepted baseline:** 0.8.4 / game 0.53.56. Manager 0.8.5 integrity hardening and 0.8.6 UI refinements await acceptance. See system.md for test scope and limitations.
 
 Mobile-first, offline-capable PWA for personal Dice Throne tournaments and standalone matches. Includes all 45 characters, Swiss, round-robin and single-elimination knockout stages, qualification, templates, historical statistics and Elo. No backend or external runtime dependencies.
 
@@ -16,22 +16,19 @@ For updates from 0.7.2 onwards, release ZIPs are **changed-files-only patches**.
 
 Do not open `index.html` by double-clicking; the browser needs an HTTP(S) origin for ES modules, IndexedDB and service workers. For local testing, run `python -m http.server 8000` in the extracted directory and visit `http://localhost:8000`.
 
-## Latest update — 0.8.5: data integrity and recovery
+## Latest update — 0.8.6: standalone match setup
 
-Manager-only incremental patch from 0.8.4. Game 0.53.56 is accepted; no game update needed. Schema 8 and bridge v1 unchanged.
+Manager-only incremental patch from 0.8.5. Game 0.53.56, schema 8 and bridge v1 unchanged. Install 0.8.5 first if not already applied.
 
-- Reject duplicate imported result IDs within a series or across distinct matches, including revision history and retained receipt tombstones. Repeated snapshots of the same original match remain valid.
-- Validate full historical match snapshots and their immutable identity/context; malformed revisions are rejected before writes. Defensive duplicate lookup avoids malformed-history type errors.
-- Full restore validates the combined snapshot and receipt ledger before committing; conflicting receipts are rejected. Local receipts survive restoration of older backups. Export current data first: previously processed packets cannot be used to replay results lost by restoring an older backup.
-- If local validation fails, show the error and offer a read-only raw recovery export where stored records are accessible. This is diagnostic data, not a validated backup; no reset or automatic repair.
-- Refuse a new incoming winner result when both characters have zero health. Historical v1 receipts remain readable; shared protocol is unchanged.
-
-Verification: 202/202 manager Node tests pass (189 existing, 13 new), source syntax and cache paths checked. Actual IndexedDB/browser recovery, offline and cross-app device tests remain necessary. Game multi-window writes and standalone autosave warning improvements are separate outstanding game-side work. Back up before installing.
+- Replace the obsolete “eligible for future Elo” checkbox wording with “Rated match (include in Elo)”, matching tournament setup. Rating behaviour is unchanged.
+- Custom random selection pool: each set has a selection count and Select set / Clear set button, matching tournament entrant selection. Partial sets select all; full sets clear only that set. Individual checkboxes update counts and button labels immediately. Global Select all / Clear and other match settings are preserved.
+- 204/204 automated Node tests pass, including two new controller tests. Browser/device acceptance is outstanding; no new game-side checks are claimed.
 
 ## Previous releases — brief history
 
 | Version | Summary |
 |---|---|
+| 0.8.5 | Backup validation, result integrity and raw recovery export; acceptance outstanding. |
 | 0.8.4 | Ranking/group filters, manual Swiss pairing, opening knockout redraw and optional stages; accepted. |
 | 0.8.3 | Custom health, duration and ultimate statistics; accepted. |
 | 0.8.2 | Continuous fixture sequencing; accepted. |

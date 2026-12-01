@@ -4,9 +4,9 @@
 
 | Field | Value |
 |---|---|
-| Document status | Manager through 0.8.4 accepted; 0.8.5 awaiting acceptance; game 0.53.56 accepted |
-| Document revision | 1.35 |
-| Application version | 0.8.5 – Data integrity and recovery |
+| Document status | Manager through 0.8.4 accepted; 0.8.5 and 0.8.6 awaiting acceptance; game 0.53.56 accepted |
+| Document revision | 1.36 |
+| Application version | 0.8.6 – Standalone match setup refinements |
 | Date | 1 December 2026 |
 | Target platforms | Android and Windows; mobile-first progressive web app (PWA) |
 | Deployment | GitHub Pages; offline after initial installation and asset caching |
@@ -701,3 +701,10 @@ User confirmed all 0.53.56 tests passed, with quick updates and no crashes. The 
 - R5: validate merged full-restore snapshot, reject conflicting immutable receipts; warn that local receipts survive older restore and may prevent resubmission. Export current backup first. No schema migration.
 - R7 manager portion: reject new wins with both health values zero at intake, retain legacy receipt compatibility. No change to shared bridge or game rules.
 - 202/202 manager tests pass, including 13 new integrity/recovery checks; 74 cache paths including root alias present; JavaScript syntax checked. Raw recovery test uses a mock IndexedDB read. Actual browser/IndexedDB, backup round-trip, offline and integration acceptance remain outstanding. Game concurrent-window localStorage writes (R3) and standalone autosave warnings (game portion of R4) remain open; do not imply concurrent games are supported. No fresh game suite run for this manager-only patch. Next: acceptance of 0.8.5, review remaining game recovery safeguards and final release gates before manager 1.0.
+
+
+### 0.8.6 – Standalone match setup refinements (1 December 2026)
+
+- Match rating checkbox now reads “Rated match (include in Elo)”; no changes to rating defaults, calculations or saved data.
+- Custom random selection pool offers per-set Select set / Clear set controls and selected/total counts, using the same full/partial selection semantics as tournament setup. Individual selection updates the set count, action label and overall pool count immediately. Set actions preserve selections in all other sets and the current match configuration; they affect random selection only, not previously selected participants. Global selection controls are unchanged.
+- Manager-only changed-files patch from 0.8.5. Game 0.53.56, schema 8, bridge v1 and cache asset list unchanged; cache version bumped. 204/204 automated manager tests pass, including two new controller tests with a simulated form. Actual browser/device acceptance remains outstanding, including the previous 0.8.5 hardening checks; no game-side regression run for this UI patch. Remaining 1.0 readiness gates unchanged.
