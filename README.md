@@ -1,6 +1,6 @@
-# Dice Throne Tournament Manager — 0.8.6
+# Dice Throne Tournament Manager — 1.0.0-rc.1
 
-**Accepted baseline:** 0.8.4 / game 0.53.56. Manager 0.8.5 integrity hardening and 0.8.6 UI refinements await acceptance. See system.md for test scope and limitations.
+**Accepted baseline:** Manager 0.8.6 / Dice Throne Offline 0.53.57. This is a release candidate, not the stable 1.0 release. See `system.md` and `1.0-readiness-review.md` for test scope and remaining device checks.
 
 Mobile-first, offline-capable PWA for personal Dice Throne tournaments and standalone matches. Includes all 45 characters, Swiss, round-robin and single-elimination knockout stages, qualification, templates, historical statistics and Elo. No backend or external runtime dependencies.
 
@@ -16,19 +16,22 @@ For updates from 0.7.2 onwards, release ZIPs are **changed-files-only patches**.
 
 Do not open `index.html` by double-clicking; the browser needs an HTTP(S) origin for ES modules, IndexedDB and service workers. For local testing, run `python -m http.server 8000` in the extracted directory and visit `http://localhost:8000`.
 
-## Latest update — 0.8.6: standalone match setup
+## Latest update — 1.0.0-rc.1: final acceptance candidate
 
-Manager-only incremental patch from 0.8.5. Game 0.53.56, schema 8 and bridge v1 unchanged. Install 0.8.5 first if not already applied.
+Changed-files-only manager update from 0.8.6. Game 0.53.57 is accepted and unchanged; schema 8 and bridge v1 retained. The only runtime differences are the release version label and service-worker cache name. No changes to tournament rules, Elo, gameplay, artwork or save structure.
 
-- Replace the obsolete “eligible for future Elo” checkbox wording with “Rated match (include in Elo)”, matching tournament setup. Rating behaviour is unchanged.
-- Custom random selection pool: each set has a selection count and Select set / Clear set button, matching tournament entrant selection. Partial sets select all; full sets clear only that set. Individual checkboxes update counts and button labels immediately. Global Select all / Clear and other match settings are preserved.
-- 204/204 automated Node tests pass, including two new controller tests. Browser/device acceptance is outstanding; no new game-side checks are claimed.
+- 207/207 automated manager tests pass, including three new release-candidate checks covering metadata/cache completeness, mixed-record full backup/restore and 0.8.6 compatibility with isolated tournament transfer. Synthetic data only.
+- 29/29 game offline/artwork/session tests and the recovered game architecture suite pass; shared bridge modules match exactly.
+- Corrected two browser scripts' default-group counts and two scripts' fixed version labels. Python syntax checked, but actual Chromium navigation remains blocked by local policy; these changes are not a claim that the full older browser suite passes.
+- Export a backup before updating. Test upgrade on both devices, and use a separate browser profile for fresh installation and restoration testing. Keep existing data intact. Follow `1.0-readiness-review.md` for final acceptance gates. Do not clear site data to force updates.
+- If accepted, promote to stable 1.0 with a version/cache bump and final packaging. The game app has its own release cycle.
 
 ## Previous releases — brief history
 
 | Version | Summary |
 |---|---|
-| 0.8.5 | Backup validation, result integrity and raw recovery export; acceptance outstanding. |
+| 0.8.6 | Standalone Elo wording and custom pool set controls; accepted. |
+| 0.8.5 | Backup validation, result integrity and raw recovery export; accepted. |
 | 0.8.4 | Ranking/group filters, manual Swiss pairing, opening knockout redraw and optional stages; accepted. |
 | 0.8.3 | Custom health, duration and ultimate statistics; accepted. |
 | 0.8.2 | Continuous fixture sequencing; accepted. |

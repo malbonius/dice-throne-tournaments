@@ -4,9 +4,9 @@
 
 | Field | Value |
 |---|---|
-| Document status | Manager through 0.8.4 accepted; 0.8.5 and 0.8.6 awaiting acceptance; game 0.53.56 accepted |
-| Document revision | 1.36 |
-| Application version | 0.8.6 – Standalone match setup refinements |
+| Document status | Manager 0.8.6 and game 0.53.57 accepted; manager 1.0.0-rc.1 awaiting final device acceptance |
+| Document revision | 1.38 |
+| Application version | 1.0.0-rc.1 – Final acceptance candidate |
 | Date | 1 December 2026 |
 | Target platforms | Android and Windows; mobile-first progressive web app (PWA) |
 | Deployment | GitHub Pages; offline after initial installation and asset caching |
@@ -708,3 +708,13 @@ User confirmed all 0.53.56 tests passed, with quick updates and no crashes. The 
 - Match rating checkbox now reads “Rated match (include in Elo)”; no changes to rating defaults, calculations or saved data.
 - Custom random selection pool offers per-set Select set / Clear set controls and selected/total counts, using the same full/partial selection semantics as tournament setup. Individual selection updates the set count, action label and overall pool count immediately. Set actions preserve selections in all other sets and the current match configuration; they affect random selection only, not previously selected participants. Global selection controls are unchanged.
 - Manager-only changed-files patch from 0.8.5. Game 0.53.56, schema 8, bridge v1 and cache asset list unchanged; cache version bumped. 204/204 automated manager tests pass, including two new controller tests with a simulated form. Actual browser/device acceptance remains outstanding, including the previous 0.8.5 hardening checks; no game-side regression run for this UI patch. Remaining 1.0 readiness gates unchanged.
+
+
+### 1 December 2026 — manager 0.8.5/0.8.6 accepted; game 0.53.57 storage safeguards
+
+User confirmed all tests for both manager releases passed. Manager 0.8.6 is accepted; no new manager runtime changes. Fresh manager regression suite 204/204 passed. Game 0.53.57 implements R3 and the game-side R4 using a browser-managed exclusive Web Lock before app initialisation; second windows retain their fixture/receipt fragment and cannot mutate gameplay or the outbox until the original window leaves. Retired history pages require deliberate reload, unsupported lock APIs fail closed. Autosave failures now visible for ordinary games with Retry saving; unreadable records preserved pending explicit replacement. Failed receipt writes retain their handover link. Single game per profile/origin, not independent simultaneous games; older non-cooperating releases and separate profiles outside guarantee. No engine/rules/artwork/bridge/schema changes. 29/29 offline/artwork/session simulations, recovered game suite and 30,932 baseline comparisons (3,254 transitions) against 0.53.56 passed; all 1,528 manifest resources verified. Real browser navigation blocked; Windows/Android lock, history and offline handover acceptance pending. Next: release candidate gates once 0.53.57 accepted.
+
+
+### 1 December 2026 — game 0.53.57 accepted; manager 1.0.0-rc.1
+
+User confirmed all 0.53.57 acceptance tests passed. Accepted baseline is Manager 0.8.6 and Dice Throne Offline 0.53.57. All planned implementation work for manager 1.0 is complete. RC1 is a manager-only incremental release: the only runtime changes are VERSION in domain.js and the cache label in sw.js; package version matches. Schema 8 and bridge v1 unchanged. 207/207 manager Node tests pass (204 existing and three new release checks). Synthetic mixed backup preserves branch stages, byes, unfinished series, revisions, templates, receipts and Elo; 0.8.6 records compare equal across version labels; individual transfer retains unrelated records. Four browser scripts corrected for current group defaults and dynamic version labels, Python syntax verified. Actual Chromium navigation still blocked by administrator policy; no full browser-suite pass claimed. Fresh game tests: 29/29 offline/artwork/session tests and recovered architecture suite passed; identical shared bridge. All 74 manager precache entries checked, including root alias. No new game update. Final gates: user tests upgrade and preserved data, fresh profile installation, full restore, independent manual tournament workflows and linked offline gameplay on Windows/Android. Mark stable only after final acceptance. Historical game rules defects remain separate; no claim that every possible gameplay case has been audited.

@@ -2,7 +2,7 @@
 
 **Integration foundation / protocol v1 — 30 November 2026**
 
-Status: phases through 0.8.4 accepted (manager 0.8.4 / game 0.53.52); 1.0 readiness review complete, hardening pending. The latest implementation and recovery notes supersede conflicting historical proposals.
+Status: manager 0.8.6 and game 0.53.57 accepted; manager 1.0.0-rc.1 awaiting final device acceptance. The latest implementation and recovery notes supersede conflicting historical proposals.
 
 ## Implemented phase 0.8.1 — authoritative update
 
@@ -210,3 +210,8 @@ User acceptance passed. Fresh manager suite 189/189; recovered game suite passed
 ### Manager 0.8.5 integrity hardening — 1 December 2026
 
 Game 0.53.56 accepted; user reports rapid crash-free updates. Shared bridge v1 and schema 8 unchanged. Match revision snapshots validated in full, and imported result IDs may belong only to their original match across games, historical snapshots and receipt tombstones. Full restore preserves local receipts, rejects conflicts, and validates the merged state before committing; individual tournament import validates the prospective merged database. New incoming wins with both characters at zero health are rejected at manager intake without invalidating existing v1 receipts. Read-only raw recovery export is available if local validation fails. 202 manager Node tests passed; actual IndexedDB/browser checks still required. Game simultaneous writers remain unsupported and game autosave warnings are outstanding. No game runtime changes.
+
+
+## Final manager release candidate — 1.0.0-rc.1
+
+Accepted game 0.53.57 retains the exclusive session lock, persistent result queue and explicit recovery warnings. Manager 0.8.6 is accepted. RC1 changes only the manager version/cache label and test/documentation files. Bridge v1 and schema 8 remain unchanged; shared bridge files verified byte-identical. No game patch needed. 207 manager Node tests, 29 game offline/artwork/session tests and recovered architecture suite passed; browser execution remains blocked locally. Final upgrade/fresh profile/restore/offline handover acceptance is required before stable manager 1.0.
