@@ -4,9 +4,9 @@
 
 | Field | Value |
 |---|---|
-| Document status | Manager 1.0.1 card-back update |
-| Document revision | 1.40 |
-| Application version | 1.0.1 |
+| Document status | Manager 1.0.2 backup merge update |
+| Document revision | 1.41 |
+| Application version | 1.0.2 |
 | Date | 2 December 2026 |
 | Target platforms | Android and Windows; mobile-first progressive web app (PWA) |
 | Deployment | GitHub Pages; offline after initial installation and asset caching |
@@ -729,3 +729,9 @@ Future catalogue extensions: see `adding-characters.md` (source-audited procedur
 ### 2 December 2026 — matchup artwork 1.0.1
 
 The 45 hero card backs appear in the large matchup slots when choosing a standalone pairing or viewing a standalone match or tournament fixture. The catalogue maps each back by its existing hero ID. The service worker precaches all 45 images alongside the existing portraits.
+
+### 2 December 2026 — backup merge 1.0.2
+
+Settings offers an additive merge from a full JSON backup. Standalone matches retain their IDs, game history and statistics. The optional completed-tournament import adds the tournament with all stages, fixtures and results as one unit. Eligibility requires all scheduled rounds and fixtures to be complete and any planned remaining stages to be resolved. Archived tournaments can qualify on the same basis.
+
+The preview shows additions and skipped records. Existing IDs keep their local copies. Conflicting record IDs or imported results skip the affected match or whole tournament. Game receipts linked to the added records travel with them. The merged dataset is validated before saving through the existing IndexedDB transaction. Full restore and schema 8 continue to support the existing backup format.
