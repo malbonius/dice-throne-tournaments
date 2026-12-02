@@ -9,6 +9,7 @@ import {calculateStatistics} from '../src/statistics.js';
 import {exportTournament,importTournament} from '../src/tournament-transfer.js';
 import {commitResult,inspectResult} from '../src/result-import.js';
 import {sameRecords} from '../src/storage.js';
+import {prepareBackupMerge} from '../src/backup-merge.js';
 import {heroes} from '../src/catalogue.js';
 import {portrait,matchupPortraits} from '../src/portraits.js';
 const read=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
@@ -26,7 +27,8 @@ function fixtureData(){
 }
 const stats=d=>[...calculateStatistics(d.matches).rows.values()].map(x=>[x.id,x.played,x.wins,x.losses,x.rating]);
 test('release metadata agrees and all precache entries exist',()=>{
- assert.equal(JSON.parse(read('package.json')).version,VERSION);assert.equal(SCHEMA,8);const sw=read('sw.js');assert.ok(sw.includes(`const CACHE='dt-tournament-${VERSION}'`));const assets=sw.match(/const ASSETS=(\[[\s\S]*?\]);/)[1].match(/'([^']+)'/g).map(s=>s.slice(1,-1));assert.equal(new Set(assets).size,assets.length);for(const path of assets)assert.ok(fs.existsSync(new URL('../'+path,import.meta.url)),path);assert.equal(assets.length,74+heroes.length);
+ assert.equal(JSON.parse(read('package.json')).version,VERSION);assert.equal(SCHEMA,8);const sw=read('sw.js');assert.ok(sw.includes(`const CACHE='dt-tournament-${VERSION}'`));const assets=sw.match(/const ASSETS=(\[[\s\S]*?\]);/)[1].match(/'([^']+)'/g).map(s=>s.slice(1,-1));assert.equal(new Set(assets).size,assets.length);for(const path of assets)assert.ok(fs.existsSync(new URL('../'+path,import.meta.url)),path);assert.equal(assets.length,75+heroes.length);
+ assert.ok(assets.includes('./src/backup-merge.js'));
  for(const {id,artwork,cardBack} of heroes){
   assert.equal(cardBack,`./assets/card-backs/${id}.webp`);
   assert.ok(assets.includes(cardBack));
@@ -51,5 +53,84 @@ test('JSON backup, individual tournament and recovery filenames retain UTC time 
  const src=read('src/app.js');assert.ok(src.includes("download(data,jsonExportFilename('dt-tournaments-backup'))"));assert.ok(src.includes("download(raw,jsonExportFilename('dt-raw-recovery'))"));assert.ok(src.includes('jsonExportFilename(`dt-tournament-${slug}-${file.tournament.id.slice(0,8)}`,new Date(file.exportedAt))'));
 });
 test('stable release settings identify current integrated functionality',()=>{
- assert.equal(VERSION,'1.0.1');const src=read('src/app.js');assert.ok(src.includes('Version ${VERSION} · Offline tournaments &amp; match management · Elo, statistics &amp; Dice Throne Offline integration'));assert.ok(!src.includes('eligible for future Elo'));
+ assert.equal(VERSION,'1.0.2');const src=read('src/app.js');assert.ok(src.includes('Version ${VERSION} · Offline tournaments &amp; match management · Elo, statistics &amp; Dice Throne Offline integration'));assert.ok(!src.includes('eligible for future Elo'));
+});
+
+test('merge adds standalone and optional completed tournament snapshots, keeping existing data and receipts',()=>{
+ const {d:incoming,t:finished,r,storage}=fixtureData();
+ finished.status='archived';
+ const draft=newTournament();
+ const ongoing=newTournament();
+ Object.assign(ongoing,{name:'In progress',status:'active',entrantIds:['gambit','samurai']});
+ const stage=ongoing.stages[0], groupStage=group('Main',ongoing.entrantIds);
+ stage.groups=[groupStage];
+ commitRound(ongoing,groupStage,proposeRound(groupStage,stage.rules,incoming.matches),incoming.matches);
+ incoming.tournaments.push(draft,ongoing);
+ const local=empty();
+ local.tournaments.push(newTournament());
+ local.templates.push(clone(incoming.templates[0]));
+ const repeated=incoming.matches.find(match=>!match.context&&match.status==='inProgress');
+ local.matches.push({...clone(repeated),notes:'Keep my copy'});
+ const originals=[clone(local),clone(incoming)];
+
+ const standalone=prepareBackupMerge(local,roundtrip(incoming));
+ assert.deepEqual(standalone.report,{standaloneMatches:1,tournaments:0,tournamentMatches:0,
+  existing:1,conflicts:0,unfinished:2,excludedCompleted:1,templates:1});
+ assert.deepEqual(standalone.merged.tournaments,local.tournaments);
+ assert.equal(standalone.merged.matches[0].notes,'Keep my copy');
+ assert.ok(inspectResult(standalone.merged,storage,r).duplicate);
+
+ const full=prepareBackupMerge(local,roundtrip(incoming),{includeCompleted:true});
+ const completedFixtures=incoming.matches.filter(match=>match.context?.tournamentId===finished.id);
+ assert.deepEqual(full.report,{standaloneMatches:1,tournaments:1,tournamentMatches:completedFixtures.length,
+  existing:1,conflicts:0,unfinished:2,excludedCompleted:0,templates:1});
+ assert.deepEqual(full.merged.tournaments,[...local.tournaments,finished]);
+ assert.deepEqual(full.merged.matches.filter(match=>match.context),completedFixtures);
+ assert.deepEqual(full.merged.templates,local.templates);
+ assert.deepEqual(full.merged.bridgeReceipts,incoming.bridgeReceipts);
+ assert.deepEqual([local,incoming],originals);
+ const repeatedMerge=prepareBackupMerge(full.merged,incoming,{includeCompleted:true});
+ assert.deepEqual(repeatedMerge.merged,full.merged);
+ assert.equal(repeatedMerge.report.existing,3);
+});
+
+test('merge skips a conflicting tournament as a unit and prevents duplicate results from history or receipts',()=>{
+ const {d:incoming,t,r,storage}=fixtureData();
+ const local=empty();
+ commitResult(local,storage,r);
+ local.matches=[]; // The result receipt survives deletion.
+
+ const fixture=incoming.matches.find(match=>match.context?.tournamentId===t.id);
+ const resultId='previously-revised-result';
+ fixture.games[0].bridgeResultId=resultId;
+ const unrelated=newMatch({entrantIds:['gambit','samurai']});
+ const played=withGames(unrelated,[{...blankGame(),outcome:'gambit',playedAt:'2026-11-30T14:00:00Z',bridgeResultId:resultId}]);
+ local.matches.push(withGames(played,[]));
+ const {merged,report}=prepareBackupMerge(local,incoming,{includeCompleted:true});
+
+ assert.equal(report.conflicts,2);
+ assert.equal(report.tournaments,0);
+ assert.equal(report.tournamentMatches,0);
+ assert.equal(report.standaloneMatches,1);
+ assert.deepEqual(merged.tournaments,[]);
+ assert.equal(merged.matches.length,2);
+ assert.ok(merged.matches.every(match=>!match.context));
+ assert.deepEqual(merged.bridgeReceipts,local.bridgeReceipts);
+});
+
+test('merge skips completed rounds with a stage still planned and rejects an invalid backup',()=>{
+ const incoming=empty(), t=newTournament(), stage=t.stages[0];
+ Object.assign(t,{name:'Qualifier with final planned',status:'active',entrantIds:['gambit','samurai']});
+ const g=group('Main',t.entrantIds);
+ stage.groups=[g];
+ incoming.tournaments.push(t);
+ commitRound(t,g,proposeRound(g,stage.rules,incoming.matches),incoming.matches);
+ const [fixture]=incoming.matches;
+ incoming.matches=[withGames(fixture,[{...blankGame(),outcome:fixture.entrantIds[0],playedAt:'2026-11-30T15:00:00Z'}])];
+ stage.advancePlan={name:'Final',policy:{mode:'manual'},format:'swiss',carry:{mode:'reset',bonus:0},rounds:1};
+ const local=empty();
+ const {merged,report}=prepareBackupMerge(local,incoming,{includeCompleted:true});
+ assert.deepEqual(merged,local);
+ assert.equal(report.unfinished,1);
+ assert.throws(()=>prepareBackupMerge(local,{...incoming,matches:[]},{includeCompleted:true}),/fixture/i);
 });
