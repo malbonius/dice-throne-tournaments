@@ -3,8 +3,8 @@ import {FORMATS,formatRounds,configureBracket,singleBracket,syncFormat} from './
 import {heroes,sets,heroById} from './catalogue.js';
 import {validateFixtures,TIEBREAKERS,BYE_ADJUSTMENTS} from './swiss.js';
 import {latestStage,stageView,stageMatches,stageComplete,resolveQualification,stageLocked,remainingEntrants,startingPoints,validateAdvancePlan} from './stages.js';
-import {validateMatch} from './matches.js';
-export const VERSION='1.0.1', SCHEMA=8;
+import {matchResultIds,validateMatch} from './matches.js';
+export const VERSION='1.0.2', SCHEMA=8;
 export const uid=()=>globalThis.crypto.randomUUID();
 export const now=()=>new Date().toISOString();
 // UTC with milliseconds; filename-safe on Windows and Android.
@@ -81,7 +81,7 @@ export function validateBackup(data){
  const owners=new Map();
  function claim(resultId,matchId){if(owners.has(resultId)&&owners.get(resultId)!==matchId)throw Error('Imported result ID belongs to multiple matches. Nothing was imported.');owners.set(resultId,matchId);}
  for(const r of data.bridgeReceipts??[]){if(r.result.link&&r.result.link.matchId!==r.matchId)throw Error('Integration receipt does not match its original fixture.');claim(r.resultId,r.matchId);}
- for(const m of data.matches){validateMatch(m);for(const snapshot of [m,...m.revisions.map(r=>r.before)])for(const g of snapshot.games)if(g.bridgeResultId!==undefined)claim(g.bridgeResultId,m.id);}
+ for(const m of data.matches){validateMatch(m);for(const id of matchResultIds(m))claim(id,m.id);}
  if(data.templates===undefined)data.templates=[];if(!Array.isArray(data.templates))throw Error('Invalid templates.');const templateIds=new Set();for(const p of data.templates){if(!p||typeof p.id!=='string'||templateIds.has(p.id)||typeof p.name!=='string'||!p.name.trim())throw Error('Invalid template.');templateIds.add(p.id);validateSingleBackup({schemaVersion:SCHEMA,appVersion:VERSION,tournaments:[p.config],matches:[]});if(p.config.status!=='draft'||p.config.stages[0].groups.some(g=>g.rounds.length)||validate(p.config).errors.length)throw Error('Invalid template configuration.');}
  if(data.tournaments.every(t=>Array.isArray(t?.stages)&&t.stages.length===1&&!t.stages[0]?.qualification&&!t.stages[0]?.configurationPending)){if(data.tournaments.some(t=>t.stages[0].rules?.startingPoints!==undefined))throw Error('Unexpected starting points.');return validateSingleBackup(data);}
  const tids=new Set(),sids=new Set(),gids=new Set(),rids=new Set(),mids=new Set(),projections=[];

@@ -5,7 +5,7 @@ const check=(ok,message)=>{if(!ok)throw Error(message);};
 const linked=(data,id)=>data.matches.filter(m=>m.context?.tournamentId===id);
 const snapshot=(data,id)=>({tournament:data.tournaments.find(t=>t.id===id),matches:linked(data,id)});
 // IDs are stable and used by HTML controls and foreign keys. Do not rewrite them.
-function entityIds(t){return [t.id,...t.stages.flatMap(s=>[s.id,...s.groups.flatMap(g=>[g.id,...g.rounds.map(r=>r.id)])])];}
+export function tournamentRecordIds(t){return [t.id,...t.stages.flatMap(s=>[s.id,...s.groups.flatMap(g=>[g.id,...g.rounds.map(r=>r.id)])])];}
 function same(a,b){ // Compare semantic JSON, not property order or match array order.
  const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
  const normalize=x=>({...x,matches:[...x.matches].sort((a,b)=>a.id.localeCompare(b.id))});
@@ -18,7 +18,7 @@ export function readTournamentTransfer(raw){
  const {tournament,matches}=structuredClone(raw);
  check(matches.every(m=>m?.context?.tournamentId===tournament.id),'The file contains unrelated or standalone matches.');
  validateBackup({schemaVersion:SCHEMA,appVersion:VERSION,tournaments:[tournament],matches,templates:[]});
- const ids=[...entityIds(tournament),...matches.map(m=>m.id)];
+ const ids=[...tournamentRecordIds(tournament),...matches.map(m=>m.id)];
  check(ids.every(id=>typeof id==='string'&&/^[a-zA-Z0-9_-]+$/.test(id))&&new Set(ids).size===ids.length,'Invalid or duplicate record IDs in tournament file.');
  check(Number.isFinite(Date.parse(tournament.createdAt))&&Number.isFinite(Date.parse(tournament.updatedAt)),'Invalid tournament dates.');
  return {tournament,matches};
@@ -30,8 +30,8 @@ export function exportTournament(data,id){
 }
 export function inspectTournamentImport(data,raw){
  const incoming=readTournamentTransfer(raw),id=incoming.tournament.id,local=snapshot(data,id);
- const otherIds=new Set([...data.tournaments.filter(t=>t.id!==id).flatMap(entityIds),...data.matches.filter(m=>m.context?.tournamentId!==id).map(m=>m.id)]);
- check([...entityIds(incoming.tournament),...incoming.matches.map(m=>m.id)].every(x=>!otherIds.has(x)),'Record ID conflicts with unrelated local data. Nothing was imported.');
+ const otherIds=new Set([...data.tournaments.filter(t=>t.id!==id).flatMap(tournamentRecordIds),...data.matches.filter(m=>m.context?.tournamentId!==id).map(m=>m.id)]);
+ check([...tournamentRecordIds(incoming.tournament),...incoming.matches.map(m=>m.id)].every(x=>!otherIds.has(x)),'Record ID conflicts with unrelated local data. Nothing was imported.');
  const conflict=Boolean(local.tournament),identical=conflict&&same(local,incoming);
  return {incoming,local:conflict?structuredClone(local):null,conflict,identical};
 }

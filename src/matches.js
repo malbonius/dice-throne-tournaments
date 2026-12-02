@@ -38,6 +38,11 @@ export function validateMatch(m){
  }
  return m;
 }
+export function matchResultIds(match){
+ return [match,...match.revisions.map(revision=>revision.before)]
+  .flatMap(snapshot=>snapshot.games.map(game=>game.bridgeResultId))
+  .filter(id=>id!==undefined);
+}
 export function reviseMatch(old,patch,action='edit'){
  const {revisions,...before}=old;const m={...structuredClone(old),...structuredClone(patch),id:old.id,context:old.context,createdAt:old.createdAt,updatedAt:stamp(),revisions:[...revisions,{at:stamp(),action,before:structuredClone(before)}]};validateMatch(m);return m;
 }
