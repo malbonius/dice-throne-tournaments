@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {matchController} from '../src/match-ui.js';
 import {sets} from '../src/catalogue.js';
 import {empty} from '../src/domain.js';
+import {newMatch} from '../src/matches.js';
 
 // Exercise the real controller listeners with a minimal form/DOM harness.
 function harness(t){
@@ -50,4 +51,23 @@ test('custom set toggles preserve other sets and current match settings; partial
  await h.click('random-both');const html=h.ui.render();const selected=[...html.matchAll(/<select name="hero[01]">([\s\S]*?)<\/select>/g)].map(m=>m[1].match(/value="([^"]+)" selected/)?.[1]);
  assert.equal(selected.length,2);assert.equal(new Set(selected).size,2);assert.ok(selected.every(id=>second.heroes.some(x=>x.id===id)));
  await h.click('pool-all');assert.equal(checkedIds(h.ui.render()).length,45);
+});
+
+test('matchup panels use card backs and match lists and result choices retain portrait icons',async t=>{
+ const h=harness(t);
+ await h.click('new-match');
+ h.ready();
+ h.change('hero0','barbarian');
+ h.change('hero1','loki');
+ assert.match(h.ui.render(),/match-choice-portrait"><img[^>]+assets\/card-backs\/barbarian\.webp/);
+ assert.match(h.ui.render(),/match-choice-portrait"><img[^>]+assets\/card-backs\/loki\.webp/);
+ const m=newMatch({entrantIds:['headless-horseman','spider-man']});
+ h.d.matches.push(m);
+ h.ui.reset();
+ assert.match(h.ui.render(),/matchup-portraits"[^>]*><img[^>]+assets\/portraits\/headless-horseman\.webp/);
+ h.ui.open(m.id);
+ assert.match(h.ui.render(),/match-score"><div><img[^>]+assets\/card-backs\/headless-horseman\.webp/);
+ assert.match(h.ui.render(),/assets\/card-backs\/spider-man\.webp/);
+ await h.click('add-game');
+ assert.match(h.ui.render(),/outcome-label"><img[^>]+assets\/portraits\/headless-horseman\.webp/);
 });

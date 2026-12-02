@@ -4,10 +4,10 @@
 
 | Field | Value |
 |---|---|
-| Document status | Manager RC1 and game 0.53.57 accepted; manager 1.0.0 stable release prepared |
-| Document revision | 1.39 |
-| Application version | 1.0.0 – Stable release |
-| Date | 1 December 2026 |
+| Document status | Manager 1.0.1 card-back update |
+| Document revision | 1.40 |
+| Application version | 1.0.1 |
+| Date | 2 December 2026 |
 | Target platforms | Android and Windows; mobile-first progressive web app (PWA) |
 | Deployment | GitHub Pages; offline after initial installation and asset caching |
 
@@ -725,3 +725,7 @@ User confirmed all 0.53.57 acceptance tests passed. Accepted baseline is Manager
 User confirmed all 19 RC1 acceptance checks passed, with two final requests: timestamped backup filenames and an updated Settings release description. Stable 1.0.0 changes only manager version/cache metadata, the JSON filename helper and callers, Settings text, tests and documentation. Full database backups, individual tournament files and raw recovery exports now include filename-safe UTC ISO dates/times with milliseconds; no change to stored JSON, database schema 8, receipts, old imports or CSV naming. Settings identifies offline tournaments and match management, Elo, statistics and Dice Throne Offline integration. All 209 manager tests pass, including two new filename/Settings checks. Game 0.53.57 and bridge v1 unchanged. Full clean installation and incremental patch from RC1 provided. Real-browser automated execution remains blocked; final minor upgrade/filename/Settings smoke check requested. No new gameplay or tournament features.
 
 Future catalogue extensions: see `adding-characters.md` (source-audited procedure for both repositories). Maintain stable manager slugs and append-only game indices/bridge order; never renumber or recycle existing heroes. Shield Maiden is a possible future addition, not part of this release. Audit fixed roster-size limits and the original six-block allocation preset; update both catalogues, assets, bridge allowlist, UI and tests together. Old records must retain their membership and ratings. Old releases cannot necessarily read backups or packets containing new hero IDs. No database migration or protocol bump is expected for a purely additive hero, subject to verification at that release.
+
+### 2 December 2026 — matchup artwork 1.0.1
+
+The 45 hero card backs appear in the large matchup slots when choosing a standalone pairing or viewing a standalone match or tournament fixture. The catalogue maps each back by its existing hero ID. The service worker precaches all 45 images alongside the existing portraits.

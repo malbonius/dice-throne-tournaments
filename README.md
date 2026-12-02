@@ -1,4 +1,4 @@
-# Dice Throne Tournament Manager — 1.0.0
+# Dice Throne Tournament Manager — 1.0.1
 
 **Stable release:** RC1 accepted by the user; Dice Throne Offline 0.53.57 remains the compatible accepted game release. See `system.md` and `1.0-readiness-review.md` for the verification scope.
 
@@ -16,20 +16,15 @@ For updates from 0.7.2 onwards, release ZIPs are **changed-files-only patches**.
 
 Do not open `index.html` by double-clicking; the browser needs an HTTP(S) origin for ES modules, IndexedDB and service workers. For local testing, run `python -m http.server 8000` in the extracted directory and visit `http://localhost:8000`.
 
-## Latest update — 1.0.0: stable release
+## Latest update — 1.0.1
 
-RC1 passed all 19 user acceptance checks. The final manager-only update from 1.0.0-rc.1 changes the release/cache labels, Settings description and JSON export filenames. Both a complete installation and changed-files-only patch are provided. Game 0.53.57, schema 8 and bridge v1 are unchanged.
-
-- Full backup, individual tournament and raw recovery filenames include the UTC date and time down to milliseconds, with filename-safe separators. For example, `dt-tournaments-backup-2026-12-01T10-08-21.347Z.json`. JSON structure and restore behaviour are unchanged; old date-only backups remain compatible.
-- Settings now describes offline tournaments and match management, Elo, statistics and Dice Throne Offline integration.
-- All 209 manager Node tests pass, including the two new release tests for filenames and Settings. Real-browser execution of the automated UI suite remains unavailable locally. RC1 was device-tested by the user; the final small patch still needs a filename/Settings and upgrade smoke check.
-- Future heroes are additive, coordinated releases; preserve all existing IDs. See `adding-characters.md` for the onboarding process. No future hero is included in 1.0.0.
-- Export a backup before updating. Keep site data and existing application URLs intact. The game app has its own release cycle.
+The large matchup pictures in match setup and match details use hero card backs. The artwork is available offline. Apply this patch over 1.0.0.
 
 ## Previous releases — brief history
 
 | Version | Summary |
 |---|---|
+| 1.0.0 | Stable release with timestamped JSON filenames and updated Settings description. |
 | 1.0.0-rc.1 | Final device acceptance and mixed-record restoration checks; accepted. |
 | 0.8.6 | Standalone Elo wording and custom pool set controls; accepted. |
 | 0.8.5 | Backup validation, result integrity and raw recovery export; accepted. |

@@ -9,6 +9,8 @@ import {calculateStatistics} from '../src/statistics.js';
 import {exportTournament,importTournament} from '../src/tournament-transfer.js';
 import {commitResult,inspectResult} from '../src/result-import.js';
 import {sameRecords} from '../src/storage.js';
+import {heroes} from '../src/catalogue.js';
+import {portrait,matchupPortraits} from '../src/portraits.js';
 const read=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const clone=structuredClone;
 const roundtrip=x=>JSON.parse(JSON.stringify(x));
@@ -24,7 +26,14 @@ function fixtureData(){
 }
 const stats=d=>[...calculateStatistics(d.matches).rows.values()].map(x=>[x.id,x.played,x.wins,x.losses,x.rating]);
 test('release metadata agrees and all precache entries exist',()=>{
- assert.equal(JSON.parse(read('package.json')).version,VERSION);assert.equal(SCHEMA,8);const sw=read('sw.js');assert.ok(sw.includes(`const CACHE='dt-tournament-${VERSION}'`));const assets=sw.match(/const ASSETS=(\[[\s\S]*?\]);/)[1].match(/'([^']+)'/g).map(s=>s.slice(1,-1));assert.equal(new Set(assets).size,assets.length);for(const path of assets)assert.ok(fs.existsSync(new URL('../'+path,import.meta.url)),path);assert.equal(assets.length,74);
+ assert.equal(JSON.parse(read('package.json')).version,VERSION);assert.equal(SCHEMA,8);const sw=read('sw.js');assert.ok(sw.includes(`const CACHE='dt-tournament-${VERSION}'`));const assets=sw.match(/const ASSETS=(\[[\s\S]*?\]);/)[1].match(/'([^']+)'/g).map(s=>s.slice(1,-1));assert.equal(new Set(assets).size,assets.length);for(const path of assets)assert.ok(fs.existsSync(new URL('../'+path,import.meta.url)),path);assert.equal(assets.length,74+heroes.length);
+ for(const {id,artwork,cardBack} of heroes){
+  assert.equal(cardBack,`./assets/card-backs/${id}.webp`);
+  assert.ok(assets.includes(cardBack));
+  assert.ok(portrait(id,'matchup').includes(`src="${cardBack}"`));
+  assert.ok(portrait(id,'large').includes(`src="${artwork}"`));
+  assert.ok(matchupPortraits([id]).includes(`src="${artwork}"`));
+ }
 });
 test('full mixed backup round-trip retains branches, byes, series, revisions, templates, receipts and ratings',()=>{
  const {d,r,storage}=fixtureData();const backup=roundtrip(d);const restored=prepareRestore(empty(),backup);assert.deepEqual(restored,d);assert.deepEqual(stats(restored),stats(d));assert.ok(inspectResult(restored,storage,r).duplicate);assert.ok(restored.tournaments[0].stages.length===3);assert.ok(restored.tournaments[0].stages[0].groups[0].rounds.length);assert.equal(restored.templates.length,1);assert.equal(restored.bridgeReceipts.length,1);assert.ok(restored.matches.some(m=>m.status==='inProgress'||m.status==='in-progress'));assert.ok(restored.matches.some(m=>m.revisions.length));
@@ -42,5 +51,5 @@ test('JSON backup, individual tournament and recovery filenames retain UTC time 
  const src=read('src/app.js');assert.ok(src.includes("download(data,jsonExportFilename('dt-tournaments-backup'))"));assert.ok(src.includes("download(raw,jsonExportFilename('dt-raw-recovery'))"));assert.ok(src.includes('jsonExportFilename(`dt-tournament-${slug}-${file.tournament.id.slice(0,8)}`,new Date(file.exportedAt))'));
 });
 test('stable release settings identify current integrated functionality',()=>{
- assert.equal(VERSION,'1.0.0');const src=read('src/app.js');assert.ok(src.includes('Version ${VERSION} · Offline tournaments &amp; match management · Elo, statistics &amp; Dice Throne Offline integration'));assert.ok(!src.includes('eligible for future Elo'));
+ assert.equal(VERSION,'1.0.1');const src=read('src/app.js');assert.ok(src.includes('Version ${VERSION} · Offline tournaments &amp; match management · Elo, statistics &amp; Dice Throne Offline integration'));assert.ok(!src.includes('eligible for future Elo'));
 });
