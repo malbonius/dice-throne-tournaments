@@ -4,14 +4,21 @@
 
 | Field | Value |
 |---|---|
-| Document status | Manager 1.0.3 game averages and scoring update |
-| Document revision | 1.42 |
-| Application version | 1.0.3 |
+| Document status | Manager 1.0.4 storage protection and backup sync |
+| Document revision | 1.43 |
+| Application version | 1.0.4 |
 | Date | 3 December 2026 |
 | Target platforms | Android and Windows; mobile-first progressive web app (PWA) |
 | Deployment | GitHub Pages; offline after initial installation and asset caching |
 
 This document is the living technical and functional reference for the project. Update it as features are implemented, decisions change, defects are discovered and releases are prepared. Planned functionality must not be described as implemented until it has been built and tested.
+
+## 1.0.4 storage protection and backup sync
+
+- Settings requests storage persistence through the browser. Confirmed new results can request an automatic, timestamped full JSON download after the IndexedDB save succeeds.
+- Optional Drive sync uses the Google Identity Services token model with access limited to the app’s private Drive data. The user provides the web OAuth client ID. Access tokens stay in memory and each device syncs on demand.
+- Each Drive upload is a full snapshot with parent IDs. Concurrent uploads remain separate copies for review. A conflict choice writes a snapshot that supersedes the reviewed copies and keeps their files available for recovery. A changed local or Drive copy invalidates the review.
+- Replacing local records preserves unrelated integration receipts. The chosen copy owns overlapping results, preventing a previously imported game from being replayed into another match. The previous local copy is saved in the same IndexedDB transaction. The database and backup schema remain version-compatible with 1.0.3.
 
 ## 1. Purpose and scope
 

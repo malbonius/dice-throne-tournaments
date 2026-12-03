@@ -1,8 +1,8 @@
-# Dice Throne Tournament Manager — 1.0.3
+# Dice Throne Tournament Manager — 1.0.4
 
 **Stable release:** RC1 accepted by the user; Dice Throne Offline 0.53.57 remains the compatible accepted game release. See `system.md` and `1.0-readiness-review.md` for the verification scope.
 
-Mobile-first, offline-capable PWA for personal Dice Throne tournaments and standalone matches. Includes all 45 characters, Swiss, round-robin and single-elimination knockout stages, qualification, templates, historical statistics and Elo. No backend or external runtime dependencies.
+Mobile-first, offline-capable PWA for personal Dice Throne tournaments and standalone matches. Includes all 45 characters, Swiss, round-robin and single-elimination knockout stages, qualification, templates, historical statistics and Elo. Local play runs without an account. Optional Google Drive sync requires an internet connection.
 
 ## Deploy on GitHub Pages
 
@@ -16,16 +16,26 @@ For updates from 0.7.2 onwards, release ZIPs are **changed-files-only patches**.
 
 Do not open `index.html` by double-clicking; the browser needs an HTTP(S) origin for ES modules, IndexedDB and service workers. For local testing, run `python -m http.server 8000` in the extracted directory and visit `http://localhost:8000`.
 
-## Latest update — 1.0.3
+## Latest update — 1.0.4
 
-On a character’s Statistics profile, switch game averages between **Combined**, **Wins** and **Losses**. Each game counts by its own result, and final health shows **N/A** for losses. New tournament setup defaults to 3 points for a victory, 1 for a draw and 3 for a bye. Saved tournaments keep their scoring settings.
+In **Settings → Storage protection**, request persistent storage or enable a full JSON download after each newly recorded game, including results received from Dice Throne Offline. The browser controls its own persistence permission and download destination. Keep JSON files outside the browser profile for recovery if site data is cleared.
 
-Apply this patch over 1.0.2.
+Apply this patch over 1.0.3.
+
+### Optional Google Drive backup
+
+1. In a Google Cloud project, enable the Google Drive API and configure Google Auth Platform. Add the `https://www.googleapis.com/auth/drive.appdata` scope and add your Google account to **Test users** if the app is in testing.
+2. Create an OAuth client of type **Web application**. Under **Authorised JavaScript origins**, add the Manager's origin, for example `https://malbonius.github.io`. Use the scheme and host without the repository path. The app only needs the public client ID.
+3. In **Settings → Google Drive backup**, save the client ID. Select **Load Google sign-in**, then **Connect Google Drive** and **Sync now**. Use the same client ID and Google account on both devices. Connect again after closing the tab or when Google access expires.
+4. If the copies differ and both contain changes, review the summaries or download the copies before choosing which one to keep. A successful choice updates this device and Drive. Run **Sync now** on the other device to bring it up to date. If it has also changed, it will ask you to review the conflict.
+
+Drive versions live in the app’s private Drive storage. Recent versions can be downloaded from Settings after syncing. When a Drive copy replaces local records, **Download previous local copy** exports the displaced data.
 
 ## Previous releases — brief history
 
 | Version | Summary |
 |---|---|
+| 1.0.3 | Added game averages for combined results, wins and losses. New tournaments default to 3 for a win, 1 for a draw and 3 for a bye. |
 | 1.0.2 | Added an option to merge standalone matches and, optionally, completed tournaments from a full backup. |
 | 1.0.1 | Hero card backs in matchup setup and match details, available offline. |
 | 1.0.0 | Stable release with timestamped JSON filenames and updated Settings description. |
