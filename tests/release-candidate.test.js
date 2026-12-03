@@ -6,6 +6,7 @@ import {stageComplete} from '../src/stages.js';
 import {proposeRound,commitRound,standings} from '../src/swiss.js';
 import {blankGame,newMatch,withGames} from '../src/matches.js';
 import {calculateStatistics} from '../src/statistics.js';
+import {statsController} from '../src/statistics-ui.js';
 import {exportTournament,importTournament} from '../src/tournament-transfer.js';
 import {commitResult,inspectResult} from '../src/result-import.js';
 import {sameRecords} from '../src/storage.js';
@@ -53,7 +54,48 @@ test('JSON backup, individual tournament and recovery filenames retain UTC time 
  const src=read('src/app.js');assert.ok(src.includes("download(data,jsonExportFilename('dt-tournaments-backup'))"));assert.ok(src.includes("download(raw,jsonExportFilename('dt-raw-recovery'))"));assert.ok(src.includes('jsonExportFilename(`dt-tournament-${slug}-${file.tournament.id.slice(0,8)}`,new Date(file.exportedAt))'));
 });
 test('stable release settings identify current integrated functionality',()=>{
- assert.equal(VERSION,'1.0.2');const src=read('src/app.js');assert.ok(src.includes('Version ${VERSION} · Offline tournaments &amp; match management · Elo, statistics &amp; Dice Throne Offline integration'));assert.ok(!src.includes('eligible for future Elo'));
+ assert.equal(VERSION,'1.0.3');const src=read('src/app.js');assert.ok(src.includes('Version ${VERSION} · Offline tournaments &amp; match management · Elo, statistics &amp; Dice Throne Offline integration'));assert.ok(!src.includes('eligible for future Elo'));
+});
+
+test('game averages switch between combined, wins and losses within completed series',()=>{
+ const data=empty(), entrants=['barbarian','monk'];
+ const game=(outcome,health,cp,turns,minutes,ultimates)=>({
+  ...blankGame(),outcome,health,cp,turns,minutes,ultimates,playedAt:'2026-12-03T08:00:00Z'
+ });
+ data.matches=[
+  withGames(newMatch({entrantIds:entrants,bestOf:3}),[
+   game('barbarian',[12,0],[4,2],14,18,[1,0]),
+   game('monk',[0,10],[2,3],12,14,[0,1]),
+   game('barbarian',[4,0],[null,1],16,22,[1,0])
+  ]),
+  withGames(newMatch({entrantIds:entrants,allowDraw:true}),[game('draw',[0,0],[5,4],24,45,[2,1])]),
+  withGames(newMatch({entrantIds:entrants,bestOf:3}),[game('monk',[0,30],[50,3],50,100,[9,0])])
+ ];
+ const events={};
+ const root={addEventListener:(type,fn)=>{events[type]=fn;},querySelector:()=>null};
+ const controller=statsController({root,getData:()=>data,refresh:()=>{},isActive:()=>true});
+ controller.open('barbarian');
+ const switchTo=id=>events.click({target:{closest:()=>({dataset:{statsAction:'average-mode',id}})}});
+ const metrics=()=>Object.fromEntries([...controller.render().matchAll(/<th scope="row">([^<]+)<\/th><td>((?:\d+\.\d+ \(\d+\)|N\/A|—))<\/td><\/tr>/g)].map(([,label,value])=>[label,value]));
+ assert.deepEqual(metrics(),{'Winning health':'8.0 (2)','Final health':'4.0 (4)','Final CP':'3.7 (3)',Turns:'16.5 (4)',Minutes:'24.8 (4)',Ultimates:'1.0 (4)'});
+ switchTo('wins');
+ assert.match(controller.render(),/data-id="wins" aria-pressed="true"/);
+ assert.deepEqual(metrics(),{'Final health':'8.0 (2)','Final CP':'4.0 (1)',Turns:'15.0 (2)',Minutes:'20.0 (2)',Ultimates:'1.0 (2)'});
+ switchTo('losses');
+ assert.deepEqual(metrics(),{'Final health':'N/A','Final CP':'2.0 (1)',Turns:'12.0 (1)',Minutes:'14.0 (1)',Ultimates:'0.0 (1)'});
+ switchTo('combined');
+ assert.equal(metrics().Turns,'16.5 (4)');
+});
+
+test('new tournament scoring defaults to 3 for a win, 1 for a draw and 3 for a bye',()=>{
+ const draft=newTournament();
+ const {win,loss,draw,bye}=draft.stages[0].rules;
+ assert.deepEqual({win,loss,draw,bye},{win:3,loss:0,draw:1,bye:3});
+ const backup=empty();
+ backup.tournaments.push(draft);
+ Object.assign(draft.stages[0].rules,{win:1,draw:0.5,bye:1});
+ const saved=validateBackup(roundtrip(backup)).tournaments[0].stages[0].rules;
+ assert.deepEqual([saved.win,saved.draw,saved.bye],[1,0.5,1]);
 });
 
 test('merge adds standalone and optional completed tournament snapshots, keeping existing data and receipts',()=>{

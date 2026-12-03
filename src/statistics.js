@@ -6,12 +6,13 @@ import {stageMatches,childrenOf} from './stages.js';
 export const ELO_START=1500,ELO_K=32;
 const record=()=>({played:0,wins:0,losses:0,draws:0});
 const metric=()=>({sum:0,count:0});
+const gameMetrics=()=>({health:metric(),cp:metric(),turns:metric(),minutes:metric(),ultimates:metric()});
 const add=(m,v)=>{if(v!==null&&v!==undefined){m.sum+=v;m.count++;}};
 export const average=m=>m.count?m.sum/m.count:null;
 export const winRate=r=>r.played?r.wins/r.played:null;
 export const scoreRate=r=>r.played?(r.wins+r.draws/2)/r.played:null;
 function count(r,result){r.played++;r[result]++;}
-function fresh(id){return {id,...record(),games:record(),first:record(),second:record(),byOpponent:new Map(),bySet:new Map(),winningHealth:metric(),health:metric(),cp:metric(),turns:metric(),minutes:metric(),ultimates:metric(),opponentRating:metric(),recent:[],streak:0,longestWinStreak:0,rating:ELO_START,ratedPlayed:0,ratingHistory:[]};}
+function fresh(id){return {id,...record(),games:record(),first:record(),second:record(),byOpponent:new Map(),bySet:new Map(),winningHealth:metric(),...gameMetrics(),gameMetricsByResult:{wins:gameMetrics(),losses:gameMetrics()},opponentRating:metric(),recent:[],streak:0,longestWinStreak:0,rating:ELO_START,ratedPlayed:0,ratingHistory:[]};}
 export function completionDate(m){return m.games.reduce((max,g)=>Math.max(max,Date.parse(g.playedAt)), -Infinity);}
 // Calendar filters use local dates; the end date is inclusive.
 export function localDay(timestamp){const d=new Date(timestamp);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
@@ -23,7 +24,17 @@ export function calculateStatistics(matches,filters={}){
  for(const m of selected){const [a,b]=m.entrantIds.map(id=>rows.get(id)),outcome=seriesResult(m).outcome,date=completionDate(m);const expected=1/(1+10**((b.rating-a.rating)/400));const delta=ELO_K*((outcome==='draw'?.5:outcome===a.id?1:0)-expected);const ratings=[a.rating,b.rating];
   for(const [i,r] of [a,b].entries()){const other=i?a:b,res=resultFor(outcome,r.id);count(r,res);count(bucket(r.byOpponent,other.id),res);count(bucket(r.bySet,heroById.get(other.id).setId),res);r.recent.push({matchId:m.id,opponentId:other.id,result:res,date,scope:m.context?'tournament':'standalone',rated:m.rated});r.streak=res==='wins'?Math.max(0,r.streak)+1:res==='losses'?Math.min(0,r.streak)-1:0;r.longestWinStreak=Math.max(r.longestWinStreak,r.streak);
    if(m.rated){add(r.opponentRating,ratings[1-i]);r.rating+=i?-delta:delta;r.ratedPlayed++;r.ratingHistory.push({matchId:m.id,date,opponentId:other.id,rating:r.rating,change:i?-delta:delta});}
-   for(const g of m.games){const gr=resultFor(g.outcome,r.id);count(r.games,gr);if(g.starterId!==null)count(g.starterId===r.id?r.first:r.second,gr);if(gr==='wins')add(r.winningHealth,g.health[i]);add(r.health,g.health[i]);add(r.cp,g.cp[i]);add(r.turns,g.turns);add(r.minutes,g.minutes);add(r.ultimates,g.ultimates[i]);}
+   for(const g of m.games){
+    const gr=resultFor(g.outcome,r.id);
+    count(r.games,gr);
+    if(g.starterId!==null)count(g.starterId===r.id?r.first:r.second,gr);
+    if(gr==='wins')add(r.winningHealth,g.health[i]);
+    const resultMetrics=r.gameMetricsByResult[gr];
+    for(const [key,value] of Object.entries({health:g.health[i],cp:g.cp[i],turns:g.turns,minutes:g.minutes,ultimates:g.ultimates[i]})){
+     add(r[key],value);
+     if(resultMetrics)add(resultMetrics[key],value);
+    }
+   }
   }
  }
  return {rows,selected};

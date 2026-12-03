@@ -4,10 +4,10 @@
 
 | Field | Value |
 |---|---|
-| Document status | Manager 1.0.2 backup merge update |
-| Document revision | 1.41 |
-| Application version | 1.0.2 |
-| Date | 2 December 2026 |
+| Document status | Manager 1.0.3 game averages and scoring update |
+| Document revision | 1.42 |
+| Application version | 1.0.3 |
+| Date | 3 December 2026 |
 | Target platforms | Android and Windows; mobile-first progressive web app (PWA) |
 | Deployment | GitHub Pages; offline after initial installation and asset caching |
 
@@ -735,3 +735,7 @@ The 45 hero card backs appear in the large matchup slots when choosing a standal
 Settings offers an additive merge from a full JSON backup. Standalone matches retain their IDs, game history and statistics. The optional completed-tournament import adds the tournament with all stages, fixtures and results as one unit. Eligibility requires all scheduled rounds and fixtures to be complete and any planned remaining stages to be resolved. Archived tournaments can qualify on the same basis.
 
 The preview shows additions and skipped records. Existing IDs keep their local copies. Conflicting record IDs or imported results skip the affected match or whole tournament. Game receipts linked to the added records travel with them. The merged dataset is validated before saving through the existing IndexedDB transaction. Full restore and schema 8 continue to support the existing backup format.
+
+### 3 December 2026 — game averages and scoring defaults 1.0.3
+
+Character profiles offer Combined, Wins and Losses for game averages within the selected completed matches. Games in a series use their individual outcomes. Combined includes draws. Each metric excludes missing values and reports its sample size. Final health is inapplicable in the Losses view. New tournament scoring defaults to 3 for a win, 0 for a loss, 1 for a draw and 3 for a bye. Stage rules from saved tournaments and templates retain their configured values.
