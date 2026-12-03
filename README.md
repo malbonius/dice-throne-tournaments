@@ -1,4 +1,4 @@
-# Dice Throne Tournament Manager — 1.0.5
+# Dice Throne Tournament Manager — 1.0.6
 
 **Stable release:** RC1 accepted by the user; Dice Throne Offline 0.53.57 remains the compatible accepted game release. See `system.md` and `1.0-readiness-review.md` for the verification scope.
 
@@ -16,11 +16,11 @@ For updates from 0.7.2 onwards, release ZIPs are **changed-files-only patches**.
 
 Do not open `index.html` by double-clicking; the browser needs an HTTP(S) origin for ES modules, IndexedDB and service workers. For local testing, run `python -m http.server 8000` in the extracted directory and visit `http://localhost:8000`.
 
-## Latest update — 1.0.5
+## Latest update — 1.0.6
 
-In **Settings → Google Drive backup**, connect to Drive and select **Back up to Drive after each game**. Each browser installation updates one automatic backup in your private Drive storage, including games recorded in a series and results received from Dice Throne Offline. Games recorded while disconnected are backed up when you reconnect. **Show automatic backups** lets you download a copy for use with **Restore backup**. The app’s **Sync now** button manages the separate shared copy.
+In **Settings → Google Drive backup → Show sync backups**, see how many sync versions are on Drive and download any of them. **Keep latest 10 sync backups** enables permanent removal of older superseded versions. The limit runs when enabled and after syncs from that browser. Each unresolved copy is kept, so the count can exceed ten until the conflicts are resolved. Enable the limit on each browser you sync from.
 
-Apply this patch over 1.0.4. The old automatic-download setting is retired. JSON files already downloaded remain in your browser’s download folder.
+Apply this patch over 1.0.5.
 
 ### Optional Google Drive backup
 
@@ -31,10 +31,13 @@ Apply this patch over 1.0.4. The old automatic-download setting is retired. JSON
 
 Drive versions live in the app’s private Drive storage. Recent versions can be downloaded from Settings after syncing. When a Drive copy replaces local records, **Download previous local copy** exports the displaced data.
 
+**Back up to Drive after each game** updates one automatic file per browser and Google account. Use **Show automatic backups** to retrieve it. Google access expires, and the app keeps its token in memory for the open page. Connect on reopening or after expiration to resume pending uploads.
+
 ## Previous releases — brief history
 
 | Version | Summary |
 |---|---|
+| 1.0.5 | Replaced automatic JSON downloads with one rolling Drive backup per browser. |
 | 1.0.4 | Added persistent-storage requests, automatic JSON downloads and on-demand Google Drive sync. |
 | 1.0.3 | Added game averages for combined results, wins and losses. New tournaments default to 3 for a win, 1 for a draw and 3 for a bye. |
 | 1.0.2 | Added an option to merge standalone matches and, optionally, completed tournaments from a full backup. |

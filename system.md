@@ -4,14 +4,20 @@
 
 | Field | Value |
 |---|---|
-| Document status | Manager 1.0.5 rolling automatic Drive backup |
-| Document revision | 1.44 |
-| Application version | 1.0.5 |
+| Document status | Manager 1.0.6 Drive sync backup retention |
+| Document revision | 1.45 |
+| Application version | 1.0.6 |
 | Date | 3 December 2026 |
 | Target platforms | Android and Windows; mobile-first progressive web app (PWA) |
 | Deployment | GitHub Pages; offline after initial installation and asset caching |
 
 This document is the living technical and functional reference for the project. Update it as features are implemented, decisions change, defects are discovered and releases are prepared. Planned functionality must not be described as implemented until it has been built and tested.
+
+## 1.0.6 Drive sync backup retention
+
+- Settings lists all sync snapshots for the connected Drive account and offers an opt-in limit of ten. Enabling shows the number of eligible snapshots and asks for confirmation because Drive app-data deletion is permanent.
+- All current copies are kept. Older versions are removed in ancestor-first order so interrupted trimming cannot turn an old snapshot into an apparent current copy. A browser whose last sync checkpoint was trimmed may need to review the next sync as a conflict.
+- The preference is scoped to the connected Google account and browser. Only sync snapshots are eligible. Rolling automatic backups can be retrieved through **Show automatic backups**.
 
 ## 1.0.5 automatic Drive backup
 
