@@ -4,14 +4,19 @@
 
 | Field | Value |
 |---|---|
-| Document status | Manager 1.0.4 storage protection and backup sync |
-| Document revision | 1.43 |
-| Application version | 1.0.4 |
+| Document status | Manager 1.0.5 rolling automatic Drive backup |
+| Document revision | 1.44 |
+| Application version | 1.0.5 |
 | Date | 3 December 2026 |
 | Target platforms | Android and Windows; mobile-first progressive web app (PWA) |
 | Deployment | GitHub Pages; offline after initial installation and asset caching |
 
 This document is the living technical and functional reference for the project. Update it as features are implemented, decisions change, defects are discovered and releases are prepared. Planned functionality must not be described as implemented until it has been built and tested.
+
+## 1.0.5 automatic Drive backup
+
+- The automatic backup is opt-in for one Google account on each browser installation. Each confirmed new game queues a backup of the latest saved data. When connected, the app writes to the same Drive file each time. Pending work resumes online or on reconnection.
+- A reserved Drive file ID is stored before uploading. Retries reuse it, and browser locks serialise writes across tabs. Automatic backups have their own file name and recovery control. Manual sync continues to compare the shared Drive history.
 
 ## 1.0.4 storage protection and backup sync
 

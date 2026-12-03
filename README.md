@@ -1,4 +1,4 @@
-# Dice Throne Tournament Manager — 1.0.4
+# Dice Throne Tournament Manager — 1.0.5
 
 **Stable release:** RC1 accepted by the user; Dice Throne Offline 0.53.57 remains the compatible accepted game release. See `system.md` and `1.0-readiness-review.md` for the verification scope.
 
@@ -16,11 +16,11 @@ For updates from 0.7.2 onwards, release ZIPs are **changed-files-only patches**.
 
 Do not open `index.html` by double-clicking; the browser needs an HTTP(S) origin for ES modules, IndexedDB and service workers. For local testing, run `python -m http.server 8000` in the extracted directory and visit `http://localhost:8000`.
 
-## Latest update — 1.0.4
+## Latest update — 1.0.5
 
-In **Settings → Storage protection**, request persistent storage or enable a full JSON download after each newly recorded game, including results received from Dice Throne Offline. The browser controls its own persistence permission and download destination. Keep JSON files outside the browser profile for recovery if site data is cleared.
+In **Settings → Google Drive backup**, connect to Drive and select **Back up to Drive after each game**. Each browser installation updates one automatic backup in your private Drive storage, including games recorded in a series and results received from Dice Throne Offline. Games recorded while disconnected are backed up when you reconnect. **Show automatic backups** lets you download a copy for use with **Restore backup**. The app’s **Sync now** button manages the separate shared copy.
 
-Apply this patch over 1.0.3.
+Apply this patch over 1.0.4. The old automatic-download setting is retired. JSON files already downloaded remain in your browser’s download folder.
 
 ### Optional Google Drive backup
 
@@ -35,6 +35,7 @@ Drive versions live in the app’s private Drive storage. Recent versions can be
 
 | Version | Summary |
 |---|---|
+| 1.0.4 | Added persistent-storage requests, automatic JSON downloads and on-demand Google Drive sync. |
 | 1.0.3 | Added game averages for combined results, wins and losses. New tournaments default to 3 for a win, 1 for a draw and 3 for a bye. |
 | 1.0.2 | Added an option to merge standalone matches and, optionally, completed tournaments from a full backup. |
 | 1.0.1 | Hero card backs in matchup setup and match details, available offline. |
