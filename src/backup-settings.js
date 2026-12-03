@@ -1,6 +1,6 @@
 import {jsonExportFilename, validateBackup} from './domain.js';
 import {sameRecords, readSyncRecovery} from './storage.js';
-import {driveHeads, prepareDriveRestore, syncPlan} from './backup-sync.js';
+import {driveHeads, prepareDriveRestore, supersededDriveBackups, syncBackupLimit, syncPlan} from './backup-sync.js';
 import {connectDrive, loadGoogleSignIn} from './drive-backup.js';
 
 const preferenceKey = 'dt-tournament-backups';
@@ -16,6 +16,7 @@ export function backupSettings({root, esc, download, latest, replaceLocal}) {
  let preferences = readPreferences();
  let initialised = false, persistent = null, storageMessage = '', recovery = false, busy = false;
  let drive, googleReady = false, history = [], conflict, driveMessage = '', downloadMessage = '';
+ let listedHistory = false, retentionMessage = '';
  let automaticCopies, automaticMessage = '';
  const canPersist = typeof navigator.storage?.persist === 'function';
  const button = (action, label, attrs = '') =>
@@ -46,6 +47,7 @@ export function backupSettings({root, esc, download, latest, replaceLocal}) {
  function html() {
   const connected = drive?.connected();
   const automatic = preferences.automaticAccount;
+  const retention = preferences.syncRetention?.clientId === preferences.clientId && Boolean(preferences.syncRetention);
   return `<section class="panel"><h2>Storage protection</h2>
    <p role="status">${esc(storageMessage || (persistent ? 'Persistent storage is enabled.' : canPersist ? 'Ask your browser to keep this app’s data when storage space is low.' : 'This browser cannot request persistent storage.'))}</p>
    ${canPersist && !persistent ? button('persist', 'Request persistent storage') : ''}
@@ -63,8 +65,13 @@ export function backupSettings({root, esc, download, latest, replaceLocal}) {
     preferences.clientId ? button(googleReady ? 'connect' : 'load-signin', googleReady ? 'Connect Google Drive' : 'Load Google sign-in') : ''}</div>
    <p role="status">${esc(driveMessage || (connected ? 'Google Drive connected for this tab.' : 'Google Drive is disconnected.'))}</p>
    ${conflictHTML()}
-   ${connected && history.length ? `<details><summary>Download Drive backups</summary><ul>${history.slice(0,10).map((revision, index) =>
-    `<li>${esc(date(revision.at))} ${button('download-history', 'Download JSON', `data-copy="${index}"`)}</li>`).join('')}</ul></details>` : ''}
+   <h3>Sync backup history</h3>
+   ${connected ? `<div class="row">${button('history-list', 'Show sync backups')}
+    ${retention ? button('retention-off', 'Turn off sync backup limit') : button('retention-on', 'Keep latest ' + syncBackupLimit + ' sync backups')}</div>` : ''}
+   <p role="status">${esc(retentionMessage || (retention ? 'Sync backup limit is on for this browser.' : 'Sync backup limit is off.'))}</p>
+   ${connected && listedHistory ? history.length ? `<details><summary>Download sync backups (${history.length})</summary><ul>${history.map((revision, index) =>
+    `<li>${esc(date(revision.at))} ${button('download-history', 'Download JSON', `data-copy="${index}"`)}</li>`).join('')}</ul></details>` :
+    '<p>No sync backups found.</p>' : ''}
    <h3>Automatic backup</h3>
    <p>Update one backup for this browser in Drive after each recorded game. Connect to Drive to upload while online.</p>
    ${automatic ? button('automatic-off', 'Turn off automatic backup') :
@@ -168,10 +175,52 @@ export function backupSettings({root, esc, download, latest, replaceLocal}) {
    }
   } else remember(head.id);
  }
+ async function trimSyncBackups() {
+  const settings = readPreferences();
+  const retention = settings.syncRetention;
+  if (!retention || retention.clientId !== settings.clientId) return;
+  try {
+   if (await drive.account() !== retention.account) {
+    retentionMessage = 'The backup limit applies to the Google account that enabled it.';
+    return;
+   }
+   history = await drive.list();
+   listedHistory = true;
+   const expired = supersededDriveBackups(history);
+   const deleted = new Set();
+   try {
+    // Delete ancestors first. An interrupted clean-up cannot resurrect an
+    // older version as a second current copy on the next sync.
+    for (const revision of expired) {
+     const current = readPreferences().syncRetention;
+     if (current?.account !== retention.account || current?.clientId !== retention.clientId) break;
+     await drive.deleteSyncBackup(revision);
+     deleted.add(revision.id);
+    }
+   } finally { history = history.filter(revision => !deleted.has(revision.id)); }
+   retentionMessage = history.length > syncBackupLimit
+    ? 'Kept all ' + history.length + ' competing sync copies.'
+    : history.length + ' sync backups on Drive. Limit ' + syncBackupLimit + '.';
+  } catch (error) {
+   retentionMessage = 'Could not trim the sync history. ' + error.message;
+  }
+ }
+ async function enableRetention() {
+  const account = await drive.account();
+  history = await drive.list();
+  listedHistory = true;
+  const count = supersededDriveBackups(history).length;
+  const preview = count ? count + ' older sync backups are currently eligible for deletion.' :
+   'No older sync backups are currently eligible for deletion.';
+  if (!confirm('Keep the latest ' + syncBackupLimit + ' sync backups? This permanently deletes older superseded sync backups now and after future syncs from this browser. Current copies and conflicts are kept.\n\n' + preview)) return;
+  configure({syncRetention:{account,clientId:preferences.clientId}});
+  await trimSyncBackups();
+ }
  async function sync() {
   conflict = undefined;
   const local = await latest();
   history = await drive.list();
+  listedHistory = true;
   const heads = await Promise.all(driveHeads(history).map(drive.read));
   let base = history.find(revision => revision.id === preferences.baseId);
   if (base) base = heads.find(head => head.id === base.id) ?? await drive.read(base);
@@ -184,9 +233,11 @@ export function backupSettings({root, esc, download, latest, replaceLocal}) {
    case 'conflict':
     conflict = {local, heads};
     driveMessage = 'Review the copies below.';
+    await trimSyncBackups();
     return;
   }
   driveMessage = 'This device and Google Drive are up to date.';
+  await trimSyncBackups();
  }
  async function resolveConflict(which, index) {
   const {local, heads} = conflict;
@@ -199,6 +250,7 @@ export function backupSettings({root, esc, download, latest, replaceLocal}) {
   if (which === 'keep-local') await upload(local, heads);
   else await applyDrive(local, heads[index], heads);
   driveMessage = 'Conflict resolved. This device and Google Drive now match.';
+  await trimSyncBackups();
  }
  async function click(action, index) {
   switch (action) {
@@ -208,9 +260,11 @@ export function backupSettings({root, esc, download, latest, replaceLocal}) {
      throw Error('Enter the OAuth web client ID from Google Cloud.');
     }
     if (clientId !== preferences.clientId) {
-     configure({clientId, baseId:null, automaticAccount:null, automaticPending:null});
+     configure({clientId, baseId:null, automaticAccount:null, automaticPending:null, syncRetention:null});
      drive = conflict = undefined;
      history = [];
+     listedHistory = false;
+     retentionMessage = '';
      automaticCopies = undefined;
      automaticMessage = '';
     }
@@ -220,15 +274,24 @@ export function backupSettings({root, esc, download, latest, replaceLocal}) {
    case 'load-signin': await loadGoogleSignIn(); googleReady = true; driveMessage = 'Google sign-in is ready.'; break;
    case 'connect':
     drive = await connectDrive(preferences.clientId);
+    conflict = automaticCopies = undefined;
+    history = [];
+    listedHistory = false;
+    retentionMessage = '';
     driveMessage = 'Google Drive connected. Select Sync now.';
     void flushAutomaticBackup();
     break;
    case 'disconnect':
     drive = conflict = automaticCopies = undefined;
     history = [];
+    listedHistory = false;
+    retentionMessage = '';
     driveMessage = '';
     break;
    case 'sync': await sync(); break;
+   case 'history-list': history = await drive.list(); listedHistory = true; break;
+   case 'retention-on': await enableRetention(); break;
+   case 'retention-off': configure({syncRetention:null}); retentionMessage = ''; break;
    case 'automatic-on': {
     const account = await drive.account();
     configure({automaticAccount:{account,clientId:preferences.clientId},automaticPending:null});
@@ -278,7 +341,7 @@ export function backupSettings({root, esc, download, latest, replaceLocal}) {
    if (action === 'persist') storageMessage = 'Persistent storage could not be requested.';
    else if (action === 'download-recovery') downloadMessage = error.message;
    else driveMessage = error.message;
-   if (drive && !drive.connected()) { drive = conflict = automaticCopies = undefined; history = []; }
+   if (drive && !drive.connected()) { drive = conflict = automaticCopies = undefined; history = []; listedHistory=false; }
   } finally { busy = false; render(); }
  });
  return {html, opened, afterResult};

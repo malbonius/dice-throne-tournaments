@@ -75,7 +75,7 @@ export function driveBackup(token, expires, request = globalThis.fetch) {
   }
   if (response.status === 403) throw Error('Google Drive denied access. Check that the Drive API is enabled and access was granted.');
   if (!response.ok) throw Object.assign(Error('Google Drive request failed (HTTP ' + response.status + ').'), {status: response.status});
-  return response.json();
+  return response.status === 204 ? undefined : response.json();
  }
  async function listFiles(filename, properties) {
   const found = new Map();
@@ -159,5 +159,9 @@ export function driveBackup(token, expires, request = globalThis.fetch) {
   return found.map(file => ({id:file.id, at:file.modifiedTime, device:file.description}))
    .sort((a,b) => b.at.localeCompare(a.at));
  }
- return {connected, list, read, write, account, reserveAutomaticFile, saveAutomatic, listAutomatic};
+ async function deleteSyncBackup(revision) {
+  try { await api(files + '/' + encodeURIComponent(revision.id), {method:'DELETE'}); }
+  catch (error) { if (error.status !== 404) throw error; }
+ }
+ return {connected, list, read, write, account, reserveAutomaticFile, saveAutomatic, listAutomatic, deleteSyncBackup};
 }
