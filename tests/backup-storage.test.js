@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {backupSettings} from '../src/backup-settings.js';
-import {driveHeads, hasNewRecordedGame, prepareDriveRestore, syncPlan} from '../src/backup-sync.js';
+import {driveHeads, hasNewRecordedGame, prepareDriveRestore, supersededDriveBackups, syncPlan} from '../src/backup-sync.js';
 import {driveBackup} from '../src/drive-backup.js';
 import {empty, newTournament} from '../src/domain.js';
 import {blankGame, newMatch, withGames} from '../src/matches.js';
@@ -44,6 +44,24 @@ test('concurrent Drive uploads are both shown until the selected copy supersedes
  const resolved = revision('chosen', mobile.data, heads.map(head => head.id));
  assert.deepEqual(driveHeads([...history, resolved]), [resolved]);
  assert.equal(syncPlan(resolved.data, base, [resolved]), 'current');
+});
+
+test('every partial trim preserves the set of current Drive copies', () => {
+ const data = draft('Original');
+ const history = [
+  revision('a', data), revision('b', data, ['a']),
+  revision('desktop', data, ['b']), revision('mobile-past', data, ['b']),
+  revision('mobile', data, ['mobile-past']), revision('another-device', data)
+ ];
+ for (const limit of [2,3,4,5,6]) {
+  const discard = supersededDriveBackups(history, limit);
+  const remaining = new Set(history);
+  for (const old of discard) {
+   remaining.delete(old);
+   assert.deepEqual(driveHeads([...remaining]).map(head => head.id), ['desktop','mobile','another-device']);
+  }
+  assert.equal(remaining.size, Math.max(3, limit));
+ }
 });
 
 test('backup detection includes the first game of a series and excludes edits and deletions', () => {
@@ -302,4 +320,73 @@ test('Settings can resolve either side and update another device from the chosen
  assert.equal(recovery.tournaments[0].name, 'Offline edits');
  assert.match(panel.innerHTML,/Download previous local copy/);
  assert.equal(versions.size, 3);
+});
+
+test('sync history is downloadable and trims only after confirming the ten-copy limit', async t => {
+ const clientId = '123-example.apps.googleusercontent.com';
+ const prefs = new Map([['dt-tournament-backups',JSON.stringify({clientId,baseId:'sync-12'})]]);
+ const handlers = {}, panel = {}, deleted = [], downloads = [];
+ const versions = new Map(Array.from({length:13}, (_, i) => {
+  const id = 'sync-' + i;
+  const saved = revision(id, draft(id), i ? ['sync-' + (i-1)] : []);
+  saved.at = new Date(Date.UTC(2026, 11, 3, 12, i)).toISOString();
+  return [id,saved];
+ }));
+ const automatic = revision('automatic', draft('Separate automatic backup'));
+ let userAgrees = false, fail = true;
+ const local = versions.get('sync-12').data;
+ replaceGlobals(t, {
+  navigator:{}, location:{origin:'https://example.test'},
+  localStorage:{getItem:key=>prefs.get(key) ?? null, setItem:(key,value)=>prefs.set(key,value)},
+  confirm(message) {
+   assert.match(message, /3 older sync backups are currently eligible/);
+   return userAgrees;
+  },
+  google:{accounts:{oauth2:{
+   hasGrantedAllScopes:()=>true,
+   initTokenClient:({callback})=>({requestAccessToken:()=>callback({access_token:'test',expires_in:3600})})
+  }}},
+  fetch:async (url, options) => {
+   const path = new URL(url);
+   if (path.pathname.endsWith('/about')) return Response.json({user:{permissionId:'my-account'}});
+   const id = path.pathname.split('/').pop();
+   if (options.method === 'DELETE') {
+    assert.notEqual(id, automatic.id);
+    if (fail && deleted.length > 0) return new Response(null,{status:500});
+    assert.ok(versions.delete(id));
+    deleted.push(id);
+    return new Response(null,{status:204});
+   }
+   if (path.searchParams.get('alt') === 'media') return Response.json(versions.get(id).data);
+   if (path.searchParams.get('q').includes('automatic')) {
+    return Response.json({files:[{id:automatic.id,modifiedTime:automatic.at,description:'Windows'}]});
+   }
+   return Response.json({files:[...versions.values()].map(({id,at,parents}) =>
+    ({id,createdTime:at,description:JSON.stringify({parents})}))});
+  }
+ });
+ const root = {addEventListener:(type,fn)=>{handlers[type]=fn;},querySelector:()=>panel};
+ backupSettings({root, esc:String, latest:async()=>local, download:data=>downloads.push(data)});
+ const click = (backupAction, copy) => handlers.click({target:{closest:()=>({dataset:{backupAction,copy}})}});
+ await click('load-signin');
+ await click('connect');
+ await click('history-list');
+ assert.match(panel.innerHTML,/Download sync backups \(13\)/);
+ await click('download-history','12');
+ assert.deepEqual(downloads[0], versions.get('sync-0').data);
+ await click('retention-on');
+ assert.equal(deleted.length, 0);
+
+ userAgrees = true;
+ await click('retention-on');
+ assert.deepEqual(deleted, ['sync-0']);
+ assert.match(panel.innerHTML,/Could not trim the sync history/);
+ assert.deepEqual(driveHeads([...versions.values()]).map(head=>head.id), ['sync-12']);
+ fail = false;
+ await click('sync');
+ assert.deepEqual(deleted, ['sync-0','sync-1','sync-2']);
+ assert.match(panel.innerHTML,/Download sync backups \(10\)/);
+ assert.match(panel.innerHTML,/This device and Google Drive are up to date/);
+ await click('automatic-list');
+ assert.match(panel.innerHTML,/Windows/);
 });
