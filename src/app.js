@@ -59,7 +59,7 @@ function change(fn, redraw=true, {recordedGame=false, driveCopy}={}) {
    await save(next,previous,{keepPrevious:Boolean(driveCopy),requireMissing:driveCopy?.expected===null});
    data=next;
    status.textContent='Saved locally';
-   if (recordedGame && hasNewRecordedGame(previous,next)) backups.afterResult(next);
+   if (recordedGame && hasNewRecordedGame(previous,next)) backups.afterResult();
    return true;
   } catch (error) {
    status.textContent='Not saved';

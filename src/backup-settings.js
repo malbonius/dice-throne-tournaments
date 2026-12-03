@@ -5,18 +5,24 @@ import {connectDrive, loadGoogleSignIn} from './drive-backup.js';
 
 const preferenceKey = 'dt-tournament-backups';
 const date = value => new Date(value).toLocaleString('en-GB');
+const deviceLabel = agent => ['Android','Windows','iPhone','iPad','Macintosh','Linux']
+ .find(platform => agent?.includes(platform)) ?? 'Browser';
+function readPreferences() {
+ try { return JSON.parse(localStorage.getItem(preferenceKey)) ?? {}; }
+ catch { return {}; }
+}
 
 export function backupSettings({root, esc, download, latest, replaceLocal}) {
- let preferences = {};
- try { preferences = JSON.parse(localStorage.getItem(preferenceKey)) ?? {}; } catch {}
+ let preferences = readPreferences();
  let initialised = false, persistent = null, storageMessage = '', recovery = false, busy = false;
  let drive, googleReady = false, history = [], conflict, driveMessage = '', downloadMessage = '';
+ let automaticCopies, automaticMessage = '';
  const canPersist = typeof navigator.storage?.persist === 'function';
  const button = (action, label, attrs = '') =>
   `<button type="button" data-backup-action="${action}" ${busy ? 'disabled' : ''} ${attrs}>${label}</button>`;
 
  function configure(change) {
-  const updated = {...preferences, ...change};
+  const updated = {...readPreferences(), ...change};
   localStorage.setItem(preferenceKey, JSON.stringify(updated));
   preferences = updated;
  }
@@ -39,12 +45,10 @@ export function backupSettings({root, esc, download, latest, replaceLocal}) {
  }
  function html() {
   const connected = drive?.connected();
+  const automatic = preferences.automaticAccount;
   return `<section class="panel"><h2>Storage protection</h2>
    <p role="status">${esc(storageMessage || (persistent ? 'Persistent storage is enabled.' : canPersist ? 'Ask your browser to keep this app’s data when storage space is low.' : 'This browser cannot request persistent storage.'))}</p>
    ${canPersist && !persistent ? button('persist', 'Request persistent storage') : ''}
-   <label class="check"><input type="checkbox" data-auto-backup ${preferences.automatic ? 'checked' : ''}>
-   Download a full JSON backup after each recorded game</label>
-   <p class="muted">Uses your browser’s download settings. Includes standalone games and games in a series.</p>
    ${downloadMessage ? `<p role="status">${esc(downloadMessage)}</p>` : ''}
    ${recovery ? button('download-recovery', 'Download previous local copy') : ''}
   </section>
@@ -61,6 +65,17 @@ export function backupSettings({root, esc, download, latest, replaceLocal}) {
    ${conflictHTML()}
    ${connected && history.length ? `<details><summary>Download Drive backups</summary><ul>${history.slice(0,10).map((revision, index) =>
     `<li>${esc(date(revision.at))} ${button('download-history', 'Download JSON', `data-copy="${index}"`)}</li>`).join('')}</ul></details>` : ''}
+   <h3>Automatic backup</h3>
+   <p>Update one backup for this browser in Drive after each recorded game. Connect to Drive to upload while online.</p>
+   ${automatic ? button('automatic-off', 'Turn off automatic backup') :
+    connected && navigator.locks?.request ? button('automatic-on', 'Back up to Drive after each game') : ''}
+   ${connected && automatic && preferences.automaticPending ? button('automatic-retry', 'Retry automatic backup') : ''}
+   ${connected ? button('automatic-list', 'Show automatic backups') : ''}
+   <p role="status">${esc(automaticMessage || (automatic ? 'Automatic backup is on.' : 'Automatic backup is off.'))}</p>
+   ${automaticCopies ? automaticCopies.length ? `<ul>${automaticCopies.map((copy, index) =>
+    `<li>${esc(copy.device || 'Browser')} · ${esc(date(copy.at))}
+     ${button('automatic-download', 'Download JSON', `data-copy="${index}"`)}</li>`).join('')}</ul>` :
+    '<p>No automatic backups found.</p>' : ''}
   </section>`;
  }
  function render() {
@@ -80,10 +95,53 @@ export function backupSettings({root, esc, download, latest, replaceLocal}) {
   persistent = await navigator.storage.persist();
   storageMessage = persistent ? 'Persistent storage is enabled.' : 'The browser did not grant persistent storage.';
  }
- function afterResult(data) {
-  if (!preferences.automatic) return;
-  try { download(data, jsonExportFilename('dt-auto-backup')); }
-  catch { downloadMessage = 'Automatic download failed. Use Export full backup to save a JSON copy.'; }
+ async function flushAutomaticBackup() {
+  const session = drive;
+  const settings = readPreferences();
+  if (!session?.connected() || navigator.onLine === false || !settings.automaticPending || !navigator.locks?.request) return;
+  try {
+   await navigator.locks.request(preferenceKey, async () => {
+    const snapshot = readPreferences();
+    const pending = snapshot.automaticPending;
+    const intended = snapshot.automaticAccount;
+    if (!pending || !intended || drive !== session || !session.connected() ||
+        snapshot.clientId !== intended.clientId || preferences.clientId !== intended.clientId) return;
+    if (await session.account() !== intended.account) {
+     automaticMessage = 'Connect the Google account that enabled automatic backups on this browser.';
+     return;
+    }
+    const key = intended.clientId + '/' + intended.account;
+    let file = snapshot.automaticFiles?.[key];
+    if (!file) {
+     file = await session.reserveAutomaticFile();
+     const current = readPreferences();
+     configure({automaticFiles:{...current.automaticFiles, [key]:file}});
+    }
+    const data = await latest();
+    const current = readPreferences();
+    if (!data || !current.automaticPending || drive !== session || current.automaticAccount?.account !== intended.account ||
+        current.automaticAccount?.clientId !== intended.clientId) return;
+    const saved = await session.saveAutomatic(file, data, deviceLabel(navigator.userAgent));
+    if (readPreferences().automaticPending === pending) configure({automaticPending:null});
+    if (drive === session) {
+     if (automaticCopies) automaticCopies = [saved, ...automaticCopies.filter(copy => copy.id !== file)];
+     automaticMessage = 'Automatic Drive backup saved at ' + date(saved.at) + '.';
+    }
+   });
+  } catch (error) {
+   if (drive === session) automaticMessage = 'Automatic backup pending. ' + error.message;
+  } finally { render(); }
+ }
+ function afterResult() {
+  if (!readPreferences().automaticAccount) return;
+  try {
+   configure({automaticPending:crypto.randomUUID()});
+  } catch {
+   automaticMessage = 'Automatic backup could not be queued. Export a full backup from Settings.';
+   return;
+  }
+  automaticMessage = 'Automatic backup pending. Connect to Drive to upload it.';
+  return flushAutomaticBackup();
  }
  function remember(id) {
   try { configure({baseId:id}); } catch {}
@@ -150,17 +208,46 @@ export function backupSettings({root, esc, download, latest, replaceLocal}) {
      throw Error('Enter the OAuth web client ID from Google Cloud.');
     }
     if (clientId !== preferences.clientId) {
-     configure({clientId, baseId:null});
+     configure({clientId, baseId:null, automaticAccount:null, automaticPending:null});
      drive = conflict = undefined;
      history = [];
+     automaticCopies = undefined;
+     automaticMessage = '';
     }
     driveMessage = clientId ? 'Client ID saved.' : 'Client ID removed.';
     break;
    }
    case 'load-signin': await loadGoogleSignIn(); googleReady = true; driveMessage = 'Google sign-in is ready.'; break;
-   case 'connect': drive = await connectDrive(preferences.clientId); driveMessage = 'Google Drive connected. Select Sync now.'; break;
-   case 'disconnect': drive = conflict = undefined; history = []; driveMessage = ''; break;
+   case 'connect':
+    drive = await connectDrive(preferences.clientId);
+    driveMessage = 'Google Drive connected. Select Sync now.';
+    void flushAutomaticBackup();
+    break;
+   case 'disconnect':
+    drive = conflict = automaticCopies = undefined;
+    history = [];
+    driveMessage = '';
+    break;
    case 'sync': await sync(); break;
+   case 'automatic-on': {
+    const account = await drive.account();
+    configure({automaticAccount:{account,clientId:preferences.clientId},automaticPending:null});
+    automaticMessage = 'The next recorded game will start the automatic backup.';
+    break;
+   }
+   case 'automatic-off':
+    configure({automaticAccount:null, automaticPending:null});
+    automaticMessage = '';
+    break;
+   case 'automatic-retry': await flushAutomaticBackup(); break;
+   case 'automatic-list':
+    automaticCopies = await drive.listAutomatic();
+    break;
+   case 'automatic-download': {
+    const copy = automaticCopies[index];
+    download((await drive.read(copy)).data, jsonExportFilename('dt-automatic-drive-backup', new Date(copy.at)));
+    break;
+   }
    case 'keep-local': case 'keep-drive': await resolveConflict(action, index); break;
    case 'download-local': download(conflict.local, jsonExportFilename('dt-local-copy')); break;
    case 'download-drive': download(conflict.heads[index].data, jsonExportFilename('dt-drive-copy')); break;
@@ -172,13 +259,11 @@ export function backupSettings({root, esc, download, latest, replaceLocal}) {
    case 'download-recovery': download(validateBackup(await readSyncRecovery()), jsonExportFilename('dt-before-drive-sync')); break;
   }
  }
- root.addEventListener('change', event => {
-  if (!event.target.matches('[data-auto-backup]')) return;
-  try {
-   configure({automatic:event.target.checked});
-   downloadMessage = '';
-  } catch { downloadMessage = 'The backup setting could not be saved.'; }
-  render();
+ globalThis.addEventListener?.('online', flushAutomaticBackup);
+ globalThis.addEventListener?.('storage', event => {
+  if (event.key !== preferenceKey) return;
+  preferences = readPreferences();
+  void flushAutomaticBackup();
  });
  root.addEventListener('click', async event => {
   const target = event.target.closest('[data-backup-action]');
@@ -193,7 +278,7 @@ export function backupSettings({root, esc, download, latest, replaceLocal}) {
    if (action === 'persist') storageMessage = 'Persistent storage could not be requested.';
    else if (action === 'download-recovery') downloadMessage = error.message;
    else driveMessage = error.message;
-   if (drive && !drive.connected()) { drive = conflict = undefined; history = []; }
+   if (drive && !drive.connected()) { drive = conflict = automaticCopies = undefined; history = []; }
   } finally { busy = false; render(); }
  });
  return {html, opened, afterResult};
