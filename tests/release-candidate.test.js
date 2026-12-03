@@ -55,7 +55,7 @@ test('JSON backup, individual tournament and recovery filenames retain UTC time 
  const src=read('src/app.js');assert.ok(src.includes("download(data,jsonExportFilename('dt-tournaments-backup'))"));assert.ok(src.includes("download(raw,jsonExportFilename('dt-raw-recovery'))"));assert.ok(src.includes('jsonExportFilename(`dt-tournament-${slug}-${file.tournament.id.slice(0,8)}`,new Date(file.exportedAt))'));
 });
 test('stable release settings identify current integrated functionality',()=>{
- assert.equal(VERSION,'1.0.4');const src=read('src/app.js');assert.ok(src.includes('Version ${VERSION} · Offline tournaments &amp; match management · Elo, statistics &amp; Dice Throne Offline integration'));assert.ok(!src.includes('eligible for future Elo'));
+ assert.equal(VERSION,'1.0.5');const src=read('src/app.js');assert.ok(src.includes('Version ${VERSION} · Offline tournaments &amp; match management · Elo, statistics &amp; Dice Throne Offline integration'));assert.ok(!src.includes('eligible for future Elo'));
 });
 
 test('game averages switch between combined, wins and losses within completed series',()=>{

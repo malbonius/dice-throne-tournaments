@@ -107,9 +107,9 @@ test('Drive transport appends a private full backup, paginates history, and reje
  assert.equal(drive.connected(), false);
 });
 
-test('the Settings controls request persistence and export after a result only when enabled', async t => {
+test('Settings requests persistence and old automatic-download preferences create no files', async t => {
  const handlers = {}, panel = {}, downloads = [];
- const prefs = new Map();
+ const prefs = new Map([['dt-tournament-backups', '{"automatic":true}']]);
  let requested = 0;
  replaceGlobals(t, {
   navigator:{storage:{async persist(){requested++; return true;}}},
@@ -118,19 +118,110 @@ test('the Settings controls request persistence and export after a result only w
  });
  const root = {addEventListener:(type, fn)=>{handlers[type]=fn;},querySelector:()=>panel};
  const controller = backupSettings({root, esc:String, download:(data, filename)=>downloads.push({data,filename})});
- const data = draft('Automatic');
- controller.afterResult(data);
+ await controller.afterResult();
  assert.equal(downloads.length, 0);
  await handlers.click({target:{closest:()=>({dataset:{backupAction:'persist'}})}});
  assert.equal(requested, 1);
  assert.match(panel.innerHTML,/Persistent storage is enabled/);
- handlers.change({target:{matches:()=>true,checked:true}});
- controller.afterResult(data);
- assert.deepEqual(downloads[0].data, data);
- assert.match(downloads[0].filename,/^dt-auto-backup-.*\.json$/);
- handlers.change({target:{matches:()=>true,checked:false}});
- controller.afterResult(data);
- assert.equal(downloads.length, 1);
+ assert.doesNotMatch(panel.innerHTML,/Download a full JSON backup after each/);
+});
+
+test('automatic Drive backups reserve once, survive a lost upload response and update the same file', async t => {
+ const origin = 'https://example.test';
+ const clientId = '123-example.apps.googleusercontent.com';
+ const prefs = new Map([['dt-tournament-backups', JSON.stringify({clientId})]]);
+ const handlers = {}, panel = {}, downloads = [];
+ const files = new Map();
+ let account = 'intended-account', local = draft('First game'), reservations = 0, updates = 0;
+ let lock = Promise.resolve();
+ const navigator = {
+  onLine:true, userAgent:'Mozilla Windows',
+  locks:{request(_name, run) {
+   const next = lock.then(run);
+   lock = next.catch(() => {});
+   return next;
+  }}
+ };
+ replaceGlobals(t, {
+  navigator, location:{origin},
+  localStorage:{getItem:key=>prefs.get(key) ?? null, setItem:(key,value)=>prefs.set(key,value)},
+  google:{accounts:{oauth2:{
+   hasGrantedAllScopes:()=>true,
+   initTokenClient:({callback})=>({requestAccessToken:()=>callback({access_token:'test',expires_in:3600})})
+  }}},
+  fetch:async (url, options) => {
+   const path = new URL(url);
+   if (path.pathname.endsWith('/about')) return Response.json({user:{permissionId:account}});
+   if (path.pathname.endsWith('/generateIds')) {
+    assert.equal(path.searchParams.get('space'), 'appDataFolder');
+    return Response.json({ids:['saved-' + ++reservations]});
+   }
+   if (options.method === 'POST') {
+    const [metadata, data] = options.body.split('\r\n').filter(line => line.startsWith('{')).map(JSON.parse);
+    assert.equal(metadata.name, 'dice-throne-automatic-backup.json');
+    assert.deepEqual(metadata.parents, ['appDataFolder']);
+    assert.equal(metadata.description, 'Windows');
+    const saved = {id:metadata.id, data, description:metadata.description, modifiedTime:'2026-12-03T12:00:00Z'};
+    files.set(saved.id, saved);
+    throw Error('Connection interrupted after upload');
+   }
+   if (options.method === 'PATCH') {
+    const id = path.pathname.split('/').pop();
+    const saved = files.get(id);
+    if (!saved) return new Response(null, {status:404});
+    updates++;
+    saved.data = JSON.parse(options.body);
+    return Response.json({id,modifiedTime:saved.modifiedTime});
+   }
+   if (path.searchParams.get('alt') === 'media') return Response.json(files.get(path.pathname.split('/').pop()).data);
+   assert.match(path.searchParams.get('q'), /dice-throne-automatic-backup/);
+   return Response.json({files:[...files.values()]});
+  }
+ });
+ const root = {addEventListener:(type,fn)=>{handlers[type]=fn;},querySelector:()=>panel};
+ const controller = backupSettings({root, esc:String, latest:async()=>local, download:(data,filename)=>downloads.push({data,filename})});
+ const click = (backupAction, copy) => handlers.click({target:{closest:()=>({dataset:{backupAction,copy}})}});
+ await click('load-signin');
+ await click('connect');
+ await click('automatic-on');
+ await controller.afterResult();
+ assert.match(panel.innerHTML,/Automatic backup pending/);
+ assert.equal(files.size, 1);
+ assert.equal(reservations, 1);
+ assert.deepEqual(files.get('saved-1').data, local);
+
+ local = draft('Next game');
+ await Promise.all([controller.afterResult(), controller.afterResult()]);
+ assert.equal(updates, 1);
+ assert.equal(files.size, 1);
+ assert.equal(reservations, 1);
+ assert.deepEqual(files.get('saved-1').data, local);
+ assert.match(panel.innerHTML,/Automatic Drive backup saved/);
+
+ await click('disconnect');
+ navigator.onLine = false;
+ local = draft('Offline game');
+ await controller.afterResult();
+ assert.equal(updates, 1);
+ navigator.onLine = true;
+ account = 'wrong-account';
+ await click('connect');
+ await lock;
+ assert.match(panel.innerHTML,/Connect the Google account that enabled/);
+ assert.equal(updates, 1);
+ await click('disconnect');
+ account = 'intended-account';
+ await click('connect');
+ await lock;
+ assert.equal(updates, 2);
+ assert.deepEqual(files.get('saved-1').data, local);
+ await click('automatic-list');
+ await click('automatic-download', '0');
+ assert.deepEqual(downloads[0].data, local);
+ await click('automatic-off');
+ local = draft('Unbacked game');
+ await controller.afterResult();
+ assert.equal(updates, 2);
 });
 
 test('Settings can resolve either side and update another device from the chosen Drive copy', async t => {
