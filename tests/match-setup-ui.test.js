@@ -68,6 +68,10 @@ test('matchup panels use card backs and match lists and result choices retain po
  h.ui.open(m.id);
  assert.match(h.ui.render(),/match-score"><div><img[^>]+assets\/card-backs\/headless-horseman\.webp/);
  assert.match(h.ui.render(),/assets\/card-backs\/spider-man\.webp/);
+ assert.match(h.ui.render(),/class="row match-actions">\s*<button[^>]+data-match-action="play-offline" class="primary"[^>]*>Play in Dice Throne Offline<\/button>\s*<button[^>]+data-match-action="add-game" class=""[^>]*>Record result<\/button>/);
+ m.startingHealth[0]=61;
+ assert.doesNotMatch(h.ui.render(),/data-match-action="play-offline"/);
+ assert.match(h.ui.render(),/data-match-action="add-game" class="primary"/);
  await h.click('add-game');
  assert.match(h.ui.render(),/outcome-label"><img[^>]+assets\/portraits\/headless-horseman\.webp/);
 });

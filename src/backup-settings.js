@@ -44,17 +44,19 @@ export function backupSettings({root, esc, download, latest, replaceLocal}) {
     ${button('download-drive', 'Download this copy', `data-copy="${index}"`)}</div>`).join('')}
   </div>`;
  }
- function html() {
+ function storageHTML() {
+  return `<section class="settings-section"><h3>Storage protection</h3>
+   <p role="status">${esc(storageMessage || (persistent ? 'Persistent storage is enabled.' : canPersist ? 'Ask your browser to keep this app’s data when storage space is low.' : 'This browser cannot request persistent storage.'))}</p>
+   <div class="row">${canPersist && !persistent ? button('persist', 'Request persistent storage') : ''}
+   ${recovery ? button('download-recovery', 'Download previous local copy') : ''}</div>
+   ${downloadMessage ? `<p role="status">${esc(downloadMessage)}</p>` : ''}
+  </section>`;
+ }
+ function driveHTML() {
   const connected = drive?.connected();
   const automatic = preferences.automaticAccount;
   const retention = preferences.syncRetention?.clientId === preferences.clientId && Boolean(preferences.syncRetention);
-  return `<section class="panel"><h2>Storage protection</h2>
-   <p role="status">${esc(storageMessage || (persistent ? 'Persistent storage is enabled.' : canPersist ? 'Ask your browser to keep this app’s data when storage space is low.' : 'This browser cannot request persistent storage.'))}</p>
-   ${canPersist && !persistent ? button('persist', 'Request persistent storage') : ''}
-   ${downloadMessage ? `<p role="status">${esc(downloadMessage)}</p>` : ''}
-   ${recovery ? button('download-recovery', 'Download previous local copy') : ''}
-  </section>
-  <section class="panel"><h2>Google Drive backup</h2>
+  return `<section class="settings-section">
    <p>Sync on demand with the same Google account and OAuth client ID on each device. Backups are stored in the app’s private Drive folder.</p>
    <details ${preferences.clientId ? '' : 'open'}><summary>Google Drive setup</summary>
     <label>Google OAuth web client ID<input type="text" data-drive-client value="${esc(preferences.clientId || '')}" autocomplete="off" spellcheck="false"></label>
@@ -65,6 +67,8 @@ export function backupSettings({root, esc, download, latest, replaceLocal}) {
     preferences.clientId ? button(googleReady ? 'connect' : 'load-signin', googleReady ? 'Connect Google Drive' : 'Load Google sign-in') : ''}</div>
    <p role="status">${esc(driveMessage || (connected ? 'Google Drive connected for this tab.' : 'Google Drive is disconnected.'))}</p>
    ${conflictHTML()}
+  </section>
+  <section class="settings-section">
    <h3>Sync backup history</h3>
    ${connected ? `<div class="row">${button('history-list', 'Show sync backups')}
     ${retention ? button('retention-off', 'Turn off sync backup limit') : button('retention-on', 'Keep latest ' + syncBackupLimit + ' sync backups')}</div>` : ''}
@@ -72,12 +76,14 @@ export function backupSettings({root, esc, download, latest, replaceLocal}) {
    ${connected && listedHistory ? history.length ? `<details><summary>Download sync backups (${history.length})</summary><ul>${history.map((revision, index) =>
     `<li>${esc(date(revision.at))} ${button('download-history', 'Download JSON', `data-copy="${index}"`)}</li>`).join('')}</ul></details>` :
     '<p>No sync backups found.</p>' : ''}
+  </section>
+  <section class="settings-section">
    <h3>Automatic backup</h3>
    <p>Update one backup for this browser in Drive after each recorded game. Connect to Drive to upload while online.</p>
-   ${automatic ? button('automatic-off', 'Turn off automatic backup') :
+   <div class="row">${automatic ? button('automatic-off', 'Turn off automatic backup') :
     connected && navigator.locks?.request ? button('automatic-on', 'Back up to Drive after each game') : ''}
    ${connected && automatic && preferences.automaticPending ? button('automatic-retry', 'Retry automatic backup') : ''}
-   ${connected ? button('automatic-list', 'Show automatic backups') : ''}
+   ${connected ? button('automatic-list', 'Show automatic backups') : ''}</div>
    <p role="status">${esc(automaticMessage || (automatic ? 'Automatic backup is on.' : 'Automatic backup is off.'))}</p>
    ${automaticCopies ? automaticCopies.length ? `<ul>${automaticCopies.map((copy, index) =>
     `<li>${esc(copy.device || 'Browser')} · ${esc(date(copy.at))}
@@ -86,8 +92,10 @@ export function backupSettings({root, esc, download, latest, replaceLocal}) {
   </section>`;
  }
  function render() {
-  const panel = root.querySelector('[data-backup-settings]');
-  if (panel) panel.innerHTML = html();
+  const storage = root.querySelector('[data-storage-settings]');
+  const drivePanel = root.querySelector('[data-drive-settings]');
+  if (storage) storage.innerHTML = storageHTML();
+  if (drivePanel) drivePanel.innerHTML = driveHTML();
  }
  function opened() {
   if (initialised) return;
@@ -344,5 +352,5 @@ export function backupSettings({root, esc, download, latest, replaceLocal}) {
    if (drive && !drive.connected()) { drive = conflict = automaticCopies = undefined; history = []; listedHistory=false; }
   } finally { busy = false; render(); }
  });
- return {html, opened, afterResult};
+ return {storageHTML, driveHTML, opened, afterResult};
 }

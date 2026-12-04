@@ -4,14 +4,18 @@
 
 | Field | Value |
 |---|---|
-| Document status | Manager 1.0.6 Drive sync backup retention |
-| Document revision | 1.45 |
-| Application version | 1.0.6 |
-| Date | 3 December 2026 |
+| Document status | Manager 1.0.7 settings and match actions |
+| Document revision | 1.46 |
+| Application version | 1.0.7 |
+| Date | 4 December 2026 |
 | Target platforms | Android and Windows; mobile-first progressive web app (PWA) |
 | Deployment | GitHub Pages; offline after initial installation and asset caching |
 
 This document is the living technical and functional reference for the project. Update it as features are implemented, decisions change, defects are discovered and releases are prepared. Planned functionality must not be described as implemented until it has been built and tested.
+
+## 1.0.7 settings and match actions
+
+Settings provides collapsible groups for local backups and storage, Google Drive backups, and transfers and CSV exports. Open groups stay expanded during redraws on the Settings screen. Match details distinguish the main Play in Dice Throne Offline action from manual recording, which remains available for editable, playable fixtures.
 
 ## 1.0.6 Drive sync backup retention
 

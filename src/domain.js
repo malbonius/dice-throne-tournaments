@@ -4,7 +4,7 @@ import {heroes,sets,heroById} from './catalogue.js';
 import {validateFixtures,TIEBREAKERS,BYE_ADJUSTMENTS} from './swiss.js';
 import {latestStage,stageView,stageMatches,stageComplete,resolveQualification,stageLocked,remainingEntrants,startingPoints,validateAdvancePlan} from './stages.js';
 import {matchResultIds,validateMatch} from './matches.js';
-export const VERSION='1.0.6', SCHEMA=8;
+export const VERSION='1.0.7', SCHEMA=8;
 export const uid=()=>globalThis.crypto.randomUUID();
 export const now=()=>new Date().toISOString();
 // UTC with milliseconds; filename-safe on Windows and Android.

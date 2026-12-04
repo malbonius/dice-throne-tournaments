@@ -10,7 +10,7 @@ try:
         context=browser.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,accept_downloads=True)
         page=context.new_page(); page.goto('http://localhost:8786',timeout=8000)
         page.evaluate("""async () => {const {load,save}=await import('./src/storage.js');const {newTournament}=await import('./src/domain.js');const d=await load();for(const name of ['Transfer test','Unrelated test']){const t=newTournament();t.name=name;d.tournaments.push(t);}await save(d);} """)
-        page.reload();page.get_by_role('button',name='Settings',exact=True).click()
+        page.reload();page.get_by_role('button',name='Settings',exact=True).click(); page.locator('[data-settings-group="transfer"] > summary').click()
         version=json.loads((root/'package.json').read_text())['version']
         expect(page.get_by_text('Version '+version,exact=False)).to_be_visible()
         export=page.get_by_role('button',name='Export tournament JSON');expect(export).to_be_disabled()
@@ -24,6 +24,6 @@ try:
         page.wait_for_timeout(250);assert any('already stored' in m for m in messages)
         file['tournament']['name']='Replacement test';upload(file);page.wait_for_timeout(300);assert any('Replace the entire local tournament' in m for m in messages);expect(page.locator('[data-tournament-picker=transfer] summary')).to_contain_text('Replacement test')
         assert page.evaluate("""async () => (await (await import('./src/storage.js')).load()).tournaments.map(t=>t.name).sort()""")==['Replacement test','Unrelated test']
-        page.evaluate("navigator.serviceWorker.ready");context.set_offline(True);page.reload();page.get_by_role('button',name='Settings',exact=True).click();expect(page.get_by_role('button',name='Import tournament JSON')).to_be_visible();browser.close()
+        page.evaluate("navigator.serviceWorker.ready");context.set_offline(True);page.reload();page.get_by_role('button',name='Settings',exact=True).click(); page.locator('[data-settings-group="transfer"] > summary').click();expect(page.get_by_role('button',name='Import tournament JSON')).to_be_visible();browser.close()
 finally:
     server.terminate();server.wait()

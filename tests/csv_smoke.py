@@ -10,7 +10,7 @@ try:
         context=browser.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,accept_downloads=True)
         page=context.new_page()
         page.goto('http://localhost:8785',timeout=8000)
-        page.get_by_role('button',name='Settings',exact=True).click()
+        page.get_by_role('button',name='Settings',exact=True).click(); page.locator('[data-settings-group="transfer"] > summary').click()
         version=json.loads((root/'package.json').read_text())['version']
         expect(page.get_by_text('Version '+version,exact=False)).to_be_visible()
         for kind in ['matches','games','standings','byes','statistics','matchups']:
@@ -27,7 +27,7 @@ try:
         # Seed numerous valid draft tournaments using the normal storage API.
         page.evaluate("""async () => {const {load,save}=await import('./src/storage.js');const {newTournament}=await import('./src/domain.js');const d=await load();for(let i=0;i<24;i++){const t=newTournament();t.name='Picker Event '+i;t.updatedAt=new Date(Date.UTC(2026,0,i+1)).toISOString();d.tournaments.push(t);}await save(d);} """)
         page.reload()
-        page.get_by_role('button',name='Settings',exact=True).click()
+        page.get_by_role('button',name='Settings',exact=True).click(); page.locator('[data-settings-group="transfer"] > summary').click()
         page.locator('#csv-type').select_option('standings')
         page.locator('#csv-scope').select_option('tournament')
         expect(page.get_by_role('button',name='Download CSV')).to_be_disabled()
@@ -58,7 +58,7 @@ try:
         page.evaluate('navigator.serviceWorker.ready')
         context.set_offline(True)
         page.reload()
-        page.get_by_role('button',name='Settings',exact=True).click()
+        page.get_by_role('button',name='Settings',exact=True).click(); page.locator('[data-settings-group="transfer"] > summary').click()
         with page.expect_download(): page.get_by_role('button',name='Download CSV').click()
         browser.close()
 finally:

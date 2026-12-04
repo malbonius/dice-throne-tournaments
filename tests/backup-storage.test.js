@@ -134,7 +134,7 @@ test('Settings requests persistence and old automatic-download preferences creat
   localStorage:{getItem:key=>prefs.get(key) ?? null, setItem:(key, value)=>prefs.set(key,value)},
   location:{origin:'https://example.test'}
  });
- const root = {addEventListener:(type, fn)=>{handlers[type]=fn;},querySelector:()=>panel};
+ const root = {addEventListener:(type, fn)=>{handlers[type]=fn;},querySelector:selector=>selector==='[data-storage-settings]'?panel:null};
  const controller = backupSettings({root, esc:String, download:(data, filename)=>downloads.push({data,filename})});
  await controller.afterResult();
  assert.equal(downloads.length, 0);
@@ -196,7 +196,7 @@ test('automatic Drive backups reserve once, survive a lost upload response and u
    return Response.json({files:[...files.values()]});
   }
  });
- const root = {addEventListener:(type,fn)=>{handlers[type]=fn;},querySelector:()=>panel};
+ const root = {addEventListener:(type,fn)=>{handlers[type]=fn;},querySelector:selector=>selector==='[data-drive-settings]'?panel:null};
  const controller = backupSettings({root, esc:String, latest:async()=>local, download:(data,filename)=>downloads.push({data,filename})});
  const click = (backupAction, copy) => handlers.click({target:{closest:()=>({dataset:{backupAction,copy}})}});
  await click('load-signin');
@@ -276,7 +276,8 @@ test('Settings can resolve either side and update another device from the chosen
     ({id,createdTime:at,description:JSON.stringify({parents})}))});
   }
  });
- const root = {addEventListener:(type,fn)=>{handlers[type]=fn;},querySelector:()=>panel};
+ const storagePanel = {};
+ const root = {addEventListener:(type,fn)=>{handlers[type]=fn;},querySelector:selector=>selector==='[data-drive-settings]'?panel:storagePanel};
  backupSettings({root, esc:String, latest:async()=>local, async replaceLocal(winner, expected) {
   assert.deepEqual(local, expected);
   recovery = local;
@@ -318,7 +319,7 @@ test('Settings can resolve either side and update another device from the chosen
  await click('keep-drive','0');
  assert.deepEqual(local, desktop);
  assert.equal(recovery.tournaments[0].name, 'Offline edits');
- assert.match(panel.innerHTML,/Download previous local copy/);
+ assert.match(storagePanel.innerHTML,/Download previous local copy/);
  assert.equal(versions.size, 3);
 });
 
@@ -365,7 +366,7 @@ test('sync history is downloadable and trims only after confirming the ten-copy 
     ({id,createdTime:at,description:JSON.stringify({parents})}))});
   }
  });
- const root = {addEventListener:(type,fn)=>{handlers[type]=fn;},querySelector:()=>panel};
+ const root = {addEventListener:(type,fn)=>{handlers[type]=fn;},querySelector:selector=>selector==='[data-drive-settings]'?panel:null};
  backupSettings({root, esc:String, latest:async()=>local, download:data=>downloads.push(data)});
  const click = (backupAction, copy) => handlers.click({target:{closest:()=>({dataset:{backupAction,copy}})}});
  await click('load-signin');
