@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {empty,newTournament,group,addStage,validateBackup,prepareRestore,jsonExportFilename,saveTemplate,applyStageChange,VERSION,SCHEMA} from '../src/domain.js';
 import {stageComplete} from '../src/stages.js';
-import {proposeRound,commitRound,standings} from '../src/swiss.js';
+import {proposeRound,commitRound,standings,TIEBREAKERS} from '../src/swiss.js';
+import {scoring,tiebreakerSummary} from '../src/config-ui.js';
 import {blankGame,newMatch,withGames} from '../src/matches.js';
 import {calculateStatistics} from '../src/statistics.js';
 import {statsController} from '../src/statistics-ui.js';
@@ -55,7 +56,37 @@ test('JSON backup, individual tournament and recovery filenames retain UTC time 
  const src=read('src/app.js');assert.ok(src.includes("download(data,jsonExportFilename('dt-tournaments-backup'))"));assert.ok(src.includes("download(raw,jsonExportFilename('dt-raw-recovery'))"));assert.ok(src.includes('jsonExportFilename(`dt-tournament-${slug}-${file.tournament.id.slice(0,8)}`,new Date(file.exportedAt))'));
 });
 test('stable release settings identify current integrated functionality',()=>{
- assert.equal(VERSION,'1.0.7');const src=read('src/app.js');assert.ok(src.includes('Version ${VERSION}') && src.includes('Open Dice Throne Offline'));assert.ok(!src.includes('eligible for future Elo'));
+ assert.equal(VERSION,'1.0.8');const src=read('src/app.js');assert.ok(src.includes('Version ${VERSION}') && src.includes('Open Dice Throne Offline'));assert.ok(!src.includes('eligible for future Elo'));
+});
+
+test('scoring explains the active tiebreakers and bye option in their configured order',()=>{
+ const tournament=newTournament(), stage=tournament.stages[0], rules=stage.rules;
+ const html=()=>scoring(tournament);
+ const summary=()=>html().match(/<div id="tiebreaker-summary" class="muted" aria-live="polite">([\s\S]*?)<\/div>/)?.[1];
+ const names=()=>[...summary().matchAll(/<li><strong>(.*?)<\/strong>/g)].map(([,name])=>name);
+ assert.deepEqual(names(),['Buchholz','Actual wins','Head-to-head (two entrants)']);
+ assert.match(summary(),/Mean actual opponent points[\s\S]*average current points[\s\S]*Applies to Buchholz/);
+ assert.match(html(),/id="bye-adjustment"[\s\S]*?<\/select><\/label>\s*<div id="tiebreaker-summary"/);
+ rules.tiebreakers=['sonnebornBerger','wins','buchholz'];
+ rules.byeAdjustment='zero';
+ assert.deepEqual(names(),['Sonneborn–Berger','Actual wins','Buchholz']);
+ assert.match(summary(),/half the points of opponents you drew with/);
+ assert.match(summary(),/Zero contribution[\s\S]*opponent score of zero[\s\S]*configured bye points/);
+ rules.byeAdjustment='own';
+ assert.match(summary(),/Own current points[\s\S]*including bye points/);
+ assert.doesNotMatch(summary(),/Zero contribution/);
+ rules.tiebreakers=[];
+ assert.match(summary(),/Entrants with equal points share a rank/);
+ assert.deepEqual(names(),[]);
+ stage.format='knockout';
+ assert.doesNotMatch(html(),/id="tiebreaker-summary"/);
+});
+
+test('all supported tiebreakers have summary copy',()=>{
+ const tiebreakers=Object.keys(TIEBREAKERS);
+ const summary=tiebreakerSummary({tiebreakers,byeAdjustment:'mean'});
+ assert.deepEqual([...summary.matchAll(/<li><strong>(.*?)<\/strong> · [^<]+<\/li>/g)].map(([,name])=>name),Object.values(TIEBREAKERS));
+ assert.doesNotMatch(summary,/undefined/);
 });
 
 test('game averages switch between combined, wins and losses within completed series',()=>{
