@@ -1,4 +1,4 @@
-# Dice Throne Tournament Manager — 1.0.7
+# Dice Throne Tournament Manager — 1.0.8
 
 **Stable release:** RC1 accepted by the user; Dice Throne Offline 0.53.57 remains the compatible accepted game release. See `system.md` and `1.0-readiness-review.md` for the verification scope.
 
@@ -16,7 +16,13 @@ For updates from 0.7.2 onwards, release ZIPs are **changed-files-only patches**.
 
 Do not open `index.html` by double-clicking; the browser needs an HTTP(S) origin for ES modules, IndexedDB and service workers. For local testing, run `python -m http.server 8000` in the extracted directory and visit `http://localhost:8000`.
 
-## Latest update — 1.0.7
+## Latest update — 1.0.8
+
+Tournament setup explains the active tiebreakers in order and shows how the selected bye adjustment is applied. The summary updates as settings change.
+
+Apply this patch over 1.0.7.
+
+## 1.0.7 — Settings and match actions
 
 Settings groups local backups and storage, Google Drive, and tournament and CSV exports into collapsible sections. Match actions have spacing and separate styles for launching Dice Throne Offline and recording a result.
 

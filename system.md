@@ -4,14 +4,18 @@
 
 | Field | Value |
 |---|---|
-| Document status | Manager 1.0.7 settings and match actions |
-| Document revision | 1.46 |
-| Application version | 1.0.7 |
-| Date | 4 December 2026 |
+| Document status | Manager 1.0.8 tiebreaker explanations |
+| Document revision | 1.47 |
+| Application version | 1.0.8 |
+| Date | 5 December 2026 |
 | Target platforms | Android and Windows; mobile-first progressive web app (PWA) |
 | Deployment | GitHub Pages; offline after initial installation and asset caching |
 
 This document is the living technical and functional reference for the project. Update it as features are implemented, decisions change, defects are discovered and releases are prepared. Planned functionality must not be described as implemented until it has been built and tested.
+
+## 1.0.8 tiebreaker explanations
+
+The scoring step describes the active tiebreakers in their configured order and explains the selected bye adjustment beneath them. Changing the bye adjustment refreshes the summary after the local save.
 
 ## 1.0.7 settings and match actions
 
