@@ -8,6 +8,7 @@ import {scoring,tiebreakerSummary} from '../src/config-ui.js';
 import {blankGame,newMatch,withGames} from '../src/matches.js';
 import {calculateStatistics} from '../src/statistics.js';
 import {statsController} from '../src/statistics-ui.js';
+import {exportCSV} from '../src/csv.js';
 import {exportTournament,importTournament} from '../src/tournament-transfer.js';
 import {commitResult,inspectResult} from '../src/result-import.js';
 import {sameRecords} from '../src/storage.js';
@@ -56,7 +57,7 @@ test('JSON backup, individual tournament and recovery filenames retain UTC time 
  const src=read('src/app.js');assert.ok(src.includes("download(data,jsonExportFilename('dt-tournaments-backup'))"));assert.ok(src.includes("download(raw,jsonExportFilename('dt-raw-recovery'))"));assert.ok(src.includes('jsonExportFilename(`dt-tournament-${slug}-${file.tournament.id.slice(0,8)}`,new Date(file.exportedAt))'));
 });
 test('stable release settings identify current integrated functionality',()=>{
- assert.equal(VERSION,'1.0.8');const src=read('src/app.js');assert.ok(src.includes('Version ${VERSION}') && src.includes('Open Dice Throne Offline'));assert.ok(!src.includes('eligible for future Elo'));
+ assert.equal(VERSION,'1.0.9');const src=read('src/app.js');assert.ok(src.includes('Version ${VERSION}') && src.includes('Open Dice Throne Offline'));assert.ok(!src.includes('eligible for future Elo'));
 });
 
 test('scoring explains the active tiebreakers and bye option in their configured order',()=>{
@@ -117,6 +118,81 @@ test('game averages switch between combined, wins and losses within completed se
  assert.deepEqual(metrics(),{'Final health':'N/A','Final CP':'2.0 (1)',Turns:'12.0 (1)',Minutes:'14.0 (1)',Ultimates:'0.0 (1)'});
  switchTo('combined');
  assert.equal(metrics().Turns,'16.5 (4)');
+});
+
+test('matrix mixes individual characters across sets and exports the same directional selection',async t=>{
+ const data=empty();
+ for(const [a,b] of [['barbarian','rogue'],['thor','rogue'],['thor','monk'],['barbarian','thor']]){
+  data.matches.push(withGames(newMatch({entrantIds:[a,b]}),[{...blankGame(),outcome:a,playedAt:'2026-12-03T08:00:00Z'}]));
+ }
+ const events={};
+ let markup='',focused='';
+ const rowPicker={open:true,scrollTop:0};
+ const root={
+  addEventListener:(type,fn)=>{events[type]=fn;},
+  querySelector(selector){
+   if(selector==='[data-matrix-picker="Row"]')return markup.includes('data-matrix-picker="Row"')?rowPicker:null;
+   if(selector==='[data-matrix-picker="Row"] .matrix-picker-list')return rowPicker;
+   return {focus(){focused=selector;}};
+  }
+ };
+ const controller=statsController({root,getData:()=>data,refresh:()=>{markup=controller.render();rowPicker.scrollTop=0;},isActive:()=>true});
+ const click=(statsAction,id)=>events.click({target:{closest:()=>({dataset:{statsAction,id}})}});
+ const change=(statsField,value)=>events.change({target:{dataset:{statsField},value}});
+ const tick=(axis,matrixHero,checked=true)=>events.change({target:{dataset:{matrixHero},checked,closest:()=>({dataset:{matrixPicker:axis}})}});
+ const visiblePairs=()=>[...markup.matchAll(/data-stats-action="pair" data-id="([^"]+)"/g)].map(([,id])=>id);
+ click('matrix');
+ assert.match(markup,/45 rows × 45 columns/);
+ change('matrixColSet','xmen');
+ assert.match(markup,/45 rows × 8 columns/);
+ change('matrixRowSet','custom');
+ assert.match(markup,/Choose at least one character for each axis/);
+ assert.match(markup,/data-matrix-picker="Row" open/);
+ assert.equal((markup.match(/data-matrix-hero=/g)??[]).length,45);
+ rowPicker.scrollTop=125;
+ tick('Row','barbarian');
+ assert.equal(rowPicker.scrollTop,125);
+ assert.equal(focused,'[data-matrix-picker="Row"] [data-matrix-hero="barbarian"]');
+ tick('Row','thor');
+ assert.match(markup,/2 rows × 8 columns/);
+ assert.deepEqual(visiblePairs(),['barbarian|rogue','thor|rogue']);
+ change('matrixColSet','custom');
+ tick('Col','rogue');
+ assert.match(markup,/2 rows × 1 column\./);
+ assert.match(markup,/data-matrix-hero="thor" checked/);
+ assert.deepEqual(visiblePairs(),['barbarian|rogue','thor|rogue']);
+
+ let downloaded;
+ t.mock.method(globalThis.URL,'createObjectURL',blob=>{downloaded=blob;return 'blob:test-csv';});
+ const originalDocument=globalThis.document;
+ globalThis.document={body:{append(){}},createElement:()=>({click(){},remove(){}})};
+ try{click('export-csv');}
+ finally{globalThis.document=originalDocument;}
+ const csv=await downloaded.text();
+ assert.deepEqual(csv.trim().split('\r\n').slice(1),[
+  'barbarian,Barbarian,rogue,Rogue,1,1,0,0,100',
+  'thor,Thor,rogue,Rogue,1,1,0,0,100'
+ ]);
+ assert.equal(exportCSV(data,'matchups',{opponentIds:[]}).trim().split('\r\n').length,1);
+
+ click('pair','barbarian|rogue');
+ assert.match(markup,/Barbarian vs Rogue: 1 wins/);
+ tick('Col','rogue',false);
+ assert.doesNotMatch(markup,/Barbarian vs Rogue:/);
+ assert.match(markup,/Choose at least one character for each axis/);
+ click('matrix-same');
+ assert.match(markup,/2 rows × 2 columns/);
+ assert.deepEqual(visiblePairs(),['barbarian|thor','thor|barbarian']);
+ click('matrix-clear','Col');
+ assert.match(markup,/2 rows × 0 columns/);
+ change('matrixColSet','s2');
+ assert.match(markup,/2 rows × 8 columns/);
+ click('matrix-reset');
+ assert.match(markup,/45 rows × 45 columns/);
+ change('matrixRowSet','custom');
+ assert.match(markup,/2 rows × 45 columns/);
+ click('rankings');
+ assert.match(markup,/Characters \(45\/45\)/);
 });
 
 test('new tournament scoring defaults to 3 for a win, 1 for a draw and 3 for a bye',()=>{
