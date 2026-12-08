@@ -18,16 +18,48 @@ const recordCells=r=>cells([r.played,r.wins,r.losses,r.draws,percent(r)]);
 const groupName=id=>sets.find(s=>s.id===id)?.name??id;
 const setOptions=[['','All sets'],...sets.map(s=>[s.id,s.name])];
 const inSet=(id,set)=>!set||heroById.get(id)?.setId===set;
+const matrixOptions=[...setOptions,['custom','Choose characters…']];
+const matrixAxes=['Row','Col'];
+const matrixSet=(state,axis)=>state[`matrix${axis}Set`]??(axis==='Row'?state.set??'':'');
+const matrixHeroIds=(state,axis)=>{
+ const set=matrixSet(state,axis),chosen=state[`matrix${axis}Ids`]??[];
+ return heroes.filter(h=>set==='custom'?chosen.includes(h.id):inSet(h.id,set)).map(h=>h.id);
+};
+function heroChecks(members,chosen,attribute){
+ return `<div class="hero-list">${members.map(h=>`<label class="check"><input type="checkbox" ${attribute}="${esc(h.id)}" ${chosen.includes(h.id)?'checked':''}>${portrait(h.id)}<span>${esc(h.name)}</span></label>`).join('')}</div>`;
+}
+function matrixPicker(state,axis,label,chosen){
+ if(matrixSet(state,axis)!=='custom')return '';
+ return `<details class="matrix-picker" data-matrix-picker="${axis}" ${state[`matrix${axis}Open`]?'open':''}>
+  <summary>${label} (${chosen.length} selected)</summary>
+  <div class="row">${button('matrix-clear','Clear selection',axis)}</div>
+  <div class="matrix-picker-list">${sets.map(s=>`<section class="set"><h3>${esc(s.name)}</h3>${heroChecks(s.heroes,chosen,'data-matrix-hero')}</section>`).join('')}</div>
+ </details>`;
+}
 const defaultFilters=()=>({scope:'all',rating:'all',from:'',to:'',tournamentId:''});
 export const profileTournaments=(data,id)=>id?data.tournaments.filter(t=>t.status!=='draft'&&t.entrantIds.includes(id)):data.tournaments;
 export const rankingIds=state=>state.rankIds??heroes.filter(h=>!state.set||h.setId===state.set).map(h=>h.id);
 export function statisticsView(data,state){const tournaments=profileTournaments(data,state.hero);if(state.filters.tournamentId&&!tournaments.some(t=>t.id===state.filters.tournamentId))state.filters={...state.filters,tournamentId:''};const f=state.filters,stats=calculateStatistics(data.matches,f),global=calculateStatistics(data.matches),ach=tournamentStatistics(data);const rows=[...stats.rows.values()].filter(r=>rankingIds(state).includes(r.id));const selected=stats.rows.get(state.hero);const filtered=Boolean(f.scope!=='all'||f.rating!=='all'||f.from||f.to||f.tournamentId);const filter=`<section class="panel stats-filters"><details ${state.filtersOpen?'open':''}><summary>Match filters${filtered?' · active':''}</summary><div class="two"><label>Match source<select data-stats-field="scope">${options([['all','All matches'],['tournament','Tournament'],['standalone','Standalone']],f.scope)}</select></label><label>Match type<select data-stats-field="rating">${options([['all','Rated and casual'],['rated','Rated only'],['casual','Casual only']],f.rating)}</select></label><label>From date<input type="date" data-stats-field="from" value="${esc(f.from)}"></label><label>To date (inclusive)<input type="date" data-stats-field="to" value="${esc(f.to)}"></label></div><label>Tournament</label>${tournamentPicker(tournaments,f.tournamentId,{id:'statistics',allowAll:true,disabled:f.scope==='standalone'})}${button('reset','Clear filters')}</details><p class="muted">${stats.selected.length} completed matches in selection. Match win rate = wins ÷ matches, including draws in the denominator. Elo and tournament achievements always use all-time records.</p>${f.from&&f.to&&f.from>f.to?'<p class="notice error">From date is after To date.</p>':''}</section>`;
  if(selected)return `<div class="hero-profile-heading">${portrait(selected.id,'large')}<div><h1>${esc(name(selected.id))}</h1><p class="muted">${esc(groupName(heroById.get(selected.id).setId))}</p></div></div>${button('back','← Back')}${filter}${profile(selected,global.rows.get(selected.id),ach.get(selected.id),state)}`;
  const heading=`<h1>Statistics</h1><p class="muted">Historical performance across your Dice Throne matches.</p><div class="row">${button('rankings','Rankings')}${button('matrix','Match-up matrix')}${button('export-csv',state.tab==='matrix'?'Export head-to-head CSV':'Export rankings CSV')}</div>${filter}<section class="panel">`;
- if(state.tab==='matrix'){const rowSet=state.matrixRowSet??state.set??'',colSet=state.matrixColSet??'',matrixRows=[...stats.rows.values()].filter(r=>inSet(r.id,rowSet)),cols=heroes.filter(h=>inSet(h.id,colSet));const pair=state.pair&&inSet(state.pair[0],rowSet)&&inSet(state.pair[1],colSet)?state.pair:null;return heading+`<h2>Match-up matrix</h2><div class="two"><label>Row character set<select data-stats-field="matrixRowSet">${options(setOptions,rowSet)}</select></label><label>Column opponent set<select data-stats-field="matrixColSet">${options(setOptions,colSet)}</select></label></div><div class="row">${button('matrix-same','Same set on both axes')}${button('matrix-reset','Show all sets')}</div><p class="muted">${matrixRows.length} rows × ${cols.length} columns. Row character vs column opponent. Cells show win percentage and match count. Colour treats a draw as half a win. Tap a cell for the exact record; scroll within the table.</p>${pair?pairDetail(stats,pair):''}${matrix(matrixRows,cols)}</section>`;}
+ if(state.tab==='matrix')return heading+matrixView(stats,state)+'</section>';
 
  const sort=state.sort;rows.sort((a,b)=>{if(sort==='elo')return Number(global.rows.get(b.id).ratedPlayed>0)-Number(global.rows.get(a.id).ratedPlayed>0)||global.rows.get(b.id).rating-global.rows.get(a.id).rating||name(a.id).localeCompare(name(b.id));if(sort==='wins')return Number(b.played>0)-Number(a.played>0)||b.wins-a.wins||b.played-a.played||name(a.id).localeCompare(name(b.id));if(sort==='played')return b.played-a.played||name(a.id).localeCompare(name(b.id));return (winRate(b)??-1)-(winRate(a)??-1)||b.played-a.played||name(a.id).localeCompare(name(b.id));});
- return heading+`<details class="ranking-selection" ${state.rankOpen?'open':''}><summary>Characters (${rankingIds(state).length}/45)</summary><div class="row">${button('rank-all','Select all')}${button('rank-none','Clear selection')}</div>${sets.map(s=>{const ids=s.heroes.map(h=>h.id),chosen=rankingIds(state);return `<section class="set"><div class="row spread"><strong>${esc(s.name)} (${ids.filter(id=>chosen.includes(id)).length}/${ids.length})</strong>${button('rank-set',ids.every(id=>chosen.includes(id))?'Clear set':'Select set',s.id)}</div><div class="hero-list">${s.heroes.map(h=>`<label class="check"><input type="checkbox" data-rank-hero="${esc(h.id)}" ${chosen.includes(h.id)?'checked':''}>${portrait(h.id)}${esc(h.name)}</label>`).join('')}</div></section>`;}).join('')}</details><label>Rank by<select data-stats-field="sort">${options([['elo','Elo (all-time)'],['rate','Win percentage'],['wins','Wins'],['played','Matches played']],sort)}</select></label><h2>Character rankings</h2>${!rows.length?'<p class="muted">No characters selected. Choose sets or individual characters above.</p>':''}${!stats.selected.length?'<p class="notice">No completed matches in this selection. Record results to populate the statistics.</p>':''}${table(['#','Character','P','W','L','D','Win %','Elo'],rows.map((r,i)=>`<tr><td>${sort==='elo'?!global.rows.get(r.id).ratedPlayed?'—':i+1:!r.played?'—':i+1}</td><th scope="row">${button('hero',name(r.id),r.id)}</th>${recordCells(r)}<td>${global.rows.get(r.id).ratedPlayed?fmt(global.rows.get(r.id).rating):'—'}</td></tr>`).join(''))}<p class="muted">Unrated characters start at 1500 internally. Elo uses rated completed series only, K = 32; a draw scores ½.</p></section>`;
+ return heading+`<details class="ranking-selection" ${state.rankOpen?'open':''}><summary>Characters (${rankingIds(state).length}/45)</summary><div class="row">${button('rank-all','Select all')}${button('rank-none','Clear selection')}</div>${sets.map(s=>{const ids=s.heroes.map(h=>h.id),chosen=rankingIds(state);return `<section class="set"><div class="row spread"><strong>${esc(s.name)} (${ids.filter(id=>chosen.includes(id)).length}/${ids.length})</strong>${button('rank-set',ids.every(id=>chosen.includes(id))?'Clear set':'Select set',s.id)}</div>${heroChecks(s.heroes,chosen,'data-rank-hero')}</section>`;}).join('')}</details><label>Rank by<select data-stats-field="sort">${options([['elo','Elo (all-time)'],['rate','Win percentage'],['wins','Wins'],['played','Matches played']],sort)}</select></label><h2>Character rankings</h2>${!rows.length?'<p class="muted">No characters selected. Choose sets or individual characters above.</p>':''}${!stats.selected.length?'<p class="notice">No completed matches in this selection. Record results to populate the statistics.</p>':''}${table(['#','Character','P','W','L','D','Win %','Elo'],rows.map((r,i)=>`<tr><td>${sort==='elo'?!global.rows.get(r.id).ratedPlayed?'—':i+1:!r.played?'—':i+1}</td><th scope="row">${button('hero',name(r.id),r.id)}</th>${recordCells(r)}<td>${global.rows.get(r.id).ratedPlayed?fmt(global.rows.get(r.id).rating):'—'}</td></tr>`).join(''))}<p class="muted">Unrated characters start at 1500 internally. Elo uses rated completed series only, K = 32; a draw scores ½.</p></section>`;
+}
+function matrixView(stats,state){
+ const rowIds=matrixHeroIds(state,'Row'),colIds=matrixHeroIds(state,'Col');
+ const rows=rowIds.map(id=>stats.rows.get(id)),cols=colIds.map(id=>heroById.get(id));
+ const pair=state.pair&&rowIds.includes(state.pair[0])&&colIds.includes(state.pair[1])?state.pair:null;
+ const hasMatrix=rows.length>0&&cols.length>0;
+ const dimensions=`${rows.length} ${rows.length===1?'row':'rows'} × ${cols.length} ${cols.length===1?'column':'columns'}`;
+ return `<h2>Match-up matrix</h2><div class="two">
+  <label>Row characters<select data-stats-field="matrixRowSet">${options(matrixOptions,matrixSet(state,'Row'))}</select></label>
+  <label>Column opponents<select data-stats-field="matrixColSet">${options(matrixOptions,matrixSet(state,'Col'))}</select></label>
+ </div><div class="row">${button('matrix-same','Copy rows to columns')}${button('matrix-reset','Show all sets')}</div>
+ ${matrixPicker(state,'Row','Row characters',rowIds)}${matrixPicker(state,'Col','Column opponents',colIds)}
+ <p class="muted">${dimensions}.${hasMatrix?' Cells show the row character’s win percentage and match count against the column opponent. Colour treats a draw as half a win. Tap a cell for the exact record.':''}</p>
+ ${pair?pairDetail(stats,pair):''}${hasMatrix?matrix(rows,cols):'<p class="notice">Choose at least one character for each axis to show the matrix.</p>'}`;
 }
 function pairDetail(stats,[a,b]){const r=stats.rows.get(a)?.byOpponent.get(b);return `<p class="notice">${esc(name(a))} vs ${esc(name(b))}: ${r?`${r.wins} wins, ${r.losses} losses, ${r.draws} draws (${percent(r)} wins)`:'No matches recorded.'}</p>`;}
 function matrix(rows,cols){return `<div class="matrix-scroll" tabindex="0" aria-label="Scrollable match-up matrix"><table class="matrix-table"><thead><tr><th scope="col">Character</th>${cols.map(h=>`<th scope="col">${esc(h.name)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr><th scope="row">${button('hero',name(r.id),r.id)}</th>${cols.map(h=>{if(r.id===h.id)return '<td class="matrix-self">—</td>';const rec=r.byOpponent.get(h.id);if(!rec)return '<td class="muted">—</td>';const p=winRate(rec),strength=scoreRate(rec);return `<td><button class="matrix-cell ${strength>.5?'matrix-good':strength<.5?'matrix-bad':''}" data-stats-action="pair" data-id="${r.id}|${h.id}" aria-label="${esc(name(r.id)+' against '+h.name+': '+percent(rec)+', '+rec.played+' matches')}">${Math.round(p*100)}%<small>n=${rec.played}</small></button></td>`;}).join('')}</tr>`).join('')}</tbody></table></div>`;}
@@ -48,4 +80,139 @@ function gameAverages(r,mode='combined'){
 function profile(r,g,a,state){const streak=r.streak===0?'—':Math.abs(r.streak)+(r.streak>0?' W':' L');return `<section class="panel"><h2>Match performance</h2><div class="grid">${tile(r.played,'Matches')}${tile(r.wins,'Wins')}${tile(r.losses,'Losses')}${tile(r.draws,'Draws')}${tile(percent(r),'Win rate')}${tile(streak,'Current streak')}${tile(r.longestWinStreak,'Longest win streak')}</div><hr><h3>Game statistics</h3>${table(['Record','P','W','L','D','Win %'],[['All games',r.games],['Starts first',r.first],['Starts second',r.second]].map(([n,s])=>`<tr><th scope="row">${n}</th>${recordCells(s)}</tr>`).join(''))}<p class="muted">Games from completed series only. Starter records use known starters. Combined includes draws. Averages show sample size in brackets and exclude missing values.</p>${gameAverages(r,state.averageMode)}</section><section class="panel"><h2>Elo · all time</h2><div class="grid">${tile(g.ratedPlayed?fmt(g.rating):'Unrated','Rating')}${tile(g.ratedPlayed,'Rated matches')}${tile(avg(g.opponentRating),'Average opponent rating')}</div>${trend(g.ratingHistory)}${g.ratingHistory.length?table(['Date','Opponent','Change','Rating'],g.ratingHistory.slice(-10).reverse().map(e=>`<tr>${cells([day(e.date),name(e.opponentId),(e.change>=0?'+':'')+e.change.toFixed(1),fmt(e.rating)])}</tr>`).join('')):'<p class="muted">No rated completed matches.</p>'}</section><section class="panel"><h2>Tournament achievements · all time</h2><div class="grid">${tile(a.entered,'Entered')}${tile(a.completed,'Completed')}${tile(a.qualifications,'Advancements')}${tile(a.groupWins,'Group/stage wins')}${tile(a.titles,'Unambiguous titles')}${tile(avg(a.placement),'Average group place')}</div><p class="muted">A title requires one completed terminal stage with one group and one outright winner. Parallel branches and tied winners are not inferred as overall champions.</p></section><section class="panel"><h2>By opponent set</h2>${table(['Set','P','W','L','D','Win %'],sets.map(s=>`<tr><th scope="row">${esc(s.name)}</th>${recordCells(r.bySet.get(s.id)??{played:0,wins:0,losses:0,draws:0})}</tr>`).join(''))}</section><section class="panel"><h2>Head-to-head</h2>${headToHead(r,state)}</section><section class="panel"><h2>Recent form · last 10 matches</h2>${r.recent.length?table(['Date','Opponent','Result','Source'],r.recent.slice(-10).reverse().map(e=>`<tr>${cells([day(e.date),name(e.opponentId),e.result==='wins'?'Win':e.result==='losses'?'Loss':'Draw',e.scope+(e.rated?' · Rated':' · Casual')])}</tr>`).join('')):'<p class="muted">No results in selection.</p>'}</section>`;}
 function headToHead(r,state){const set=state.headSet??'',opponent=state.headOpponent??'',available=[...r.byOpponent].filter(([id])=>inSet(id,set)).sort((a,b)=>name(a[0]).localeCompare(name(b[0]))),shown=available.filter(([id])=>!opponent||id===opponent);return `<div class="two"><label>Opponent set<select data-stats-field="headSet">${options(setOptions,set)}</select></label><label>Opponent<select data-stats-field="headOpponent">${options([['','All opponents'],...available.map(([id])=>[id,name(id)]),...(opponent&&!available.some(([id])=>id===opponent)?[[opponent,name(opponent)+' (no matches)']]:[])],opponent)}</select></label></div>${button('head-reset','Clear opponent filters')}<p class="muted">${shown.length} of ${r.byOpponent.size} recorded opponents in the current match selection.</p>${shown.length?table(['Opponent','P','W','L','D','Win %'],shown.map(([id,s])=>`<tr><th scope="row">${button('hero',name(id),id)}</th>${recordCells(s)}</tr>`).join('')):'<p class="muted">No opponents match these filters.</p>'}`;}
 function trend(history){if(!history.length)return '';const vals=[1500,...history.map(e=>e.rating)],lo=vals.reduce((a,b)=>Math.min(a,b),1500)-10,hi=vals.reduce((a,b)=>Math.max(a,b),1500)+10,x=i=>12+296*i/(vals.length-1),y=v=>86-70*(v-lo)/(hi-lo);return `<svg class="elo-trend" viewBox="0 0 320 100" role="img" aria-label="Elo trend from 1500 to ${fmt(vals.at(-1))}"><line x1="12" x2="308" y1="${y(1500)}" y2="${y(1500)}" stroke="currentColor" opacity=".4" stroke-dasharray="4 4"/><polyline points="${vals.map((v,i)=>`${x(i)},${y(v)}`).join(' ')}" fill="none" stroke="var(--gold)" stroke-width="2"/><circle cx="308" cy="${y(vals.at(-1))}" r="3" fill="var(--gold)"/></svg><p class="muted">Rating trend · ${history.length} rated matches · dashed line = 1500</p>`;}
-export function statsController({root,getData,refresh,isActive}){const state={rankIds:heroes.map(h=>h.id),rankOpen:false,filters:defaultFilters(),filtersOpen:false,tab:'rankings',set:'',matrixRowSet:'',matrixColSet:'',headSet:'',headOpponent:'',sort:'elo',hero:null,pair:null};root.addEventListener('click',e=>{if(!isActive())return;const b=e.target.closest('[data-stats-action]');if(!b)return;state.filtersOpen=root.querySelector('.stats-filters details')?.open??false;state.rankOpen=root.querySelector('.ranking-selection')?.open??state.rankOpen;switch(b.dataset.statsAction){case'rank-all':state.rankIds=heroes.map(h=>h.id);break;case'rank-none':state.rankIds=[];break;case'rank-set':{const ids=sets.find(s=>s.id===b.dataset.id).heroes.map(h=>h.id);state.rankIds=ids.every(id=>state.rankIds.includes(id))?state.rankIds.filter(id=>!ids.includes(id)):[...new Set([...state.rankIds,...ids])];break;}case'hero':state.hero=b.dataset.id;state.headSet='';state.headOpponent='';refresh();window.scrollTo(0,0);return;case'back':state.hero=null;break;case'rankings':case'matrix':state.tab=b.dataset.statsAction;state.hero=null;state.pair=null;break;case'pair':state.pair=b.dataset.id.split('|');{const scroll=root.querySelector('.matrix-scroll'),left=scroll?.scrollLeft??0,top=scroll?.scrollTop??0;refresh();const next=root.querySelector('.matrix-scroll');if(next){next.scrollLeft=left;next.scrollTop=top;}return;}case'matrix-same':state.matrixColSet=state.matrixRowSet;state.pair=null;break;case'matrix-reset':state.matrixRowSet='';state.matrixColSet='';state.pair=null;break;case'average-mode':{const mode=averageModes.find(([value])=>value===b.dataset.id)?.[0];if(!mode)return;state.averageMode=mode;refresh();root.querySelector('[data-stats-action="average-mode"][aria-pressed="true"]')?.focus({preventScroll:true});return;}case'head-reset':state.headSet='';state.headOpponent='';break;case'export-csv':{const type=state.tab==='matrix'?'matchups':'statistics';downloadCSV(exportCSV(getData(),type,{filters:state.filters,set:type==='matchups'?state.matrixRowSet:'',opponentSet:type==='matchups'?state.matrixColSet:'',heroIds:type==='statistics'?state.rankIds:undefined}),`dt-${type}-filtered-${new Date().toISOString().slice(0,10)}.csv`);return;}case'reset':state.filters=defaultFilters();state.headOpponent='';state.pair=null;break;default:return;}refresh();});root.addEventListener('change',e=>{if(!isActive())return;if(e.target.dataset.rankHero){const id=e.target.dataset.rankHero;state.rankOpen=true;state.rankIds=e.target.checked?[...new Set([...state.rankIds,id])]:state.rankIds.filter(h=>h!==id);refresh();return;}const key=e.target.dataset.statsField;if(!key)return;state.rankOpen=root.querySelector('.ranking-selection')?.open??state.rankOpen;state.filtersOpen=root.querySelector('.stats-filters details')?.open??false;if(['set','sort','matrixRowSet','matrixColSet','headSet','headOpponent'].includes(key)){state[key]=e.target.value;if(key==='headSet')state.headOpponent='';if(key==='set')state.rankIds=heroes.filter(h=>!state.set||h.setId===state.set).map(h=>h.id);}else{state.headOpponent='';state.filters[key]=e.target.value;if(key==='scope'&&e.target.value==='standalone')state.filters.tournamentId='';if(key==='tournamentId'&&e.target.value)state.filters.scope='tournament';}state.pair=null;refresh();});return {tournaments:()=>profileTournaments(getData(),state.hero),render:()=>statisticsView(getData(),state),chooseTournament:id=>{state.headOpponent='';state.filtersOpen=true;state.filters.tournamentId=id;if(id)state.filters.scope='tournament';state.pair=null;},open:id=>{state.hero=id;state.headSet='';state.headOpponent='';},reset:()=>{state.hero=null;}};}
+export function statsController({root,getData,refresh,isActive}){
+ const state={rankIds:heroes.map(h=>h.id),rankOpen:false,filters:defaultFilters(),filtersOpen:false,
+  tab:'rankings',set:'',matrixRowSet:'',matrixColSet:'',matrixRowIds:[],matrixColIds:[],
+  headSet:'',headOpponent:'',sort:'elo',hero:null,pair:null};
+ const matrixPickerSelector=axis=>`[data-matrix-picker="${axis}"]`;
+ const rememberDisclosures=()=>{
+  state.filtersOpen=root.querySelector('.stats-filters details')?.open??false;
+  state.rankOpen=root.querySelector('.ranking-selection')?.open??state.rankOpen;
+  for(const axis of matrixAxes){
+   const picker=root.querySelector(matrixPickerSelector(axis));
+   if(picker)state[`matrix${axis}Open`]=picker.open;
+  }
+ };
+ const refreshMatrix=focus=>{
+  const lists=matrixAxes.map(axis=>`${matrixPickerSelector(axis)} .matrix-picker-list`);
+  const positions=lists.map(selector=>root.querySelector(selector)?.scrollTop);
+  refresh();
+  lists.forEach((selector,i)=>{
+   const list=root.querySelector(selector);
+   if(list&&positions[i]!==undefined)list.scrollTop=positions[i];
+  });
+  if(focus)root.querySelector(focus)?.focus({preventScroll:true});
+ };
+
+ root.addEventListener('click',e=>{
+  if(!isActive())return;
+  const b=e.target.closest('[data-stats-action]');
+  if(!b)return;
+  rememberDisclosures();
+  const {statsAction:action,id}=b.dataset;
+  switch(action){
+   case'rank-all':state.rankIds=heroes.map(h=>h.id);break;
+   case'rank-none':state.rankIds=[];break;
+   case'rank-set':{
+    const ids=sets.find(s=>s.id===id).heroes.map(h=>h.id);
+    state.rankIds=ids.every(id=>state.rankIds.includes(id))?state.rankIds.filter(id=>!ids.includes(id)):[...new Set([...state.rankIds,...ids])];
+    break;
+   }
+   case'hero':
+    state.hero=id;state.headSet='';state.headOpponent='';refresh();window.scrollTo(0,0);return;
+   case'back':state.hero=null;break;
+   case'rankings':case'matrix':state.tab=action;state.hero=null;state.pair=null;break;
+   case'pair':{
+    state.pair=id.split('|');
+    const scroll=root.querySelector('.matrix-scroll'),left=scroll?.scrollLeft??0,top=scroll?.scrollTop??0;
+    refreshMatrix();
+    const next=root.querySelector('.matrix-scroll');
+    if(next){next.scrollLeft=left;next.scrollTop=top;}
+    return;
+   }
+   case'matrix-same':
+    state.matrixColSet=state.matrixRowSet;
+    if(state.matrixRowSet==='custom')state.matrixColIds=state.matrixRowIds.slice();
+    state.pair=null;
+    refreshMatrix('[data-stats-action="matrix-same"]');
+    return;
+   case'matrix-reset':
+    state.matrixRowSet='';state.matrixColSet='';state.pair=null;
+    refreshMatrix('[data-stats-action="matrix-reset"]');
+    return;
+   case'matrix-clear':
+    if(!matrixAxes.includes(id))return;
+    state[`matrix${id}Ids`]=[];state.pair=null;
+    refreshMatrix(`${matrixPickerSelector(id)} [data-stats-action="matrix-clear"]`);
+    return;
+   case'average-mode':{
+    const mode=averageModes.find(([value])=>value===id)?.[0];
+    if(!mode)return;
+    state.averageMode=mode;
+    refresh();
+    root.querySelector('[data-stats-action="average-mode"][aria-pressed="true"]')?.focus({preventScroll:true});
+    return;
+   }
+   case'head-reset':state.headSet='';state.headOpponent='';break;
+   case'export-csv':{
+    const matchup=state.tab==='matrix',type=matchup?'matchups':'statistics';
+    const selection=matchup?{heroIds:matrixHeroIds(state,'Row'),opponentIds:matrixHeroIds(state,'Col')}
+     :{heroIds:state.rankIds};
+    downloadCSV(exportCSV(getData(),type,{filters:state.filters,...selection}),`dt-${type}-filtered-${new Date().toISOString().slice(0,10)}.csv`);
+    return;
+   }
+   case'reset':state.filters=defaultFilters();state.headOpponent='';state.pair=null;break;
+   default:return;
+  }
+  refreshMatrix();
+ });
+
+ root.addEventListener('change',e=>{
+  if(!isActive())return;
+  const input=e.target,{rankHero,matrixHero,statsField:key}=input.dataset;
+  if(!rankHero&&!matrixHero&&!key)return;
+  rememberDisclosures();
+  if(rankHero){
+   state.rankOpen=true;
+   state.rankIds=input.checked?[...new Set([...state.rankIds,rankHero])]:state.rankIds.filter(h=>h!==rankHero);
+   refresh();
+   return;
+  }
+  if(matrixHero){
+   const axis=input.closest('[data-matrix-picker]')?.dataset.matrixPicker;
+   if(!matrixAxes.includes(axis)||!heroById.has(matrixHero))return;
+   const field=`matrix${axis}Ids`;
+   state[field]=input.checked?[...new Set([...state[field],matrixHero])]:state[field].filter(id=>id!==matrixHero);
+   state.pair=null;
+   refreshMatrix(`${matrixPickerSelector(axis)} [data-matrix-hero="${matrixHero}"]`);
+   return;
+  }
+  const axis=matrixAxes.find(axis=>key===`matrix${axis}Set`);
+  if(axis){
+   state[key]=input.value;
+   state[`matrix${axis}Open`]=input.value==='custom';
+   state.pair=null;
+   refreshMatrix(`[data-stats-field="${key}"]`);
+   return;
+  }
+  if(['set','sort','headSet','headOpponent'].includes(key)){
+   state[key]=input.value;
+   if(key==='headSet')state.headOpponent='';
+   if(key==='set')state.rankIds=heroes.filter(h=>!state.set||h.setId===state.set).map(h=>h.id);
+  }else{
+   state.headOpponent='';
+   state.filters[key]=input.value;
+   if(key==='scope'&&input.value==='standalone')state.filters.tournamentId='';
+   if(key==='tournamentId'&&input.value)state.filters.scope='tournament';
+  }
+  state.pair=null;
+  refreshMatrix();
+ });
+ return {
+  tournaments:()=>profileTournaments(getData(),state.hero),
+  render:()=>statisticsView(getData(),state),
+  chooseTournament:id=>{state.headOpponent='';state.filtersOpen=true;state.filters.tournamentId=id;if(id)state.filters.scope='tournament';state.pair=null;},
+  open:id=>{state.hero=id;state.headSet='';state.headOpponent='';},
+  reset:()=>{state.hero=null;}
+ };
+}
