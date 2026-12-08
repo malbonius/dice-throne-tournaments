@@ -87,6 +87,20 @@ header{border-bottom-color:#795035;padding-top:8px;padding-bottom:8px;min-height
 .match-actions {
  gap: 12px;
 }
+.matrix-picker {
+ margin: 10px 0;
+ padding: 0 12px;
+ border: 1px solid var(--line);
+ border-radius: 10px;
+}
+.matrix-picker-list {
+ max-height: min(45vh, 360px);
+ overflow: auto;
+ margin-bottom: 8px;
+}
+.matrix-picker-list h3 {
+ margin: 0 0 4px;
+}
 @media (max-width: 480px) {
  .match-actions [data-match-action="play-offline"] {
   flex-basis: 100%;

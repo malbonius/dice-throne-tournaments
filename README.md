@@ -1,4 +1,4 @@
-# Dice Throne Tournament Manager — 1.0.8
+# Dice Throne Tournament Manager — 1.0.9
 
 **Stable release:** RC1 accepted by the user; Dice Throne Offline 0.53.57 remains the compatible accepted game release. See `system.md` and `1.0-readiness-review.md` for the verification scope.
 
@@ -16,7 +16,13 @@ For updates from 0.7.2 onwards, release ZIPs are **changed-files-only patches**.
 
 Do not open `index.html` by double-clicking; the browser needs an HTTP(S) origin for ES modules, IndexedDB and service workers. For local testing, run `python -m http.server 8000` in the extracted directory and visit `http://localhost:8000`.
 
-## Latest update — 1.0.8
+## Latest update — 1.0.9
+
+In **Statistics → Match-up matrix**, select **Choose characters…** for rows or columns and tick any characters across the catalogue. **Copy rows to columns** uses the same selection on both axes. The head-to-head CSV follows the visible matrix selection.
+
+Apply this patch over 1.0.8.
+
+## 1.0.8 — Tiebreaker explanations
 
 Tournament setup explains the active tiebreakers in order and shows how the selected bye adjustment is applied. The summary updates as settings change.
 

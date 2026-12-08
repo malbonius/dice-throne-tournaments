@@ -4,14 +4,18 @@
 
 | Field | Value |
 |---|---|
-| Document status | Manager 1.0.8 tiebreaker explanations |
-| Document revision | 1.47 |
-| Application version | 1.0.8 |
-| Date | 5 December 2026 |
+| Document status | Manager 1.0.9 matrix character picker |
+| Document revision | 1.48 |
+| Application version | 1.0.9 |
+| Date | 8 December 2026 |
 | Target platforms | Android and Windows; mobile-first progressive web app (PWA) |
 | Deployment | GitHub Pages; offline after initial installation and asset caching |
 
 This document is the living technical and functional reference for the project. Update it as features are implemented, decisions change, defects are discovered and releases are prepared. Planned functionality must not be described as implemented until it has been built and tested.
+
+## 1.0.9 matrix character picker
+
+Both matrix axes support all sets, a complete set or a custom roster drawn from any sets. Custom selections are kept for the current app session when the user switches filter modes. Copying rows to columns copies the row set or custom roster. The matrix and its head-to-head CSV use the same selected row and opponent IDs with the current match filters.
 
 ## 1.0.8 tiebreaker explanations
 
