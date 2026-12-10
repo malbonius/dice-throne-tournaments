@@ -4,14 +4,18 @@
 
 | Field | Value |
 |---|---|
-| Document status | Manager 1.0.9 matrix character picker |
-| Document revision | 1.48 |
-| Application version | 1.0.9 |
-| Date | 8 December 2026 |
+| Document status | Manager 1.0.10 group rounds layout |
+| Document revision | 1.49 |
+| Application version | 1.0.10 |
+| Date | 11 December 2026 |
 | Target platforms | Android and Windows; mobile-first progressive web app (PWA) |
 | Deployment | GitHub Pages; offline after initial installation and asset caching |
 
 This document is the living technical and functional reference for the project. Update it as features are implemented, decisions change, defects are discovered and releases are prepared. Planned functionality must not be described as implemented until it has been built and tested.
+
+## 1.0.10 group rounds layout
+
+Each Swiss group card gives the rounds input its own row. The suggested count and **Use suggested** button sit underneath and can wrap on narrow screens.
 
 ## 1.0.9 matrix character picker
 

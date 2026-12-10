@@ -87,6 +87,11 @@ header{border-bottom-color:#795035;padding-top:8px;padding-bottom:8px;min-height
 .match-actions {
  gap: 12px;
 }
+.group-rounds {
+ display: grid;
+ gap: 8px;
+ margin-block: 8px;
+}
 .matrix-picker {
  margin: 10px 0;
  padding: 0 12px;

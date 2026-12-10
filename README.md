@@ -1,4 +1,4 @@
-# Dice Throne Tournament Manager — 1.0.9
+# Dice Throne Tournament Manager — 1.0.10
 
 **Stable release:** RC1 accepted by the user; Dice Throne Offline 0.53.57 remains the compatible accepted game release. See `system.md` and `1.0-readiness-review.md` for the verification scope.
 
@@ -16,7 +16,13 @@ For updates from 0.7.2 onwards, release ZIPs are **changed-files-only patches**.
 
 Do not open `index.html` by double-clicking; the browser needs an HTTP(S) origin for ES modules, IndexedDB and service workers. For local testing, run `python -m http.server 8000` in the extracted directory and visit `http://localhost:8000`.
 
-## Latest update — 1.0.9
+## Latest update — 1.0.10
+
+The **Swiss rounds** input spans its group card in **Allocate groups**. The round count stays readable when three groups share a row.
+
+Apply this patch over 1.0.9.
+
+## 1.0.9 — Matrix character picker
 
 In **Statistics → Match-up matrix**, select **Choose characters…** for rows or columns and tick any characters across the catalogue. **Copy rows to columns** uses the same selection on both axes. The head-to-head CSV follows the visible matrix selection.
 
