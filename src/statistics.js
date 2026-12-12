@@ -42,7 +42,10 @@ export function calculateStatistics(matches,filters={}){
 // Tournament achievements are deliberately distinct from match filters and match victories.
 export function tournamentStatistics(data){const rows=new Map(heroes.map(h=>[h.id,{entered:0,completed:0,qualifications:0,groupWins:0,titles:0,placement:metric()}]));
  for(const t of data.tournaments){if(t.status==='draft')continue;const complete=t.stages.every(s=>!s.configurationPending&&s.groups.length>0&&s.groups.every(g=>groupComplete(g,data.matches)))&&!t.stages.some(s=>s.advancePlan&&!childrenOf(t,s).length);for(const id of t.entrantIds){const r=rows.get(id);r.entered++;if(complete)r.completed++;}
-  const terminal=t.stages.filter(s=>!childrenOf(t,s).length);for(const s of t.stages){if(s.qualification)for(const id of s.qualification.selectedIds)rows.get(id).qualifications++;if(s.configurationPending)continue;const m=stageMatches(s,data.matches);for(const g of s.groups){if(!groupComplete(g,m))continue;const ranks=standings(g,s.rules,m,s.rules.crossGroup?s.groups:[g]);for(const r of ranks)add(rows.get(r.id).placement,r.rank);const winners=ranks.filter(r=>r.rank===1);if(winners.length===1){const r=rows.get(winners[0].id);r.groupWins++;if(complete&&terminal.length===1&&terminal[0]===s&&s.groups.length===1)r.titles++;}}}
+  const terminal=t.stages.filter(s=>!childrenOf(t,s).length);for(const s of t.stages){if(s.qualification)for(const id of s.qualification.selectedIds)rows.get(id).qualifications++;if(s.configurationPending)continue;const m=stageMatches(s,data.matches);for(const g of s.groups){if(!groupComplete(g,m))continue;const ranks=standings(g,s.rules,m,s.rules.crossGroup?s.groups:[g]);
+   // Each completed group is one equally weighted sample on a 0–100 scale.
+   for(const r of ranks)if(ranks.length>1)add(rows.get(r.id).placement,(ranks.length-r.rank)/(ranks.length-1)*100);
+   const winners=ranks.filter(r=>r.rank===1);if(winners.length===1){const r=rows.get(winners[0].id);r.groupWins++;if(complete&&terminal.length===1&&terminal[0]===s&&s.groups.length===1)r.titles++;}}}
  }return rows;
 }
 export function seedByElo(stage,matches){const {rows}=calculateStatistics(matches);for(const g of stage.groups)g.entrantIds.sort((a,b)=>rows.get(b).rating-rows.get(a).rating);if(stage.format==='swiss')stage.rules.opening='seededHalves';}
