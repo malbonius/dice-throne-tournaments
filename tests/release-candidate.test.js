@@ -57,7 +57,7 @@ test('JSON backup, individual tournament and recovery filenames retain UTC time 
  const src=read('src/app.js');assert.ok(src.includes("download(data,jsonExportFilename('dt-tournaments-backup'))"));assert.ok(src.includes("download(raw,jsonExportFilename('dt-raw-recovery'))"));assert.ok(src.includes('jsonExportFilename(`dt-tournament-${slug}-${file.tournament.id.slice(0,8)}`,new Date(file.exportedAt))'));
 });
 test('stable release settings identify current integrated functionality',()=>{
- assert.equal(VERSION,'1.0.12');const src=read('src/app.js');assert.ok(src.includes('Version ${VERSION}') && src.includes('Open Dice Throne Offline'));assert.ok(!src.includes('eligible for future Elo'));
+ assert.equal(VERSION,'1.0.13');const src=read('src/app.js');assert.ok(src.includes('Version ${VERSION}') && src.includes('Open Dice Throne Offline'));assert.ok(!src.includes('eligible for future Elo'));
 });
 
 test('scoring explains the active tiebreakers and bye option in their configured order',()=>{
@@ -169,10 +169,11 @@ test('matrix mixes individual characters across sets and exports the same direct
  try{click('export-csv');}
  finally{globalThis.document=originalDocument;}
  const csv=await downloaded.text();
- assert.deepEqual(csv.trim().split('\r\n').slice(1),[
+ assert.deepEqual(csv.trim().split('\r\n').slice(1).map(row=>row.split(',').slice(0,9).join(',')),[
   'barbarian,Barbarian,rogue,Rogue,1,1,0,0,100',
   'thor,Thor,rogue,Rogue,1,1,0,0,100'
  ]);
+ assert.match(csv,/Average winning health/);
  assert.equal(exportCSV(data,'matchups',{opponentIds:[]}).trim().split('\r\n').length,1);
 
  click('pair','barbarian|rogue');
