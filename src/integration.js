@@ -51,6 +51,16 @@
     if (!old || old.type!=='launch' || old.v!==1 || old.ticketId!==t.ticketId || !matchesTicket(t,m) || !matchesTicket(old,m) || old.gameIndex!==t.gameIndex) throw Error('This launch ticket or fixture is no longer available. Open the match manually.');
     return m;
   }
+  // Optional compact telemetry stays inside bridge protocol v1. Older senders
+  // and saved packets remain valid, and no historical values are fabricated.
+  const telemetryFields=Object.freeze(['hpLost','hpGained','lowestHp','prevented','primaryDealt','primaryReceived','returnReceived','sideReceived','upkeepReceived','drawn','played','sold','cardCP','cpGained','cpLost','cpSpent','effectCP','upgrades','turnsTaken','defenceAttempts','activated','failed','offensiveAttempts','offensiveRerolls','declared','emptyRolls']);
+  function validateTelemetry(t) {
+    const count=n=>Number.isSafeInteger(n)&&n>=0&&n<=10000000;
+    const hp=n=>count(n)&&n<=60;
+    const exact=(o,keys)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k));
+    if(!exact(t,['v','players','maxDeficit','timeline','truncated'])||t.v!==1||typeof t.truncated!=='boolean'||!Array.isArray(t.players)||t.players.length!==2||!t.players.every(p=>exact(p,[...telemetryFields,'offensiveFaces','defensiveFaces','activationAttempts','abilities'])&&telemetryFields.every(k=>count(p[k]))&&hp(p.lowestHp)&&Array.isArray(p.offensiveFaces)&&p.offensiveFaces.length===6&&p.offensiveFaces.every(count)&&Array.isArray(p.defensiveFaces)&&p.defensiveFaces.length===6&&p.defensiveFaces.every(count)&&Array.isArray(p.activationAttempts)&&p.activationAttempts.length===4&&p.activationAttempts.every(count)&&Array.isArray(p.abilities)&&p.abilities.length<=16&&new Set(p.abilities.map(r=>r?.[0])).size===p.abilities.length&&p.abilities.every(r=>Array.isArray(r)&&r.length===4&&typeof r[0]==='string'&&r[0].length>0&&r[0].length<=40&&r.slice(1).every(count)))||!Array.isArray(t.maxDeficit)||t.maxDeficit.length!==2||!t.maxDeficit.every(hp)||!Array.isArray(t.timeline)||t.timeline.length<1||t.timeline.length>64||!t.timeline.every((row,i)=>Array.isArray(row)&&row.length===3&&count(row[0])&&hp(row[1])&&hp(row[2])&&(i===0?row[0]===0:row[0]>t.timeline[i-1][0])))throw Error('Invalid match telemetry.');
+    return t;
+  }
   function validateResult(r) {
     if (!validId(r.resultId) || !Array.isArray(r.heroes) || r.heroes.length!==2 || r.heroes[0]===r.heroes[1] || !r.heroes.every(id=>ids.includes(id))) throw Error('Invalid result characters or ID.');
     if (r.link!==null) { validate(r.link,'launch'); if (!r.heroes.every((id,i)=>id===r.link.heroes[i])) throw Error('Result characters do not match the launch.'); }
@@ -63,6 +73,7 @@
     if (r.link && (r.startingHealth===undefined ? r.link.health.some(h=>h!==50) : !r.startingHealth.every((h,i)=>h===r.link.health[i]))) throw Error('Result starting health does not match the launch.');
     if (r.minutes!==undefined && r.minutes!==null && !count(r.minutes)) throw Error('Invalid game duration.');
     if (r.ultimates!==undefined && (!Array.isArray(r.ultimates)||r.ultimates.length!==2||!r.ultimates.every(n=>n===null||count(n)))) throw Error('Invalid ultimate counts.');
+    if(r.telemetry!==undefined){validateTelemetry(r.telemetry);if(r.testUsed)throw Error('Test-mode results must not contain gameplay telemetry.');}
     if (r.outcome==='draw' ? r.health.some(h=>h!==0) : r.health[1-r.heroes.indexOf(r.outcome)]!==0) throw Error('Result does not agree with final health.');
     return r;
   }
@@ -81,5 +92,5 @@
     if (box.pending.some(r=>r.resultId===id)) {box.pending=box.pending.filter(r=>r.resultId!==id);if(!box.handled.includes(id))box.handled.push(id);storage.setItem(outboxKey,JSON.stringify(box));} return box;
   }
   function receipt(resultId) {return validate({v:1,type:'ack',resultId},'ack');}
-  root.DTBridge = Object.freeze({GAME_URL,MANAGER_URL,ids,validate,url,read,eligibility,makeTicket,returnTicket,matchesTicket,remember,verifyReturn,readOutbox,queueResult,handleResult,receipt});
+  root.DTBridge = Object.freeze({validateTelemetry,telemetryFields,GAME_URL,MANAGER_URL,ids,validate,url,read,eligibility,makeTicket,returnTicket,matchesTicket,remember,verifyReturn,readOutbox,queueResult,handleResult,receipt});
 })(globalThis);
