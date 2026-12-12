@@ -780,3 +780,10 @@ Character profiles offer Combined, Wins and Losses for game averages within the 
 
 ## 1.0.12 — Statistics overhaul phases 1–2
 See STATISTICS-OVERHAUL.md. All new metrics are derived, no persisted counters. Existing data formats, bridge, storage, Drive, grouping, ratings and scoring retained. 
+
+## 1.0.13 — Statistics overhaul phase 3 and initial phase 4
+Optional compact bridge-v1 telemetry, schema remains 8. Detailed game fields and
+scope/exclusion semantics specified in STATISTICS-OVERHAUL.md. Existing local
+storage, sync, receipt ownership, tournament progression, and rating calculations
+unchanged. New statistics derive from completed current match records, not
+revisions or persisted counters. Apply over 1.0.12, then update game to 0.53.115.
