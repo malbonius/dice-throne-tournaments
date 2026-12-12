@@ -4,14 +4,18 @@
 
 | Field | Value |
 |---|---|
-| Document status | Manager 1.0.10 group rounds layout |
-| Document revision | 1.49 |
-| Application version | 1.0.10 |
-| Date | 11 December 2026 |
+| Document status | Manager 1.0.11 normalised group finish |
+| Document revision | 1.50 |
+| Application version | 1.0.11 |
+| Date | 12 December 2026 |
 | Target platforms | Android and Windows; mobile-first progressive web app (PWA) |
 | Deployment | GitHub Pages; offline after initial installation and asset caching |
 
 This document is the living technical and functional reference for the project. Update it as features are implemented, decisions change, defects are discovered and releases are prepared. Planned functionality must not be described as implemented until it has been built and tested.
+
+## 1.0.11 normalised group finish
+
+Character profiles replace mean raw group rank with the mean of (group size − final rank) ÷ (group size − 1) × 100 for completed groups. Each group contributes one equally weighted sample regardless of roster size or number of fixtures; the existing standings determine ranks, including ties. Valid groups contain at least two entrants. All-time achievement scope is unchanged, including completed groups in ongoing tournaments; empty samples display a dash. Character statistics CSV exports include the new percentage and sample count. Derived from authoritative saved fixtures, so the change applies retroactively without a schema migration or altering any results, wins or titles.
 
 ## 1.0.10 group rounds layout
 
