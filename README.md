@@ -1,4 +1,4 @@
-# Dice Throne Tournament Manager — 1.0.11
+# Dice Throne Tournament Manager — 1.0.12
 
 **Stable release:** RC1 accepted by the user; Dice Throne Offline 0.53.57 remains the compatible accepted game release. See `system.md` and `1.0-readiness-review.md` for the verification scope.
 
@@ -16,7 +16,11 @@ For updates from 0.7.2 onwards, release ZIPs are **changed-files-only patches**.
 
 Do not open `index.html` by double-clicking; the browser needs an HTTP(S) origin for ES modules, IndexedDB and service workers. For local testing, run `python -m http.server 8000` in the extracted directory and visit `http://localhost:8000`.
 
-## Latest update — 1.0.11
+## Latest update — 1.0.12
+
+Statistics overhaul phases 1–2: historical analytics and a partitioned statistics workspace. See [STATISTICS-OVERHAUL.md](STATISTICS-OVERHAUL.md).
+
+## 1.0.11
 
 **Average group finish** in character statistics is now a normalised percentage: (group size − final rank) ÷ (group size − 1) × 100. Each completed group contributes one sample, including earlier tournaments and qualifying or knockout stages. Shared ranks receive the same score. The character statistics CSV includes the percentage and sample count. Saved records, schema and group-win/title rules are unchanged.
 

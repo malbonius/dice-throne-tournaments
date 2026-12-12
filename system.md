@@ -777,3 +777,6 @@ The preview shows additions and skipped records. Existing IDs keep their local c
 ### 3 December 2026 — game averages and scoring defaults 1.0.3
 
 Character profiles offer Combined, Wins and Losses for game averages within the selected completed matches. Games in a series use their individual outcomes. Combined includes draws. Each metric excludes missing values and reports its sample size. Final health is inapplicable in the Losses view. New tournament scoring defaults to 3 for a win, 0 for a loss, 1 for a draw and 3 for a bye. Stage rules from saved tournaments and templates retain their configured values.
+
+## 1.0.12 — Statistics overhaul phases 1–2
+See STATISTICS-OVERHAUL.md. All new metrics are derived, no persisted counters. Existing data formats, bridge, storage, Drive, grouping, ratings and scoring retained. 
