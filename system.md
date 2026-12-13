@@ -827,3 +827,12 @@ token/source/result, not additive. The status detail hides the old mixed
 Shared removals from main metrics, retaining it in a legacy disclosure.
 Removal actions, card outcomes, global comparisons and directional/removal CSV
 use separate reason-coverage denominators. No storage schema change.
+
+## 1.0.18 — Data-dependent profile choices and hero set groups
+
+Profile-specific filter options omit unrecorded criteria, while covered
+zero values remain meaningful. Profile result fallback is used for export
+as well as UI. Global criteria and backend records are untouched. Character
+profile/history browser groups all heroes into set disclosures with portrait
+buttons; search opens matching groups and preserves explicit open state.
+See tests/profile-data-filters.test.js.

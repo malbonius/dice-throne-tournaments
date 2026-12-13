@@ -262,3 +262,25 @@ and expiry, Time Bomb, Regenerate conversion, old saves and no-op removal.
 Manager tests cover import, validation, legacy coverage, actor/holder credit,
 UI comparisons, CSV, backup revisions and Drive merge/restore. Live PWA and
 actual Drive synchronisation are not exercised by the Node tests.
+
+## 1.0.18 — Data-dependent character profile controls
+
+Manager-only incremental update over 1.0.17, compatible with Offline 0.53.119
+and older packets. Profile card movement rank and type options derive from
+actual card movement records for the hero and current scope, with automatic
+fallback and only movement-bearing cards in the ranked list. Outcome-only
+cards remain separately accessible. Combat outcome and source category,
+dice kind/owner, CP movement, status direction, result, opponent, recorded
+event views and game distributions use available evidence; absent metrics
+are omitted rather than synthesised. Valid measured zeroes and coverage
+information remain visible. Global comparison choices are unchanged; export
+uses the effective available profile result filter. The hero browser shows
+every hero by set in expandable groups, with the existing portrait artwork;
+search expands matching groups and explicit open preferences survive return
+navigation. No telemetry, storage schema or Drive protocol changes.
+
+Validation: Node regression and profile-data-filters tests covering Doctor
+Strange Spell cast versus Ninja, automatic fallback, filtered combat and dice
+sources, empty profiles, valid zeroes, all 45 portraits, disclosure memory,
+search, backup compatibility and offline precache. Actual PWA rendering
+still requires a device smoke test.

@@ -38,5 +38,5 @@ test('global source comparisons and character profiles are navigable; result fil
  click('status');assert.match(ctl.render(),/Choose an individual effect/);click('direction','other');assert.match(ctl.render(),/Evasive/);
  click('detail',JSON.stringify(['other','Evasive']));change('mechanicMetric','Roll success rate');assert.match(ctl.render(),/50/);
  ctl.open('barbarian');click('profile-tab','status');click('direction','other');assert.match(ctl.render(),/1 of 1 games have Phase 5 data/);click('detail',JSON.stringify(['other','Evasive']));assert.match(ctl.render(),/Recorded roll success: 50\.0%/);
- change('mechanicResult','losses');assert.match(ctl.render(),/0 covered games/);
+ change('mechanicResult','losses');assert.doesNotMatch(ctl.render(),/<option value="losses"/);assert.match(ctl.render(),/1 covered games/);
 });

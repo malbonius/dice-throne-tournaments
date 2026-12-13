@@ -64,7 +64,7 @@ test('dashboard renders only current subject and native status list; drilldown, 
  u.click('detail',statusKey('received','Knockdown'));assert.match(u.html(),/Received \(known opponent grant\)/);
  u.click('back');u.click('direction','inflicted');assert.match(u.html(),/Delayed Poison/);
  u.click('direction','other');assert.match(u.html(),/Evasive/);
- u.change('mechanicResult','losses');assert.match(u.html(),/0 covered games/);
+ u.change('mechanicResult','losses');assert.doesNotMatch(u.html(),/<option value="losses"/);
  u.click('home');assert.match(u.html(),/Character profiles/);assert.doesNotMatch(u.html(),/Smoke Bomb/);
 });
 test('all dashboard subjects and their populated detail pages navigate without hidden panels or non-finite values',()=>{
@@ -79,7 +79,7 @@ test('all dashboard subjects and their populated detail pages navigate without h
 });
 test('bounded rankings, searchable picker, custom character selection and filter sheet preserve navigation',()=>{
  const u=controller(dataFixture());
- u.click('global-page','characters');assert.match(u.html(),/45 characters · showing 10/);u.click('more');assert.match(u.html(),/45 characters · showing 20/);u.search('Ninja');assert.match(u.html(),/1 characters · showing 1/);u.click('hero','ninja');u.click('back');assert.match(u.html(),/value="Ninja"/);
+ u.click('global-page','characters');assert.match(u.html(),/45 characters · 7 sets/);assert.equal((u.html().match(/class="stats-character-button|class="stats-list-row stats-character-button/g)??[]).length,45);assert.doesNotMatch(u.html(),/Show 10 more/);u.search('Ninja');assert.match(u.html(),/1 character · 1 set/);u.click('hero','ninja');u.click('back');assert.match(u.html(),/value="Ninja"/);
  u.click('home');u.click('global-page','combat');assert.match(u.html(),/Combat & sources/);assert.doesNotMatch(u.html(),/Source outcome comparison by character/);
  u.change('mechanicSet','custom');u.click('picker','custom');u.search('Ninja','picker');assert.match(u.html(),/Choose characters/);assert.match(u.html(),/data-id="ninja"/);u.click('picker-hero','ninja');u.click('picker-close');assert.match(u.html(),/1 characters · Per covered game/);
  u.click('filters-open');assert.match(u.html(),/aria-modal="true"/);u.change('rating','casual');u.click('filters-close');assert.match(u.html(),/Filters · 1 active/);

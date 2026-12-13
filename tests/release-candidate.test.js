@@ -57,7 +57,7 @@ test('JSON backup, individual tournament and recovery filenames retain UTC time 
  const src=read('src/app.js');assert.ok(src.includes("download(data,jsonExportFilename('dt-tournaments-backup'))"));assert.ok(src.includes("download(raw,jsonExportFilename('dt-raw-recovery'))"));assert.ok(src.includes('jsonExportFilename(`dt-tournament-${slug}-${file.tournament.id.slice(0,8)}`,new Date(file.exportedAt))'));
 });
 test('stable release settings identify current integrated functionality',()=>{
- assert.equal(VERSION,'1.0.17');const src=read('src/app.js');assert.ok(src.includes('Version ${VERSION}') && src.includes('Open Dice Throne Offline'));assert.ok(!src.includes('eligible for future Elo'));
+ assert.equal(VERSION,'1.0.18');const src=read('src/app.js');assert.ok(src.includes('Version ${VERSION}') && src.includes('Open Dice Throne Offline'));assert.ok(!src.includes('eligible for future Elo'));
 });
 
 test('scoring explains the active tiebreakers and bye option in their configured order',()=>{
@@ -115,7 +115,7 @@ test('game averages switch between combined, wins and losses within completed se
  assert.match(controller.render(),/data-id="wins" aria-pressed="true"/);
  assert.deepEqual(metrics(),{'Final health':'8.0 (2)','Final CP':'4.0 (1)',Turns:'15.0 (2)',Minutes:'20.0 (2)',Ultimates:'1.0 (2)'});
  switchTo('losses');
- assert.deepEqual(metrics(),{'Final health':'N/A','Final CP':'2.0 (1)',Turns:'12.0 (1)',Minutes:'14.0 (1)',Ultimates:'0.0 (1)'});
+ assert.deepEqual(metrics(),{'Final CP':'2.0 (1)',Turns:'12.0 (1)',Minutes:'14.0 (1)',Ultimates:'0.0 (1)'});
  switchTo('combined');
  assert.equal(metrics().Turns,'16.5 (4)');
 });

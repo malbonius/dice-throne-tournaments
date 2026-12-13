@@ -1,4 +1,4 @@
-# Dice Throne Tournament Manager — 1.0.17
+# Dice Throne Tournament Manager — 1.0.18
 
 **Stable release:** RC1 accepted by the user; Dice Throne Offline 0.53.57 remains the compatible accepted game release. See `system.md` and `1.0-readiness-review.md` for the verification scope.
 
@@ -16,7 +16,19 @@ For updates from 0.7.2 onwards, release ZIPs are **changed-files-only patches**.
 
 Do not open `index.html` by double-clicking; the browser needs an HTTP(S) origin for ES modules, IndexedDB and service workers. For local testing, run `python -m http.server 8000` in the extracted directory and visit `http://localhost:8000`.
 
-## Latest update — 1.0.17 (reason-specific token removals)
+## Latest update — 1.0.18 (profile data filters and set browser)
+
+Apply over 1.0.17. Offline 0.53.119 is unchanged. Character profile
+criteria now derive from the recorded data for the selected hero, match
+filters and result. Card ranking only offers recorded movement types and
+shows cards with that movement. Other profile selectors likewise avoid
+unavailable data; invalid inherited selections fall back to valid options.
+Measured zeroes (for example no failed abilities in a recorded sample) remain
+valid. The character profile browser uses collapsible set groups with
+portrait/name buttons for all 45 heroes, searchable by hero or set. Global
+comparison criteria and stored data are unchanged.
+
+## 1.0.17 (reason-specific token removals)
 
 Apply over 1.0.16, then update Offline to 0.53.119. Individual status pages
 separate confirmed spends, natural resolution/expiry, removals by self and
