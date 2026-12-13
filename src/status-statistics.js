@@ -76,7 +76,7 @@ export const nativeStatuses={
  "duelist": [
   "Guard Break"
  ],
- "forgemaster": [],
+ "forgemaster": ["Gold Helmet","Diamond Helmet","Ultimanium Helmet","Gold Shield","Diamond Shield","Ultimanium Shield"],
  "sun-elf": [
   "Charged Gem"
  ],
@@ -171,6 +171,8 @@ export const nativeStatuses={
   "Onomatopoeia"
  ]
 };
+export const armourNames=Object.freeze([...nativeStatuses.forgemaster]);
+export const isArmourEffect=name=>armourNames.includes(name);
 export const adverseStatuses=new Set(["Entangle", "Blind", "Concussion", "Targeted", "Burn", "Knockdown", "Poison", "Delayed Poison", "Barbed Vine", "Powder Keg", "Wither", "Parlay", "Nanite", "Blinding Light", "Bleed", "Bounty", "Shame", "Constrict", "Decrep-ify", "Prey", "Hex", "Wound", "Disarm", "Sun Marked", "Time Bomb", "Crimson Bands", "Reality Warp", "Webbed", "Focus Fire", "Disruption", "Dice Cube", "Phoenix Burn", "Paralyze", "Influence", "Coal", "Spellbound", "Cursed Doubloon"]);
 
 export const statusDirections=[['own','Own effects'],['inflicted','Inflicted on opponents / benefits'],['received','Received effects'],['other','Other acquired / uncertain'],['removed','Removal actions']];
@@ -190,10 +192,11 @@ export function statusDirection(hero,token,metric){
  return 'other';
 }
 export function collectStatusDirections(out,d,seat,hero,categories,metrics){
- const seen=new Set();
+ const seen=new Set(),seenMetric=new Set();
  function add(direction,name,metric,amount,count){
-  const key=statusKey(direction,name),r=out.statusRows.get(key)??{direction,name,games:0,totals:{},events:{}};
+  const key=statusKey(direction,name),r=out.statusRows.get(key)??{direction,name,games:0,totals:{},events:{},metricGames:{}};
   r.totals[metric]=(r.totals[metric]??0)+amount;r.events[metric]=(r.events[metric]??0)+count;
+  const meter=JSON.stringify([key,metric]);if(!seenMetric.has(meter)){r.metricGames[metric]=(r.metricGames[metric]??0)+1;seenMetric.add(meter);}
   if(!seen.has(key)){seen.add(key);r.games++;}
   out.statusRows.set(key,r);
  }

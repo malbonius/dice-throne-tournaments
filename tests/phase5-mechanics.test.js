@@ -40,3 +40,38 @@ test('global source comparisons and character profiles are navigable; result fil
  ctl.open('barbarian');click('profile-tab','status');click('direction','other');assert.match(ctl.render(),/1 of 1 games have Phase 5 data/);click('detail',JSON.stringify(['other','Evasive']));assert.match(ctl.render(),/Recorded roll success: 50\.0%/);
  change('mechanicResult','losses');assert.doesNotMatch(ctl.render(),/<option value="losses"/);assert.match(ctl.render(),/1 covered games/);
 });
+
+test('Forgemaster material outcomes are visible in both views without double-counting, with separate historic coverage',()=>{
+ const names=['Gold Helmet','Diamond Helmet','Ultimanium Helmet','Gold Shield','Diamond Shield','Ultimanium Shield'];
+ const stock=names.flatMap((_,i)=>[[0,0,i,0,0,1],[0,0,i,1,[1,5].includes(i)?1:0,1]]);
+ const tracked={...packet,resultId:'forge-tracked',heroes:['forgemaster','barbarian'],outcome:'forgemaster',starterId:'barbarian',gameVersion:'0.53.123',telemetryMechanics:{v:1,names,rows:b.packDetailRows([...stock,[0,0,1,21,4,1],[0,0,1,12,4,1],[1,0,1,13,4,1],[0,0,5,22,4,1],[0,0,5,11,3,1]],6)}};
+ const historical={...tracked,resultId:'forge-old',gameVersion:'0.53.122',telemetryMechanics:{v:1,names:['Helmet tier','Shield tier'],rows:b.packDetailRows([[0,1,0,0,0,1],[0,1,0,1,2,1],[0,1,0,2,2,2],[0,1,1,0,0,1],[0,1,1,1,3,1],[0,1,1,2,3,3]],6)}};
+ const unused={...tracked,resultId:'forge-none',outcome:'barbarian',health:[0,10],telemetry:{...tracked.telemetry,timeline:[[0,50,50],[4,0,10]]},telemetryMechanics:{v:1,names,rows:b.packDetailRows(names.flatMap((_,i)=>[[0,0,i,0,0,1],[0,0,i,1,0,1]]),6)}};
+ const data=empty();for(const result of [tracked,historical,unused])commitResult(data,storage,b.validate(result,'result'));
+ const restored=validateBackup(JSON.parse(JSON.stringify(data)));assert.ok(sameRecords(restored,data));
+ const all=calculateStatistics(restored.matches),forge=all.rows.get('forgemaster'),foe=all.rows.get('barbarian'),out=forge.mechanics;
+ assert.equal(out.games,3);assert.equal(out.armourOwn.games,2);assert.equal(out.armourOwn.turns,4);
+ const helm=out.rows.get(rowKey('Status effect','Diamond Helmet')),shield=out.rows.get(rowKey('Status effect','Ultimanium Shield'));
+ assert.equal(helm.totals['Ending stock'],2);assert.equal(helm.totals['Damage dealt'],4);assert.equal(shield.totals['Damage prevented'],3);
+ assert.equal(out.rows.has(rowKey('Hero mechanic','Helmet tier')),false);
+ assert.equal(out.rows.has(rowKey('Status effect','Gold Helmet')),false,'zero-only stock must not clutter the profile');
+ assert.equal(out.statusRows.get(JSON.stringify(['own','Diamond Helmet'])).totals['Damage dealt'],4);
+ assert.equal(foe.mechanics.statusRows.get(JSON.stringify(['received','Diamond Helmet'])).totals['Damage received'],4);
+ assert.equal(foe.mechanics.armourReceived.games,2);
+ assert.equal(sourceComparison(out).find(x=>x.category==='Status effect').totals['Damage dealt'],4);
+ assert.equal(sourceComparison(out).find(x=>x.category==='Status effect').totals['Damage prevented'],3);
+ assert.equal(out.byResult.losses.armourOwn.games,1);
+ const csv=exportCSV(restored,'mechanics');
+ assert.match(csv,/forgemaster,Forgemaster,combined,2,4,Status effect,Diamond Helmet,1,Damage dealt,4,1,2,1/);
+ assert.match(csv,/forgemaster,Forgemaster,combined,3,6,Status effect,Diamond Helmet,2,Ending stock,2,2/);
+ assert.doesNotMatch(csv,/Helmet tier|Shield tier/);
+ assert.match(exportCSV(restored,'statusEffects'),/Own effects,Ultimanium Shield,1,Damage prevented,3,1,1.5/);
+ assert.match(exportCSV(restored,'games'),/Helmet tier/,'preserve historic raw telemetry');
+ const events={},root={addEventListener:(type,fn)=>events[type]=fn,querySelector:()=>null};
+ const ctl=statsController({root,getData:()=>restored,refresh(){},isActive:()=>true});
+ const click=(action,id)=>events.click({target:{closest:()=>({dataset:{statsAction:action,id}})}});
+ ctl.open('forgemaster');click('profile-tab','mechanics');assert.match(ctl.render(),/Diamond Helmet/);assert.match(ctl.render(),/Ultimanium Shield/);assert.doesNotMatch(ctl.render(),/Gold Helmet|Helmet tier/);
+ click('detail',rowKey('Status effect','Diamond Helmet'));assert.match(ctl.render(),/Return damage \(nominal\)/);assert.match(ctl.render(),/2 covered games/);
+ ctl.open('forgemaster');click('profile-tab','status');assert.match(ctl.render(),/Diamond Helmet/);click('detail',JSON.stringify(['own','Ultimanium Shield']));assert.match(ctl.render(),/Damage prevented/);
+ ctl.open('barbarian');click('profile-tab','mechanics');assert.doesNotMatch(ctl.render(),/Diamond Helmet/);
+});

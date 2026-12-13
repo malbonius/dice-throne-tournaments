@@ -4,10 +4,10 @@
 
 | Field | Value |
 |---|---|
-| Document status | Manager 1.0.11 normalised group finish |
-| Document revision | 1.50 |
-| Application version | 1.0.11 |
-| Date | 12 December 2026 |
+| Document status | Manager 1.0.19 Forgemaster armour statistics |
+| Document revision | 1.51 |
+| Application version | 1.0.19 |
+| Date | 13 December 2026 |
 | Target platforms | Android and Windows; mobile-first progressive web app (PWA) |
 | Deployment | GitHub Pages; offline after initial installation and asset caching |
 
@@ -836,3 +836,15 @@ as well as UI. Global criteria and backend records are untouched. Character
 profile/history browser groups all heroes into set disclosures with portrait
 buttons; search opens matching groups and preserves explicit open state.
 See tests/profile-data-filters.test.js.
+
+
+## 1.0.19 — Forgemaster armour statistics
+
+Named armour stock rows and nominal/settled outcomes are native Status effects.
+The Manager derives a Hero mechanics projection of the same own-armour rows;
+Combat and the raw mechanic CSV remain single-counted. All six start-stock
+rows are the per-game coverage marker, with zero-only unused pieces hidden.
+Metric coverage counts armour-aware matches rather than all Phase 5 matches.
+Legacy numeric tiers are projected only to exact known start/end materials,
+with their original raw data retained. No wire, storage, backup or Drive
+format change. See STATISTICS-OVERHAUL.md and tests/phase5-mechanics.test.js.

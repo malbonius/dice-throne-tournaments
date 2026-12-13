@@ -284,3 +284,17 @@ Strange Spell cast versus Ninja, automatic fallback, filtered combat and dice
 sources, empty profiles, valid zeroes, all 45 portraits, disclosure memory,
 search, backup compatibility and offline precache. Actual PWA rendering
 still requires a device smoke test.
+
+
+## 1.0.19 — Forgemaster armour
+
+Offline 0.53.123 records new matches with the six material-specific Status
+effect stock endpoints (including zeroes as explicit coverage evidence).
+Manager derives per-material activity, nominal effects and attributable
+settled outcomes, retaining mixed pools. Armour names are native Own
+effects; the same rows are projected into Hero mechanics without summing
+them twice in Combat or CSV. The opponent sees named received helmet damage.
+Outcome denominators use only armour-covered games. Historical numeric tier
+rows can supply known starting and ending materials per game, but cannot
+supply damage, prevention or upgrade sequence; raw packets remain unchanged.
+Zero-only unused materials do not create profile entries.

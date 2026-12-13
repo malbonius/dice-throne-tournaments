@@ -1,4 +1,4 @@
-# Dice Throne Tournament Manager — 1.0.18
+# Dice Throne Tournament Manager — 1.0.19
 
 **Stable release:** RC1 accepted by the user; Dice Throne Offline 0.53.57 remains the compatible accepted game release. See `system.md` and `1.0-readiness-review.md` for the verification scope.
 
@@ -16,17 +16,18 @@ For updates from 0.7.2 onwards, release ZIPs are **changed-files-only patches**.
 
 Do not open `index.html` by double-clicking; the browser needs an HTTP(S) origin for ES modules, IndexedDB and service workers. For local testing, run `python -m http.server 8000` in the extracted directory and visit `http://localhost:8000`.
 
-## Latest update — 1.0.18 (profile data filters and set browser)
+## Latest update — 1.0.19 (Forgemaster armour statistics)
 
-Apply over 1.0.17. Offline 0.53.119 is unchanged. Character profile
-criteria now derive from the recorded data for the selected hero, match
-filters and result. Card ranking only offers recorded movement types and
-shows cards with that movement. Other profile selectors likewise avoid
-unavailable data; invalid inherited selections fall back to valid options.
-Measured zeroes (for example no failed abilities in a recorded sample) remain
-valid. The character profile browser uses collapsible set groups with
-portrait/name buttons for all 45 heroes, searchable by hero or set. Global
-comparison criteria and stored data are unchanged.
+Apply over 1.0.18 and use Dice Throne Offline 0.53.123 for new armour
+outcomes. Gold, Diamond and Ultimanium helmets and shields appear in
+Forgemaster's Hero mechanics and Own effects, with recorded nominal return
+damage/prevention and attributable settled outcomes. The opponent's received
+helmet damage is shown in Received effects. Both views use the same
+canonical Status effect rows; combat totals are not duplicated. Armour
+outcome rates exclude games without the new coverage; older numeric tier
+records supply known starting/ending materials only, not inferred outcomes.
+Unused materials are hidden. CSV exports respect the matching coverage.
+Historical results, backup and sync formats remain unchanged.
 
 ## Optional Google Drive backup
 
@@ -47,6 +48,7 @@ For detailed statistics changes and interpretation, see [STATISTICS-OVERHAUL.md]
 
 | Version | Summary |
 |---|---|
+| 1.0.18 | Filtered profile criteria to recorded data and grouped all 45 portrait buttons into searchable collapsible character sets. |
 | 1.0.17 | Separated confirmed spends, natural resolution/expiry, deliberate removals, transfers and unclassified decreases; added removal-source comparisons and CSV coverage with Offline 0.53.119. |
 | 1.0.16 | Phase 6 mobile-first statistics redesign: subject dashboard, focused detail pages, searchable selectors and filters, and separate native, inflicted, received and uncertain effects. |
 | 1.0.15 | Phase 5 status, resource and source-outcome comparisons, token roll success, covered-game/turn rates and mechanic CSV exports; paired with Offline 0.53.118. |
