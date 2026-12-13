@@ -61,6 +61,44 @@
     if(!exact(t,['v','players','maxDeficit','timeline','truncated'])||t.v!==1||typeof t.truncated!=='boolean'||!Array.isArray(t.players)||t.players.length!==2||!t.players.every(p=>exact(p,[...telemetryFields,'offensiveFaces','defensiveFaces','activationAttempts','abilities'])&&telemetryFields.every(k=>count(p[k]))&&hp(p.lowestHp)&&Array.isArray(p.offensiveFaces)&&p.offensiveFaces.length===6&&p.offensiveFaces.every(count)&&Array.isArray(p.defensiveFaces)&&p.defensiveFaces.length===6&&p.defensiveFaces.every(count)&&Array.isArray(p.activationAttempts)&&p.activationAttempts.length===4&&p.activationAttempts.every(count)&&Array.isArray(p.abilities)&&p.abilities.length<=16&&new Set(p.abilities.map(r=>r?.[0])).size===p.abilities.length&&p.abilities.every(r=>Array.isArray(r)&&r.length===4&&typeof r[0]==='string'&&r[0].length>0&&r[0].length<=40&&r.slice(1).every(count)))||!Array.isArray(t.maxDeficit)||t.maxDeficit.length!==2||!t.maxDeficit.every(hp)||!Array.isArray(t.timeline)||t.timeline.length<1||t.timeline.length>64||!t.timeline.every((row,i)=>Array.isArray(row)&&row.length===3&&count(row[0])&&hp(row[1])&&hp(row[2])&&(i===0?row[0]===0:row[0]>t.timeline[i-1][0])))throw Error('Invalid match telemetry.');
     return t;
   }
+  // URL-safe variable-width integer encoding. Full ordered dice histories can
+  // travel in the normal bridge; unusually large results use an offline JSON file.
+  const detailAlphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+  const detailDiceKinds=Object.freeze(['offensive','offensiveReroll','defence','supplementary','reactiveReroll','change']);
+  const detailCPKinds=Object.freeze(['gain','card','dice','effect','forced']);
+  const detailCardKinds=Object.freeze(['draw','play','sell','discard','retrieve','search','install','returnDeck','store','release','deckDiscard','recycle','reveal','spellCast','rejectDraw','rejectUse','rejectDiscard','rejectRecycle']);
+  const detailDamageKinds=Object.freeze(['primary','return','side','upkeep','healthTransfer']);
+  const detailCount=n=>Number.isSafeInteger(n)&&n>=0&&n<=10000000;
+  function packDetailRows(rows,width){
+    let result='';
+    for(const row of rows){if(!Array.isArray(row)||row.length!==width||!row.every(detailCount))throw Error('Invalid detail row.');
+      for(let v of row){while(v>=32){result+=detailAlphabet[(v%32)+32];v=Math.floor(v/32);}result+=detailAlphabet[v];}}
+    return result;
+  }
+  function unpackDetailRows(value,width,limit=100000){
+    if(typeof value!=='string'||value.length>2000000)throw Error('Invalid detailed telemetry encoding.');
+    const rows=[];let row=[],n=0,mul=1,parts=0;
+    for(const ch of value){const c=detailAlphabet.indexOf(ch);if(c<0||++parts>5)throw Error('Invalid detailed telemetry encoding.');
+      n+=(c%32)*mul;if(c>=32){mul*=32;continue;}
+      if(!detailCount(n)||(parts>1&&c===0))throw Error('Invalid detailed telemetry number.');
+      row.push(n);if(row.length===width){rows.push(row);if(rows.length>limit)throw Error('Too many detailed telemetry rows.');row=[];}
+      n=0;mul=1;parts=0;
+    }
+    if(parts||row.length)throw Error('Incomplete detailed telemetry row.');
+    return rows;
+  }
+  function validateDetail(d){
+    if(!d||typeof d!=='object'||Array.isArray(d)||d.v!==1||Object.keys(d).length!==7||!['sources','dice','damage','components','cards','cp'].every(k=>Object.hasOwn(d,k))||!Array.isArray(d.sources)||d.sources.length>512||d.sources.some(s=>typeof s!=='string'||!s.length||s.length>80)||new Set(d.sources).size!==d.sources.length)throw Error('Invalid detailed telemetry.');
+    const source=i=>i<d.sources.length;
+    const dice=unpackDetailRows(d.dice,8),damage=unpackDetailRows(d.damage,8,10000),components=unpackDetailRows(d.components,5,10000),cards=unpackDetailRows(d.cards,5,5000),cp=unpackDetailRows(d.cp,5,5000);
+    let turn=0;for(const [t,k,o,a,b,f,i,s] of dice){if(t<turn||k>=detailDiceKinds.length||o>2||a>2||b>100||f<1||f>(k===5?100:6)||i>100||!source(s)||([0,2,3].includes(k)&&b!==0))throw Error('Invalid dice history.');turn=t;}
+    if(damage.some(([r,o,k,s,g,n,h,count])=>r>1||o>2||k>=detailDamageKinds.length||!source(s)||!count))throw Error('Invalid damage breakdown.');
+    if(components.some(([r,o,k,s,n])=>r>1||o>2||k>=detailDamageKinds.length||!source(s)||!n))throw Error('Invalid damage component.');
+    if(cards.some(([p,k,id,n,s])=>p>1||k>=detailCardKinds.length||id<1||id>100||!n||!source(s)))throw Error('Invalid card movement.');
+    if(cp.some(([p,k,s,n,count])=>p>1||k>=detailCPKinds.length||!source(s)||!n||!count))throw Error('Invalid CP movement.');
+    return d;
+  }
+  function decodeDetail(d){validateDetail(d);return {sources:d.sources,dice:unpackDetailRows(d.dice,8),damage:unpackDetailRows(d.damage,8),components:unpackDetailRows(d.components,5),cards:unpackDetailRows(d.cards,5),cp:unpackDetailRows(d.cp,5)};}
   function validateResult(r) {
     if (!validId(r.resultId) || !Array.isArray(r.heroes) || r.heroes.length!==2 || r.heroes[0]===r.heroes[1] || !r.heroes.every(id=>ids.includes(id))) throw Error('Invalid result characters or ID.');
     if (r.link!==null) { validate(r.link,'launch'); if (!r.heroes.every((id,i)=>id===r.link.heroes[i])) throw Error('Result characters do not match the launch.'); }
@@ -74,6 +112,7 @@
     if (r.minutes!==undefined && r.minutes!==null && !count(r.minutes)) throw Error('Invalid game duration.');
     if (r.ultimates!==undefined && (!Array.isArray(r.ultimates)||r.ultimates.length!==2||!r.ultimates.every(n=>n===null||count(n)))) throw Error('Invalid ultimate counts.');
     if(r.telemetry!==undefined){validateTelemetry(r.telemetry);if(r.testUsed)throw Error('Test-mode results must not contain gameplay telemetry.');}
+    if(r.telemetryDetail!==undefined){if(!r.telemetry||r.testUsed)throw Error('Detailed telemetry requires a non-Test game and base telemetry.');validateDetail(r.telemetryDetail);}
     if (r.outcome==='draw' ? r.health.some(h=>h!==0) : r.health[1-r.heroes.indexOf(r.outcome)]!==0) throw Error('Result does not agree with final health.');
     return r;
   }
@@ -92,5 +131,5 @@
     if (box.pending.some(r=>r.resultId===id)) {box.pending=box.pending.filter(r=>r.resultId!==id);if(!box.handled.includes(id))box.handled.push(id);storage.setItem(outboxKey,JSON.stringify(box));} return box;
   }
   function receipt(resultId) {return validate({v:1,type:'ack',resultId},'ack');}
-  root.DTBridge = Object.freeze({validateTelemetry,telemetryFields,GAME_URL,MANAGER_URL,ids,validate,url,read,eligibility,makeTicket,returnTicket,matchesTicket,remember,verifyReturn,readOutbox,queueResult,handleResult,receipt});
+  root.DTBridge = Object.freeze({validateTelemetry,telemetryFields,packDetailRows,unpackDetailRows,validateDetail,decodeDetail,detailDiceKinds,detailCardKinds,detailDamageKinds,detailCPKinds,GAME_URL,MANAGER_URL,ids,validate,url,read,eligibility,makeTicket,returnTicket,matchesTicket,remember,verifyReturn,readOutbox,queueResult,handleResult,receipt});
 })(globalThis);

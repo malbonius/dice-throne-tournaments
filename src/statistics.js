@@ -3,6 +3,7 @@ import {heroes,heroById} from './catalogue.js';
 import {seriesResult} from './matches.js';
 import {standings,groupComplete} from './swiss.js';
 import {stageMatches,childrenOf} from './stages.js';
+import {newEventStats,accumulateEventStats,decodeEventDetail} from './event-statistics.js';
 export const TELEMETRY_FIELDS=[...globalThis.DTBridge.telemetryFields,'maxDeficit'];
 const telemetryMetrics=()=>Object.fromEntries(TELEMETRY_FIELDS.map(k=>[k,metric()]));
 export const ELO_START=1500,ELO_K=32;
@@ -14,7 +15,7 @@ export const average=m=>m.count?m.sum/m.count:null;
 export const winRate=r=>r.played?r.wins/r.played:null;
 export const scoreRate=r=>r.played?(r.wins+r.draws/2)/r.played:null;
 function count(r,result){r.played++;r[result]++;}
-function fresh(id){return {id,...record(),games:record(),first:record(),second:record(),byOpponent:new Map(),byOpponentGames:new Map(),bySet:new Map(),byFormat:new Map(),expectedScore:metric(),actualScore:metric(),healthSamples:[],gameSamples:[],telemetry:telemetryMetrics(),telemetryGames:0,diceFaces:[0,0,0,0,0,0],defensiveFaces:[0,0,0,0,0,0],activationAttempts:[0,0,0,0],telemetryByResult:{wins:telemetryMetrics(),losses:telemetryMetrics(),draws:telemetryMetrics()},healthTrajectories:[],abilityBreakdown:new Map(),winningHealth:metric(),...gameMetrics(),gameMetricsByResult:{wins:gameMetrics(),losses:gameMetrics()},opponentRating:metric(),recent:[],streak:0,longestWinStreak:0,rating:ELO_START,ratedPlayed:0,ratingHistory:[]};}
+function fresh(id){return {id,...record(),games:record(),first:record(),second:record(),byOpponent:new Map(),byOpponentGames:new Map(),bySet:new Map(),byFormat:new Map(),expectedScore:metric(),actualScore:metric(),healthSamples:[],gameSamples:[],telemetry:telemetryMetrics(),telemetryGames:0,events:newEventStats(),diceFaces:[0,0,0,0,0,0],defensiveFaces:[0,0,0,0,0,0],activationAttempts:[0,0,0,0],telemetryByResult:{wins:telemetryMetrics(),losses:telemetryMetrics(),draws:telemetryMetrics()},healthTrajectories:[],abilityBreakdown:new Map(),winningHealth:metric(),...gameMetrics(),gameMetricsByResult:{wins:gameMetrics(),losses:gameMetrics()},opponentRating:metric(),recent:[],streak:0,longestWinStreak:0,rating:ELO_START,ratedPlayed:0,ratingHistory:[]};}
 export function completionDate(m){return m.games.reduce((max,g)=>Math.max(max,Date.parse(g.playedAt)), -Infinity);}
 // Calendar filters use local dates; the end date is inclusive.
 export function localDay(timestamp){const d=new Date(timestamp);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
@@ -37,7 +38,7 @@ export const initiativeGap=r=>r.first.played&&r.second.played?winRate(r.first)-w
 export function rollingForm(r,n=10){return r.recent.map((e,i)=>{const slice=r.recent.slice(Math.max(0,i-n+1),i+1);return {...e,count:slice.length,winRate:slice.filter(d=>d.result==='wins').length/slice.length};});}
 export function calculateStatistics(matches,filters={},tournaments=[]){
  const rows=new Map(heroes.map(h=>[h.id,fresh(h.id)])), selected=completedMatches(matches,filters);
- const expectations=historicalExpectations(matches),formats=new Map(tournaments.flatMap(t=>t.stages.map(s=>[s.id,s.format])));
+ const decoded=new WeakMap(),expectations=historicalExpectations(matches),formats=new Map(tournaments.flatMap(t=>t.stages.map(s=>[s.id,s.format])));
  for(const m of selected){const [a,b]=m.entrantIds.map(id=>rows.get(id)),outcome=seriesResult(m).outcome,date=completionDate(m);const expected=1/(1+10**((b.rating-a.rating)/400));const delta=ELO_K*((outcome==='draw'?.5:outcome===a.id?1:0)-expected);const ratings=[a.rating,b.rating];
   for(const [i,r] of [a,b].entries()){const other=i?a:b,res=resultFor(outcome,r.id);count(r,res);count(bucket(r.byOpponent,other.id),res);count(bucket(r.bySet,heroById.get(other.id).setId),res);count(bucket(r.byFormat,m.context?(formats.get(m.context.stageId)??'Unknown tournament format'):'Standalone'),res);if(m.rated){add(r.expectedScore,expectations.get(m.id)[i]);add(r.actualScore,res==='wins'?1:res==='draws'?.5:0);}r.recent.push({matchId:m.id,opponentId:other.id,result:res,date,scope:m.context?'tournament':'standalone',rated:m.rated});r.streak=res==='wins'?Math.max(0,r.streak)+1:res==='losses'?Math.min(0,r.streak)-1:0;r.longestWinStreak=Math.max(r.longestWinStreak,r.streak);
    if(m.rated){add(r.opponentRating,ratings[1-i]);r.rating+=i?-delta:delta;r.ratedPlayed++;r.ratingHistory.push({matchId:m.id,date,opponentId:other.id,rating:r.rating,change:i?-delta:delta});}
@@ -49,6 +50,10 @@ export function calculateStatistics(matches,filters={},tournaments=[]){
     if(gr==='wins')add(pair.winningHealth,g.health[i]);
     for(const [k,v] of Object.entries({turns:g.turns,minutes:g.minutes,health:g.health[i],cp:g.cp[i],ultimates:g.ultimates[i],ultimateGames:Number.isFinite(g.ultimates[i])?Number(g.ultimates[i]>0):null}))add(pair[k],v);
     r.gameSamples.push({result:gr,health:g.health[i],margin:Number.isFinite(g.health[i])&&Number.isFinite(g.health[1-i])?g.health[i]-g.health[1-i]:null,cp:g.cp[i],turns:g.turns,minutes:g.minutes});
+    if(g.telemetryDetail&&!g.telemetryExcluded){
+     let d=decoded.get(g);if(!d){d=decodeEventDetail(g.telemetryDetail);decoded.set(g,d);}
+     accumulateEventStats(r.events,d,i,{id:m.id+':'+gameIndex,date:Date.parse(g.playedAt),opponentId:other.id,outcome:gr});
+    }
     if(g.telemetry&&!g.telemetryExcluded){
      const t=g.telemetry,p=t.players[i];r.telemetryGames++;
      for(const k of TELEMETRY_FIELDS){const value=k==='maxDeficit'?t.maxDeficit[i]:p[k];add(r.telemetry[k],value);add(r.telemetryByResult[gr][k],value);}
