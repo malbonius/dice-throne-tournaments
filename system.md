@@ -797,3 +797,12 @@ transfer section accepts full result JSON through the existing result review
 and ticket/duplicate/receipt logic for records too big for URL handover.
 Old summary-only and missing data are excluded from detailed sample counts.
 See STATISTICS-OVERHAUL.md. Update Manager before game 0.53.116.
+
+## 1.0.15 — Phase 5 mechanic analytics
+
+Optional telemetryMechanics is copied by result-import and notes-only edit,
+validated in match snapshots and retained in revision/backup/Drive flows.
+It has its own sample coverage, never inferred from the prior phases. Module
+src/mechanic-statistics.js aggregates six-column rows by source, outcome and
+hero. Character profile and global Status effects & sources navigation and
+CSV are implemented. See STATISTICS-OVERHAUL.md for attribution caveats.

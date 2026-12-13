@@ -1,4 +1,4 @@
-# Dice Throne Tournament Manager — 1.0.14
+# Dice Throne Tournament Manager — 1.0.15
 
 **Stable release:** RC1 accepted by the user; Dice Throne Offline 0.53.57 remains the compatible accepted game release. See `system.md` and `1.0-readiness-review.md` for the verification scope.
 
@@ -16,7 +16,16 @@ For updates from 0.7.2 onwards, release ZIPs are **changed-files-only patches**.
 
 Do not open `index.html` by double-clicking; the browser needs an HTTP(S) origin for ES modules, IndexedDB and service workers. For local testing, run `python -m http.server 8000` in the extracted directory and visit `http://localhost:8000`.
 
-## Latest update — 1.0.14
+## Latest update — 1.0.15 (Phase 5)
+
+Apply over 1.0.14 and use Dice Throne Offline 0.53.118 for new Phase 5 games.
+New Status effects & sources sections in global statistics and character
+profiles compare settled source outcomes, token/resource activity, roll
+success and covered-game/own-turn rates. CSV and raw game exports include the
+optional mechanic packet. Existing records, ratings, filters and backup/Drive
+protocol remain compatible; no migration or historical reconstruction.
+
+## 1.0.14
 
 Phase 4 event statistics paired with Dice Throne Offline 0.53.116. Adds profile
 Event statistics, selectable complete per-game dice histories, named damage

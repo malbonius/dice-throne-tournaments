@@ -154,3 +154,38 @@ Next: Phase 5 hero-specific resource/status analytics, with individual hero
 mechanics audited separately. Authoritative event source attribution remains
 unknown wherever the rules engine does not expose an unambiguous owner or
 shared mitigation allocation.
+
+# Phase 5 — Manager 1.0.15 + Offline 0.53.118
+
+Install Manager first over 1.0.14, then Offline over 0.53.117. New non-Test
+games include a compact, optional mechanic packet alongside Phase 3 and
+Phase 4 data. Previous games remain counted in ordinary statistics, but not
+in Phase 5 denominators. Pre-update in-progress games remain Phase 4 only.
+
+- Global Statistics → Status effects & sources: per-character source totals
+  per covered game, individual token/mechanic selection, result/set filters,
+  game/turn rates and known roll-success rates.
+- Character profile → Status effects & sources: source table and individual
+  status/resource metrics, totals, game/turn rates and exported CSV.
+- Starting/ending resources and observed net increases/decreases are distinct
+  from explicit shared grants/removals and confirmed spends. Known inflictions
+  use only a supplied grant owner. Missing owner is not inferred. A universal
+  utilisation percentage is deliberately withheld because not all paths have
+  transaction-level provenance. Negative token success means the adverse
+  effect triggered against its holder.
+- Confirmed outcome hooks include Blind, Blinding Light, Evasive, Smoke Bomb,
+  Flight, Mesmerize, Cleanse, Status Effect/Support rerolls, Blood Power,
+  Wellspring, Regenerate, Egg Nog, Donut, Strength of the Ocean, plus audited
+  bonuses and separate hero resources. Unknown/custom paths remain labelled
+  unclassified. Combined damage includes modifiers; nominal bonuses must not
+  be added to settled damage. Side damage retains its existing broader name.
+- File transfer fallback and outbox retain the complete validated packet. Game
+  CSV contains the raw mechanic JSON; mechanic CSV gives derived metrics.
+  Existing backup schema, sync and results remain unchanged. Corrections
+  exclude the whole telemetry packet where appropriate, retaining it in
+  revision history.
+
+Verification: game engine test suite including all-hero packet, cap, grant,
+settlement, avoidance and old-save tests; Manager import, validation,
+duplicate, results, CSV, UI, backup/merge and offline asset tests. Live Drive
+and installed browser/PWA behaviour still require a real-device smoke test.
