@@ -233,3 +233,32 @@ backup/revisions, import and offline asset checks). A live narrow-viewport
 browser smoke test could not run in the execution environment because both
 installed Chromium and Playwright browser binaries were absent. Verify
 installed Android Brave/Windows Firefox rendering and real Drive sync on device.
+
+# Reason-specific removal tracking — Manager 1.0.17 / Offline 0.53.119
+
+Install Manager over 1.0.16 first, then Offline over 0.53.118. New games have
+their own validated optional removal packet. All prior telemetry and history
+are preserved and older in-progress games continue with their prior coverage.
+
+Status detail shows reason-specific removal counts and covered-game/own-turn
+rates. Shared removals is retained only in the legacy detail and original CSV.
+The new Removal actions direction offers token and removal source views:
+deliberate own-token removals and deliberate opponent-token removals are
+credited to the acting hero. The holder's removal by self/opponent and actor
+credit describe the same event, not two removed tokens. Transfer receipts
+likewise describe the corresponding transfer out. The card page displays
+known named removal source outcomes, and global status/card comparisons use
+the reason-packet denominator for the new metrics. A separate reason-specific
+CSV includes metric and source/token breakdown, and game CSV includes raw JSON.
+Conversions and cancelled inflictions are distinguished from actual deliberate
+removals. Uninstrumented direct decreases are conservative net observations;
+not every custom hero-specific interaction can be precisely attributed. No
+retrospective splitting of old counters, no database migration or Drive
+protocol change.
+
+Verification: new reason-specific game tests for all-hero initialisation,
+actual shared single/bulk card effects, Cleanse, transfers, natural resolution
+and expiry, Time Bomb, Regenerate conversion, old saves and no-op removal.
+Manager tests cover import, validation, legacy coverage, actor/holder credit,
+UI comparisons, CSV, backup revisions and Drive merge/restore. Live PWA and
+actual Drive synchronisation are not exercised by the Node tests.

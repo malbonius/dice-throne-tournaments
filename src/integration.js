@@ -112,6 +112,18 @@
     return m;
   }
   function decodeMechanics(m){validateMechanics(m);return {names:m.names,rows:unpackDetailRows(m.rows,6,20000)};}
+  const removalReasons=Object.freeze(['Spent','Natural resolution','Natural expiry','Deliberate removal','Transferred','Unclassified decrease','Infliction cancelled','Converted']);
+  function validateRemovals(m){
+    if(!m||typeof m!=='object'||Array.isArray(m)||m.v!==1||Object.keys(m).length!==3||!Array.isArray(m.names)||m.names.length>512||m.names.some(n=>typeof n!=='string'||!n.length||n.length>80)||new Set(m.names).size!==m.names.length)throw Error('Invalid removal telemetry.');
+    const rows=unpackDetailRows(m.rows,7,20000),seen=new Set();
+    for(const [holder,actor,reason,token,source,amount,count] of rows){
+      const key=[holder,actor,reason,token,source].join(':');
+      if(holder>1||actor>2||reason>=removalReasons.length||token>=m.names.length||source>=m.names.length||!amount||!count||count>amount||seen.has(key)||(reason===0&&actor!==holder)||([3,4].includes(reason)&&actor===2))throw Error('Invalid removal telemetry row.');
+      seen.add(key);
+    }
+    return m;
+  }
+  function decodeRemovals(m){validateRemovals(m);return {names:m.names,rows:unpackDetailRows(m.rows,7,20000)};}
   function validateResult(r) {
     if (!validId(r.resultId) || !Array.isArray(r.heroes) || r.heroes.length!==2 || r.heroes[0]===r.heroes[1] || !r.heroes.every(id=>ids.includes(id))) throw Error('Invalid result characters or ID.');
     if (r.link!==null) { validate(r.link,'launch'); if (!r.heroes.every((id,i)=>id===r.link.heroes[i])) throw Error('Result characters do not match the launch.'); }
@@ -127,6 +139,7 @@
     if(r.telemetry!==undefined){validateTelemetry(r.telemetry);if(r.testUsed)throw Error('Test-mode results must not contain gameplay telemetry.');}
     if(r.telemetryDetail!==undefined){if(!r.telemetry||r.testUsed)throw Error('Detailed telemetry requires a non-Test game and base telemetry.');validateDetail(r.telemetryDetail);}
     if(r.telemetryMechanics!==undefined){if(!r.telemetryDetail||!r.telemetry||r.testUsed)throw Error('Mechanic telemetry requires detailed non-Test telemetry.');validateMechanics(r.telemetryMechanics);}
+    if(r.telemetryRemovals!==undefined){if(!r.telemetryMechanics||!r.telemetryDetail||!r.telemetry||r.testUsed)throw Error('Removal telemetry requires detailed non-Test mechanic telemetry.');validateRemovals(r.telemetryRemovals);}
     if (r.outcome==='draw' ? r.health.some(h=>h!==0) : r.health[1-r.heroes.indexOf(r.outcome)]!==0) throw Error('Result does not agree with final health.');
     return r;
   }
@@ -145,5 +158,5 @@
     if (box.pending.some(r=>r.resultId===id)) {box.pending=box.pending.filter(r=>r.resultId!==id);if(!box.handled.includes(id))box.handled.push(id);storage.setItem(outboxKey,JSON.stringify(box));} return box;
   }
   function receipt(resultId) {return validate({v:1,type:'ack',resultId},'ack');}
-  root.DTBridge = Object.freeze({validateMechanics,decodeMechanics,mechanicCategories,mechanicMetrics,validateTelemetry,telemetryFields,packDetailRows,unpackDetailRows,validateDetail,decodeDetail,detailDiceKinds,detailCardKinds,detailDamageKinds,detailCPKinds,GAME_URL,MANAGER_URL,ids,validate,url,read,eligibility,makeTicket,returnTicket,matchesTicket,remember,verifyReturn,readOutbox,queueResult,handleResult,receipt});
+  root.DTBridge = Object.freeze({validateRemovals,decodeRemovals,removalReasons,validateMechanics,decodeMechanics,mechanicCategories,mechanicMetrics,validateTelemetry,telemetryFields,packDetailRows,unpackDetailRows,validateDetail,decodeDetail,detailDiceKinds,detailCardKinds,detailDamageKinds,detailCPKinds,GAME_URL,MANAGER_URL,ids,validate,url,read,eligibility,makeTicket,returnTicket,matchesTicket,remember,verifyReturn,readOutbox,queueResult,handleResult,receipt});
 })(globalThis);

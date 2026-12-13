@@ -817,3 +817,13 @@ CSV are implemented. See STATISTICS-OVERHAUL.md for attribution caveats.
 - Derived data is cached per immutable application data snapshot and filters
   in the statistics controller; direct calculation remains pure.
 - See STATISTICS-OVERHAUL.md for limitations and tests/statistics-mobile.test.js.
+
+## 1.0.17 — reason-specific token removals
+
+Optional telemetryRemovals is copied and validated alongside mechanic
+telemetry in result import, match revisions and backups. Independent derived
+removal-statistics.js aggregates holding and acting hero perspectives by
+token/source/result, not additive. The status detail hides the old mixed
+Shared removals from main metrics, retaining it in a legacy disclosure.
+Removal actions, card outcomes, global comparisons and directional/removal CSV
+use separate reason-coverage denominators. No storage schema change.

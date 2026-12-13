@@ -173,8 +173,8 @@ export const nativeStatuses={
 };
 export const adverseStatuses=new Set(["Entangle", "Blind", "Concussion", "Targeted", "Burn", "Knockdown", "Poison", "Delayed Poison", "Barbed Vine", "Powder Keg", "Wither", "Parlay", "Nanite", "Blinding Light", "Bleed", "Bounty", "Shame", "Constrict", "Decrep-ify", "Prey", "Hex", "Wound", "Disarm", "Sun Marked", "Time Bomb", "Crimson Bands", "Reality Warp", "Webbed", "Focus Fire", "Disruption", "Dice Cube", "Phoenix Burn", "Paralyze", "Influence", "Coal", "Spellbound", "Cursed Doubloon"]);
 
-export const statusDirections=[['own','Own effects'],['inflicted','Inflicted on opponents / benefits'],['received','Received effects'],['other','Other acquired / uncertain']];
-export const statusDirectionLabel=id=>statusDirections.find(([k])=>k===id)?.[1]??id;
+export const statusDirections=[['own','Own effects'],['inflicted','Inflicted on opponents / benefits'],['received','Received effects'],['other','Other acquired / uncertain'],['removed','Removal actions']];
+export const statusDirectionLabel=id=>id==='removed-source'?'Removal sources':statusDirections.find(([k])=>k===id)?.[1]??id;
 export const statusKey=(direction,name)=>JSON.stringify([direction,name]);
 export const knownReceivedMetric='Received (known opponent grant)';
 export function statusDirection(hero,token,metric){

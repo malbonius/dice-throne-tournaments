@@ -1,4 +1,4 @@
-# Dice Throne Tournament Manager — 1.0.16
+# Dice Throne Tournament Manager — 1.0.17
 
 **Stable release:** RC1 accepted by the user; Dice Throne Offline 0.53.57 remains the compatible accepted game release. See `system.md` and `1.0-readiness-review.md` for the verification scope.
 
@@ -16,7 +16,18 @@ For updates from 0.7.2 onwards, release ZIPs are **changed-files-only patches**.
 
 Do not open `index.html` by double-clicking; the browser needs an HTTP(S) origin for ES modules, IndexedDB and service workers. For local testing, run `python -m http.server 8000` in the extracted directory and visit `http://localhost:8000`.
 
-## Latest update — 1.0.16 (Phase 6)
+## Latest update — 1.0.17 (reason-specific token removals)
+
+Apply over 1.0.16, then update Offline to 0.53.119. Individual status pages
+separate confirmed spends, natural resolution/expiry, removals by self and
+opponent, transfers and unclassified decreases. The Removal actions page
+compares deliberate removals by token or source (card/effect), including
+actor credit. Reason-specific coverage is independent of previous Phase 5
+games; old Shared removals are retained in the legacy detail and raw data.
+Raw game CSV, reason-specific removal CSV, backup/restore and sync retain
+the new optional packet.
+
+## 1.0.16 (Phase 6)
 
 Apply over 1.0.15. Dice Throne Offline 0.53.118 does not need updating.
 The statistics workspace now uses a mobile-first subject dashboard and separate

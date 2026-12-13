@@ -263,7 +263,7 @@ export function statsController({root,getData,refresh,isActive}){
     return;
    }
    case'head-reset':state.headSet='';state.headOpponent='';break;
-   case'export-status':case'export-mechanics':{const type=action==='export-status'?'statusEffects':'mechanics';downloadCSV(exportCSV(getData(),type,{filters:state.filters,heroIds:state.hero?[state.hero]:state.mechanicSet==='custom'?state.customHeroIds:undefined,set:state.hero||state.mechanicSet==='custom'?'':state.mechanicSet??'',mechanicResult:state.mechanicResult}),`dt-${type}-${new Date().toISOString().slice(0,10)}.csv`);return;}
+   case'export-removals':case'export-status':case'export-mechanics':{const type=action==='export-removals'?'statusRemovals':action==='export-status'?'statusEffects':'mechanics';downloadCSV(exportCSV(getData(),type,{filters:state.filters,heroIds:state.hero?[state.hero]:state.mechanicSet==='custom'?state.customHeroIds:undefined,set:state.hero||state.mechanicSet==='custom'?'':state.mechanicSet??'',mechanicResult:state.mechanicResult}),`dt-${type}-${new Date().toISOString().slice(0,10)}.csv`);return;}
    case'export-csv':{
     if(state.tab==='status'){downloadCSV(exportCSV(getData(),'mechanics',{filters:state.filters,set:state.mechanicSet??'',mechanicResult:state.mechanicResult}),`dt-mechanics-${new Date().toISOString().slice(0,10)}.csv`);return;}
     const exportStats=calculateStatistics(getData().matches,state.filters),matchup=state.tab==='matrix',type=matchup?'matchups':'statistics';
@@ -307,7 +307,7 @@ export function statsController({root,getData,refresh,isActive}){
    return;
   }
   if(/^compare[0-3]$/.test(key)){const i=Number(key.slice(7));state.compareIds[i]=input.value;state.compareIds=[...state.compareIds];}
-  else if(['set','sort','rankExtra','minGames','headSet','headOpponent','matrixMetric','scatterX','scatterY','telemetryGame','distribution','eventView','eventResult','eventGame','eventOwner','eventKind','eventPage','mechanicResult','mechanicCategory','mechanicName','mechanicMetric','mechanicSet','mechanicMin','compareGroup','combatCategory','combatMetric','measureUnit','cardType','cardMetric','abilityMetric','diceKind','diceMetric','cpKind','cpMetric','achievementMetric'].includes(key)){
+  else if(['set','sort','rankExtra','minGames','headSet','headOpponent','matrixMetric','scatterX','scatterY','telemetryGame','distribution','eventView','eventResult','eventGame','eventOwner','eventKind','eventPage','mechanicResult','mechanicCategory','mechanicName','mechanicMetric','mechanicSet','mechanicMin','removalView','compareGroup','combatCategory','combatMetric','measureUnit','cardType','cardMetric','abilityMetric','diceKind','diceMetric','cpKind','cpMetric','achievementMetric'].includes(key)){
    state[key]=input.value;state.browseLimit=10;if(['eventView','eventGame','eventOwner','eventKind'].includes(key))state.eventPage='0';
    if(key==='headSet')state.headOpponent='';
    if(key==='set')state.rankIds=heroes.filter(h=>!state.set||h.setId===state.set).map(h=>h.id);
