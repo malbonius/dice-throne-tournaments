@@ -99,6 +99,19 @@
     return d;
   }
   function decodeDetail(d){validateDetail(d);return {sources:d.sources,dice:unpackDetailRows(d.dice,8),damage:unpackDetailRows(d.damage,8),components:unpackDetailRows(d.components,5),cards:unpackDetailRows(d.cards,5),cp:unpackDetailRows(d.cp,5)};}
+  const mechanicCategories=Object.freeze(['Status effect','Hero mechanic','Card','Offensive ability (combined)','Defensive ability / mixed return','Mixed / unclassified','Health transfer','Unclassified']);
+  const mechanicMetrics=Object.freeze(['Starting stock','Ending stock','Observed increase','Observed decrease','Shared grants','Shared removals','Confirmed spends','Roll attempts','Roll successes','Abilities blocked','Health restored','Damage prevented','Damage dealt','Damage received','Self damage','Damage received (owner unknown)','Inflicted (known grant)','Cards drawn','CP gained','Dice rerolled','Statuses removed','Bonus damage (nominal)','Prevention (nominal)','Extra roll phases','Roll attempts lost','Health transferred out','Health transferred in']);
+  function validateMechanics(m){
+    if(!m||typeof m!=='object'||Array.isArray(m)||m.v!==1||Object.keys(m).length!==3||!Array.isArray(m.names)||m.names.length>512||m.names.some(n=>typeof n!=='string'||!n.length||n.length>80)||new Set(m.names).size!==m.names.length)throw Error('Invalid mechanic telemetry.');
+    const rows=unpackDetailRows(m.rows,6,20000),seen=new Set();
+    for(const [seat,category,name,metric,amount,count] of rows){
+      const key=[seat,category,name,metric].join(':');
+      if(seat>1||category>=mechanicCategories.length||name>=m.names.length||metric>=mechanicMetrics.length||!count||(!amount&&metric>1)||seen.has(key)||(metric<2&&count!==1))throw Error('Invalid mechanic telemetry row.');
+      seen.add(key);
+    }
+    return m;
+  }
+  function decodeMechanics(m){validateMechanics(m);return {names:m.names,rows:unpackDetailRows(m.rows,6,20000)};}
   function validateResult(r) {
     if (!validId(r.resultId) || !Array.isArray(r.heroes) || r.heroes.length!==2 || r.heroes[0]===r.heroes[1] || !r.heroes.every(id=>ids.includes(id))) throw Error('Invalid result characters or ID.');
     if (r.link!==null) { validate(r.link,'launch'); if (!r.heroes.every((id,i)=>id===r.link.heroes[i])) throw Error('Result characters do not match the launch.'); }
@@ -113,6 +126,7 @@
     if (r.ultimates!==undefined && (!Array.isArray(r.ultimates)||r.ultimates.length!==2||!r.ultimates.every(n=>n===null||count(n)))) throw Error('Invalid ultimate counts.');
     if(r.telemetry!==undefined){validateTelemetry(r.telemetry);if(r.testUsed)throw Error('Test-mode results must not contain gameplay telemetry.');}
     if(r.telemetryDetail!==undefined){if(!r.telemetry||r.testUsed)throw Error('Detailed telemetry requires a non-Test game and base telemetry.');validateDetail(r.telemetryDetail);}
+    if(r.telemetryMechanics!==undefined){if(!r.telemetryDetail||!r.telemetry||r.testUsed)throw Error('Mechanic telemetry requires detailed non-Test telemetry.');validateMechanics(r.telemetryMechanics);}
     if (r.outcome==='draw' ? r.health.some(h=>h!==0) : r.health[1-r.heroes.indexOf(r.outcome)]!==0) throw Error('Result does not agree with final health.');
     return r;
   }
@@ -131,5 +145,5 @@
     if (box.pending.some(r=>r.resultId===id)) {box.pending=box.pending.filter(r=>r.resultId!==id);if(!box.handled.includes(id))box.handled.push(id);storage.setItem(outboxKey,JSON.stringify(box));} return box;
   }
   function receipt(resultId) {return validate({v:1,type:'ack',resultId},'ack');}
-  root.DTBridge = Object.freeze({validateTelemetry,telemetryFields,packDetailRows,unpackDetailRows,validateDetail,decodeDetail,detailDiceKinds,detailCardKinds,detailDamageKinds,detailCPKinds,GAME_URL,MANAGER_URL,ids,validate,url,read,eligibility,makeTicket,returnTicket,matchesTicket,remember,verifyReturn,readOutbox,queueResult,handleResult,receipt});
+  root.DTBridge = Object.freeze({validateMechanics,decodeMechanics,mechanicCategories,mechanicMetrics,validateTelemetry,telemetryFields,packDetailRows,unpackDetailRows,validateDetail,decodeDetail,detailDiceKinds,detailCardKinds,detailDamageKinds,detailCPKinds,GAME_URL,MANAGER_URL,ids,validate,url,read,eligibility,makeTicket,returnTicket,matchesTicket,remember,verifyReturn,readOutbox,queueResult,handleResult,receipt});
 })(globalThis);
