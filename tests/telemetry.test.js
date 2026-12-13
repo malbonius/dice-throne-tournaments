@@ -29,7 +29,7 @@ test('optional telemetry round trips through bridge, import, revisions, backup m
  assert.equal(r.telemetry.hpLost.count,1);assert.deepEqual(r.diceFaces,[1,2,3,4,5,6]);assert.equal(average(r.byOpponentGames.get('monk').winningHealth),12);
  assert.deepEqual(r.healthTrajectories[0].timeline,packet.telemetry.timeline);
  assert.match(exportCSV(merged,'games'),/Telemetry JSON/);assert.match(exportCSV(merged,'statistics'),/Telemetry game samples/);
- const controller=statsController({root:{addEventListener(){},querySelector:()=>null},getData:()=>merged,refresh(){},isActive:()=>true});controller.open('barbarian');assert.match(controller.render(),/1 of 2 games recorded detailed/);
+ const events={},controller=statsController({root:{addEventListener(type,fn){events[type]=fn;},querySelector:()=>null},getData:()=>merged,refresh(){},isActive:()=>true});controller.open('barbarian');events.click({target:{closest:()=>({dataset:{statsAction:'profile-tab',id:'telemetry'}})}});assert.match(controller.render(),/1 of 2 games recorded detailed/);
  merged.matches[0]=withGames(merged.matches[0],[{...m.games[0],telemetryExcluded:true}]);
  assert.equal(calculateStatistics(merged.matches).rows.get('barbarian').telemetryGames,0);
  assert.deepEqual(validateBackup(merged).matches[0].revisions.at(-1).before.games[0].telemetry,packet.telemetry);

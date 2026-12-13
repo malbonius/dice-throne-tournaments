@@ -1,10 +1,12 @@
 // Phase 5: aggregate only games with their own complete mechanic packet.
 import './integration.js';
+import {collectStatusDirections} from './status-statistics.js';
 const bridge=globalThis.DTBridge;
 export const mechanicCategories=bridge.mechanicCategories,mechanicMetrics=bridge.mechanicMetrics;
-const empty=()=>({games:0,turns:0,rows:new Map()});
+const empty=()=>({games:0,turns:0,rows:new Map(),statusRows:new Map()});
 export function newMechanicStats(){return {...empty(),byResult:{wins:empty(),losses:empty(),draws:empty()}};}
-function collect(out,d,seat,turns){
+function collect(out,d,seat,turns,hero){
+ collectStatusDirections(out,d,seat,hero,mechanicCategories,mechanicMetrics);
  out.games++;out.turns+=turns;
  const seen=new Set();
  for(const [p,c,n,m,amount,count] of d.rows){
@@ -16,7 +18,7 @@ function collect(out,d,seat,turns){
   out.rows.set(key,r);
  }
 }
-export function accumulateMechanicStats(out,d,seat,turns,result){collect(out,d,seat,turns);collect(out.byResult[result],d,seat,turns);}
+export function accumulateMechanicStats(out,d,seat,turns,result,hero){collect(out,d,seat,turns,hero);collect(out.byResult[result],d,seat,turns,hero);}
 export const decodeMechanics=m=>bridge.decodeMechanics(m);
 export const mechanicResult=(stats,result)=>stats.byResult[result]??stats;
 export function sourceComparison(stats){

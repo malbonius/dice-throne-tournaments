@@ -806,3 +806,14 @@ It has its own sample coverage, never inferred from the prior phases. Module
 src/mechanic-statistics.js aggregates six-column rows by source, outcome and
 hero. Character profile and global Status effects & sources navigation and
 CSV are implemented. See STATISTICS-OVERHAUL.md for attribution caveats.
+
+## 1.0.16 — Phase 6 mobile statistics interface
+- New statistics-pages.js subject routes and status-statistics.js directional
+  classification/aggregation, both included in the service-worker precache.
+- Existing historical data, schema 8, bridge v1 and Offline 0.53.118 unchanged.
+- Match filters in a responsive sheet; selection/search and route-level scroll
+  memory; dedicated source rankings and native/inflicted/received/other lists.
+- Directional CSV added. Phase 5 raw mechanic export remains unchanged.
+- Derived data is cached per immutable application data snapshot and filters
+  in the statistics controller; direct calculation remains pure.
+- See STATISTICS-OVERHAUL.md for limitations and tests/statistics-mobile.test.js.

@@ -189,3 +189,47 @@ Verification: game engine test suite including all-hero packet, cap, grant,
 settlement, avoidance and old-save tests; Manager import, validation,
 duplicate, results, CSV, UI, backup/merge and offline asset tests. Live Drive
 and installed browser/PWA behaviour still require a real-device smoke test.
+
+# Phase 6 — Manager 1.0.16 (mobile statistics workspace)
+
+Apply over 1.0.15; retain Offline 0.53.118. The complete statistics experience
+is routed by subject instead of rendering every hidden panel. Global and hero
+dashboards lead to separate performance, abilities, combat, status, cards,
+dice, CP, character resource, tournament, match-up and game-history views.
+Global character selection, card/effect lists and recorded-game pickers are
+searchable. Rankings and lists initially show ten results; advanced raw event
+tables are paginated. Back retains the list search, pagination and scroll.
+Desktop expands the grid; match filters are a sheet with an active count.
+
+Directional status aggregation is a separate *derived* view. In Phase 5
+packets, a row can mix holder-side observations and source-side impacts.
+Classify each recorded metric independently (not the whole row):
+- Native positive/held tokens are identified by the 0.53.118 engine leaflet
+  catalogue and supplementary audited non-copyable native tokens.
+- Known opponent grants and attributed adverse-token benefits/damage are
+  opponent-side; adverse holder changes and received damage go to received.
+- Opposite seat confirmed grants are also separate recipient evidence.
+  This overlaps shared grants/observed stock and is not additive.
+- Positive non-native observed tokens and uncertain origins are separately
+  presented. Native token quantities cannot be split by their original
+  granting source when the packet did not record it. Received observations
+  can include self-infliction or unclear grant origin.
+- No reconstruction of missing token events, precise original ownership,
+  or Phase 5 information from older games.
+
+Profile effect/card/ability/resource pages display relevant recorded measures,
+while global comparisons choose an effect/metric/result/set or custom heroes
+before ranking. Phase 4 and Phase 5 samples remain separate, as do nominal
+bonuses and actual settled damage. Card types use exact catalogue labels or
+recorded installations. Game history uses existing recorded Health trajectories
+and Phase 4 events. The detailed audit pages and existing CSV exports remain
+available; the new Status effects by direction CSV exposes the derived split.
+No game-side changes, new packet fields, backup migration, or Google Drive
+protocol change.
+
+Verification: 56 Node tests (including mobile route navigation, direction,
+search/return, filters, card/ability/game drill-down, retrospective coverage,
+backup/revisions, import and offline asset checks). A live narrow-viewport
+browser smoke test could not run in the execution environment because both
+installed Chromium and Playwright browser binaries were absent. Verify
+installed Android Brave/Windows Firefox rendering and real Drive sync on device.

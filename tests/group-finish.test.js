@@ -57,10 +57,11 @@ test('normalised group finish is retroactive, equally weighted, and ignores unfi
  assert.equal(rows.get(larger[0]).titles,1);
  assert.equal(rows.get(larger[0]).groupWins,1);
  assert.equal(average(rows.get(ids.at(-1)).placement),null);
- const controller=statsController({root:{addEventListener(){},querySelector:()=>null},getData:()=>loaded,refresh(){},isActive:()=>true});
- controller.open(third);
+ const events={},controller=statsController({root:{addEventListener(type,fn){events[type]=fn;},querySelector:()=>null},getData:()=>loaded,refresh(){},isActive:()=>true});
+ const achievements=()=>events.click({target:{closest:()=>({dataset:{statsAction:'profile-tab',id:'achievements'}})}});
+ controller.open(third);achievements();
  assert.match(controller.render(),/57\.6% \(2\)<\/div><small>Average group finish<\/small>/);
- controller.open(ids.at(-1));
+ controller.open(ids.at(-1));achievements();
  assert.match(controller.render(),/—<\/div><small>Average group finish<\/small>/);
  const [header,row,missing]=exportCSV(loaded,'statistics',{heroIds:[third,ids.at(-1)]}).trim().split('\r\n').map(line=>line.split(','));
  assert.deepEqual(header.slice(-2),['All-time average group finish (%)','All-time completed group samples']);

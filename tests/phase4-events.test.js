@@ -41,7 +41,7 @@ test('strict optional codec, full large-file result accepted and short URL valid
 test('event UI shows sample size and drill-down views with actual names',()=>{
  const data=empty();commitResult(data,storage,packet);
  const events={},root={addEventListener:(type,fn)=>events[type]=fn,querySelector:()=>null};
- const controller=statsController({root,getData:()=>data,refresh(){},isActive:()=>true});controller.open('barbarian');
+ const controller=statsController({root,getData:()=>data,refresh(){},isActive:()=>true});controller.open('barbarian');events.click({target:{closest:()=>({dataset:{statsAction:'profile-tab',id:'events'}})}});
  assert.match(controller.render(),/1 of 1 games contain full Phase 4 event data/);
  const change=(key,value)=>events.change({target:{dataset:{statsField:key},value}});
  for(const [key,text] of [['dice','Tip It'],['damage','Mixed return'],['cards','Card Name'],['cp','Reactive']]){change('eventView',key);assert.match(controller.render(),new RegExp(text));}

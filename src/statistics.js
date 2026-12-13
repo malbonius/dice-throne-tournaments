@@ -16,7 +16,7 @@ export const average=m=>m.count?m.sum/m.count:null;
 export const winRate=r=>r.played?r.wins/r.played:null;
 export const scoreRate=r=>r.played?(r.wins+r.draws/2)/r.played:null;
 function count(r,result){r.played++;r[result]++;}
-function fresh(id){return {id,...record(),games:record(),first:record(),second:record(),byOpponent:new Map(),byOpponentGames:new Map(),bySet:new Map(),byFormat:new Map(),expectedScore:metric(),actualScore:metric(),healthSamples:[],gameSamples:[],telemetry:telemetryMetrics(),telemetryGames:0,events:newEventStats(),mechanics:newMechanicStats(),diceFaces:[0,0,0,0,0,0],defensiveFaces:[0,0,0,0,0,0],activationAttempts:[0,0,0,0],telemetryByResult:{wins:telemetryMetrics(),losses:telemetryMetrics(),draws:telemetryMetrics()},healthTrajectories:[],abilityBreakdown:new Map(),winningHealth:metric(),...gameMetrics(),gameMetricsByResult:{wins:gameMetrics(),losses:gameMetrics()},opponentRating:metric(),recent:[],streak:0,longestWinStreak:0,rating:ELO_START,ratedPlayed:0,ratingHistory:[]};}
+function fresh(id){return {id,...record(),games:record(),first:record(),second:record(),byOpponent:new Map(),byOpponentGames:new Map(),bySet:new Map(),byFormat:new Map(),expectedScore:metric(),actualScore:metric(),healthSamples:[],gameSamples:[],telemetry:telemetryMetrics(),telemetryGames:0,events:newEventStats(),mechanics:newMechanicStats(),diceFaces:[0,0,0,0,0,0],defensiveFaces:[0,0,0,0,0,0],activationAttempts:[0,0,0,0],telemetryByResult:{wins:telemetryMetrics(),losses:telemetryMetrics(),draws:telemetryMetrics()},healthTrajectories:[],abilityBreakdown:new Map(),abilityBreakdownByResult:{wins:new Map(),losses:new Map(),draws:new Map()},winningHealth:metric(),...gameMetrics(),gameMetricsByResult:{wins:gameMetrics(),losses:gameMetrics()},opponentRating:metric(),recent:[],streak:0,longestWinStreak:0,rating:ELO_START,ratedPlayed:0,ratingHistory:[]};}
 export function completionDate(m){return m.games.reduce((max,g)=>Math.max(max,Date.parse(g.playedAt)), -Infinity);}
 // Calendar filters use local dates; the end date is inclusive.
 export function localDay(timestamp){const d=new Date(timestamp);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
@@ -50,20 +50,20 @@ export function calculateStatistics(matches,filters={},tournaments=[]){
     count(pair.games,gr);if(g.starterId!==null)count(g.starterId===r.id?pair.first:pair.second,gr);
     if(gr==='wins')add(pair.winningHealth,g.health[i]);
     for(const [k,v] of Object.entries({turns:g.turns,minutes:g.minutes,health:g.health[i],cp:g.cp[i],ultimates:g.ultimates[i],ultimateGames:Number.isFinite(g.ultimates[i])?Number(g.ultimates[i]>0):null}))add(pair[k],v);
-    r.gameSamples.push({result:gr,health:g.health[i],margin:Number.isFinite(g.health[i])&&Number.isFinite(g.health[1-i])?g.health[i]-g.health[1-i]:null,cp:g.cp[i],turns:g.turns,minutes:g.minutes});
+    r.gameSamples.push({id:m.id+':'+gameIndex,date:Date.parse(g.playedAt),opponentId:other.id,scope:m.context?'tournament':'standalone',result:gr,health:g.health[i],margin:Number.isFinite(g.health[i])&&Number.isFinite(g.health[1-i])?g.health[i]-g.health[1-i]:null,cp:g.cp[i],turns:g.turns,minutes:g.minutes});
     if(g.telemetryMechanics&&!g.telemetryExcluded){
      let d=decodedMechanics.get(g);if(!d){d=decodeMechanics(g.telemetryMechanics);decodedMechanics.set(g,d);}
-     accumulateMechanicStats(r.mechanics,d,i,g.telemetry.players[i].turnsTaken,gr);
+     accumulateMechanicStats(r.mechanics,d,i,g.telemetry.players[i].turnsTaken,gr,r.id);
     }
     if(g.telemetryDetail&&!g.telemetryExcluded){
      let d=decoded.get(g);if(!d){d=decodeEventDetail(g.telemetryDetail);decoded.set(g,d);}
-     accumulateEventStats(r.events,d,i,{id:m.id+':'+gameIndex,date:Date.parse(g.playedAt),opponentId:other.id,outcome:gr});
+     accumulateEventStats(r.events,d,i,{id:m.id+':'+gameIndex,date:Date.parse(g.playedAt),opponentId:other.id,outcome:gr,turns:g.telemetry.players[i].turnsTaken});
     }
     if(g.telemetry&&!g.telemetryExcluded){
      const t=g.telemetry,p=t.players[i];r.telemetryGames++;
      for(const k of TELEMETRY_FIELDS){const value=k==='maxDeficit'?t.maxDeficit[i]:p[k];add(r.telemetry[k],value);add(r.telemetryByResult[gr][k],value);}
      p.offensiveFaces.forEach((n,j)=>r.diceFaces[j]+=n);p.defensiveFaces.forEach((n,j)=>r.defensiveFaces[j]+=n);p.activationAttempts.forEach((n,j)=>r.activationAttempts[j]+=n);
-     for(const [name,declared,activated,failed] of p.abilities){const row=r.abilityBreakdown.get(name)??[0,0,0];row[0]+=declared;row[1]+=activated;row[2]+=failed;r.abilityBreakdown.set(name,row);}
+     for(const [name,declared,activated,failed] of p.abilities){for(const map of [r.abilityBreakdown,r.abilityBreakdownByResult[gr]]){const row=map.get(name)??[0,0,0];row[0]+=declared;row[1]+=activated;row[2]+=failed;map.set(name,row);}}
      r.healthTrajectories.push({id:m.id+':'+gameIndex,date:Date.parse(g.playedAt),opponentId:other.id,outcome:gr,truncated:t.truncated,timeline:t.timeline.map(row=>[row[0],row[1+i],row[2-i]])});
     }
     count(r.games,gr);

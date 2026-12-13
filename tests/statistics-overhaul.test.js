@@ -28,10 +28,11 @@ test('historical game margins and counts exclude missing values and unfinished s
 test('all four statistics sections and comparison controls render with empty data',()=>{
  const events={},data=empty(),root={addEventListener:(type,fn)=>events[type]=fn,querySelector:()=>null};
  const c=statsController({root,getData:()=>data,refresh(){},isActive:()=>true});
- assert.match(c.render(),/Performance overview/);
+ assert.match(c.render(),/Character profiles/);
+ events.click({target:{closest:()=>({dataset:{statsAction:'global-page',id:'overview'}})}});assert.match(c.render(),/Performance overview/);
  for(const [action,title] of [['rankings','Character rankings'],['matrix','Cell metric'],['compare','Character comparison']]){
   events.click({target:{closest:()=>({dataset:{statsAction:action}})}});assert.ok(c.render().includes(title));
  }
- assert.match(c.render(),/data-stats-field="compare3"/);
+ assert.match(c.render(),/data-id="compare3"/);
  assert.doesNotMatch(c.render(),/NaN|Infinity/);
 });
