@@ -787,3 +787,13 @@ scope/exclusion semantics specified in STATISTICS-OVERHAUL.md. Existing local
 storage, sync, receipt ownership, tournament progression, and rating calculations
 unchanged. New statistics derive from completed current match records, not
 revisions or persisted counters. Apply over 1.0.12, then update game to 0.53.115.
+
+
+## 1.0.14 — Phase 4 event analytics
+Optional packed event detail retained in game records, receipts, revisions,
+exports and backups; schema 8 and bridge v1 remain unchanged. Derived event
+metrics, per-game trace drill-down, named source/card/CP breakdowns. Settings
+transfer section accepts full result JSON through the existing result review
+and ticket/duplicate/receipt logic for records too big for URL handover.
+Old summary-only and missing data are excluded from detailed sample counts.
+See STATISTICS-OVERHAUL.md. Update Manager before game 0.53.116.

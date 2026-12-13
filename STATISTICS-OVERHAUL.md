@@ -81,3 +81,76 @@ Game offline manifest regenerated and verified for all 1,584 paths.
 Browser/device acceptance and authenticated Drive synchronisation have not
 been exercised: the environment's Chromium executable was missing; existing
 Drive logic is unchanged and tested with local snapshots.
+
+# Phase 4 — Manager 1.0.14 + Offline 0.53.116
+
+Install the 1.0.14 changed-files patch over 1.0.13, then the game 0.53.116 patch
+over 0.53.115. Keep the browser profile and origin. Make a normal backup before
+updating; update both devices before editing/synchronising new event records.
+
+## Full event statistics
+- New non-Test matches have a versioned optional event packet. The existing
+  summary telemetry (and previous game records) remains unchanged. A resumed
+  pre-update game continues recording its original summary only.
+- Dice history: chronological individual events with action turn, event kind,
+  die owner, actor, previous face, new face, slot when known, and source.
+  Natural main rolls, standard rerolls, initial defence, supplementary and
+  reactive rolls are separated. Same-face rerolls count. Explicit deterministic
+  changes including Manifest exchange do not contribute to natural face
+  distributions. Initiative rolls, non-dice random choices and mere symbol
+  interpretation (e.g. Hex) are not die-face changes. Unknown provenance is
+  labelled rather than guessed.
+- Damage: named settled primary, return, side and upkeep damage, actual
+  hero HP lost and separate health transfer rows. Known self/opponent source
+  ownership and unknown ownership are separate. Gross component records for
+  combined pools are descriptive, NOT extra damage or an arbitrary allocation
+  of shared prevention. If different owners contribute to mitigated mixed
+  pools the precise net attribution remains unknown. Overkill HP loss is
+  pooled where splitting it by source would be fictional. The status-origin
+  ledger records known grant/transfer paths; absent or mixed provenance stays
+  unknown. This preserves reliable statistics rather than assuming every
+  negative status was inflicted by the opponent.
+- Card movements: named cards and IDs, standard draw/play/sale, forced
+  discards, deck search, retrieval, actual upgrade installation, store/release
+  and deck return/recycle/reveal events; separate spell casts and Krampus
+  Reject activities. These are event counts by card/category, not interchangeable
+  with cards played. The standard card draw count excludes opening hand.
+- CP: actual CP gains, base card prices, separately identified direct dice/roll
+  payments, other voluntary payments, and forced loss. CP paid for dice-changing
+  cards remains in base card costs, not additional direct dice-effect spending.
+
+## Interface and transport
+Character profile > Event statistics has Summary, Dice history (per game,
+owner/type filters and 50-event pages), Damage sources, Card movements and
+CP payments. New ranking and comparison fields show Phase 4 coverage; all
+historical match and original telemetry metrics continue independently.
+Settings > Transfers and CSV exports includes separate dice-event, settled
+damage, gross damage component, card movement and CP CSV exports. Game CSV
+also carries the packed event data. Correcting core game results preserves
+original event data in revisions while excluding the changed result from
+detailed statistics.
+
+Bridge v1 and database schema 8 remain unchanged; event detail is an optional
+field. Natural histories are compactly encoded without truncation. If the
+full result exceeds the safe 8,192-character hash size, the game keeps the
+result pending and provides Download full game result. Open Tournament
+Manager on the original fixture-launch device/profile, then Settings >
+Transfers and CSV exports > Import Offline game result, select the file and
+confirm normally. Standalone files do not require a fixture ticket. Duplicate
+receipts are handled by the existing protections; do not confirm the same
+game manually as well. Return via acknowledgement to clear the outbox. No
+network is needed for file transfer between the apps.
+
+## Validation
+48 Manager automated tests pass, including data round-trips, old saves,
+unique receipts, corrections, event statistics and CSV projections, simulated
+Drive restore and long-file result validation. All original game tests and
+four additional Phase 4 tests pass; 45 characters checked for main roll and
+same-face reroll collection. All 1,584 runtime manifest entries verified.
+Live browser/device rendering and authenticated Drive synchronisation were
+not exercised in this environment (browser executable unavailable).
+
+Next: Phase 5 hero-specific resource/status analytics, with individual hero
+mechanics audited separately. Authoritative event source attribution remains
+unknown wherever the rules engine does not expose an unambiguous owner or
+shared mitigation allocation.
