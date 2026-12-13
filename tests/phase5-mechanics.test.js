@@ -1,0 +1,42 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {empty,validateBackup} from '../src/domain.js';
+import {commitResult} from '../src/result-import.js';
+import {calculateStatistics} from '../src/statistics.js';
+import {sourceComparison,mechanicUtilisation,rowKey} from '../src/mechanic-statistics.js';
+import {prepareBackupMerge} from '../src/backup-merge.js';
+import {prepareDriveRestore,syncPlan} from '../src/backup-sync.js';
+import {sameRecords} from '../src/storage.js';
+import {withGames} from '../src/matches.js';
+import {exportCSV} from '../src/csv.js';
+import {statsController} from '../src/statistics-ui.js';
+const b=globalThis.DTBridge,player=()=>({...Object.fromEntries(b.telemetryFields.map(k=>[k,0])),turnsTaken:2,lowestHp:0,abilities:[],activationAttempts:[0,0,0,0],defensiveFaces:[0,0,0,0,0,0],offensiveFaces:[0,0,0,0,0,0]});
+const mechanics={v:1,names:['Evasive','Poison','Attack','Wellspring'],rows:b.packDetailRows([[0,0,0,6,2,2],[0,0,0,7,2,2],[0,0,0,8,1,1],[0,0,0,11,5,1],[0,0,1,12,4,2],[0,3,2,12,8,1],[1,0,1,13,4,2],[0,0,3,10,2,1]],6)};
+const packet={v:1,type:'result',resultId:'mechanics-test',link:null,heroes:['barbarian','monk'],outcome:'barbarian',starterId:'barbarian',playedAt:'2026-12-13T06:00:00Z',health:[10,0],startingHealth:[50,50],cp:[1,2],turns:4,minutes:15,ultimates:[0,0],testUsed:false,promo:true,gameVersion:'0.53.118',telemetry:{v:1,players:[player(),player()],maxDeficit:[0,0],timeline:[[0,50,50],[4,10,0]],truncated:false},telemetryDetail:{v:1,sources:[],dice:'',damage:'',components:'',cards:'',cp:''},telemetryMechanics:mechanics};
+const storage={getItem:()=>null};
+test('mechanics survive bridge, standalone import, old records, backup/Drive restore, merge, exclusions and revisions',()=>{
+ const data=empty();commitResult(data,storage,b.read(new URL(b.url(packet,'result')).hash,'result'));
+ const old=structuredClone(packet);delete old.telemetryMechanics;old.resultId='previous-version';old.gameVersion='0.53.117';commitResult(data,storage,old);
+ const restored=validateBackup(JSON.parse(JSON.stringify(data)));assert.ok(sameRecords(data,restored));assert.ok(sameRecords(data,prepareDriveRestore(empty(),restored)));assert.equal(syncPlan(data,null,[{id:'head',data:restored}]),'current');
+ const merged=prepareBackupMerge(empty(),restored).merged;assert.ok(sameRecords(data,merged));assert.ok(commitResult(merged,storage,packet).duplicate);
+ const r=calculateStatistics(merged.matches).rows.get('barbarian');assert.equal(r.games.played,2);assert.equal(r.events.games,2);assert.equal(r.mechanics.games,1);assert.equal(r.mechanics.turns,2);assert.equal(r.mechanics.byResult.wins.games,1);assert.equal(r.mechanics.byResult.losses.games,0);
+ const eva=r.mechanics.rows.get(rowKey('Status effect','Evasive'));assert.equal(mechanicUtilisation(eva),.5);assert.equal(eva.totals['Damage prevented'],5);
+ const src=sourceComparison(r.mechanics);assert.equal(src.find(x=>x.category==='Status effect').totals['Damage dealt'],4);assert.equal(src.find(x=>x.category==='Offensive ability (combined)').totals['Damage dealt'],8);
+ assert.match(exportCSV(merged,'mechanics'),/Evasive/);assert.match(exportCSV(merged,'games'),/Mechanic telemetry JSON/);
+ const m=merged.matches[0];merged.matches[0]=withGames(m,[{...m.games[0],telemetryExcluded:true}]);assert.equal(calculateStatistics(merged.matches).rows.get('barbarian').mechanics.games,0);assert.deepEqual(validateBackup(merged).matches[0].revisions.at(-1).before.games[0].telemetryMechanics,mechanics);
+});
+test('wire validation refuses malformed, duplicate or non-Test-incompatible mechanic rows',()=>{
+ for(const patch of [{rows:'?'},{names:['duplicate','duplicate']},{rows:b.packDetailRows([[2,0,0,0,1,1]],6)},{rows:b.packDetailRows([[0,0,0,7,1,1],[0,0,0,7,1,1]],6)}])assert.throws(()=>b.validate({...packet,telemetryMechanics:{...mechanics,...patch}},'result'),/Invalid/);
+ const noDetail={...packet};delete noDetail.telemetryDetail;assert.throws(()=>b.validate(noDetail,'result'),/requires detailed/);assert.throws(()=>b.validate({...packet,testUsed:true},'result'),/Test-mode/);
+});
+test('global source comparisons and character profiles are navigable; result filters respect coverage',()=>{
+ const data=empty();commitResult(data,storage,packet);
+ const events={},root={addEventListener:(type,fn)=>events[type]=fn,querySelector:()=>null};
+ const ctl=statsController({root,getData:()=>data,refresh(){},isActive:()=>true});
+ const click=(action,id)=>events.click({target:{closest:()=>({dataset:{statsAction:action,id}})}});
+ const change=(key,value)=>events.change({target:{dataset:{statsField:key},value}});
+ click('status');assert.match(ctl.render(),/Individual token or mechanic comparison/);assert.match(ctl.render(),/Evasive/);
+ change('mechanicName',rowKey('Status effect','Evasive'));change('mechanicMetric','Damage prevented');assert.match(ctl.render(),/50\.0%/);
+ ctl.open('barbarian');click('profile-tab','mechanics');assert.match(ctl.render(),/1 of 1 total games have Phase 5 data/);assert.match(ctl.render(),/Recorded roll success: 50\.0%/);
+ change('mechanicResult','losses');assert.match(ctl.render(),/0 covered games/);
+});
