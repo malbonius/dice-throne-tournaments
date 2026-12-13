@@ -28,90 +28,7 @@ valid. The character profile browser uses collapsible set groups with
 portrait/name buttons for all 45 heroes, searchable by hero or set. Global
 comparison criteria and stored data are unchanged.
 
-## 1.0.17 (reason-specific token removals)
-
-Apply over 1.0.16, then update Offline to 0.53.119. Individual status pages
-separate confirmed spends, natural resolution/expiry, removals by self and
-opponent, transfers and unclassified decreases. The Removal actions page
-compares deliberate removals by token or source (card/effect), including
-actor credit. Reason-specific coverage is independent of previous Phase 5
-games; old Shared removals are retained in the legacy detail and raw data.
-Raw game CSV, reason-specific removal CSV, backup/restore and sync retain
-the new optional packet.
-
-## 1.0.16 (Phase 6)
-
-Apply over 1.0.15. Dice Throne Offline 0.53.118 does not need updating.
-The statistics workspace now uses a mobile-first subject dashboard and separate
-character/detail pages, searchable selection sheets, limited lists, focused
-source comparisons, and match filters in a bottom sheet. Status statistics
-separate native held effects, opponent-side infliction/benefit, received
-effects and non-native or uncertain effects. Earlier Phase 5 packets are
-reanalysed at display time; no stored results or schemas are changed.
-See STATISTICS-OVERHAUL.md for interpretation and testing scope.
-
-## 1.0.15 (Phase 5)
-
-Apply over 1.0.14 and use Dice Throne Offline 0.53.118 for new Phase 5 games.
-New Status effects & sources sections in global statistics and character
-profiles compare settled source outcomes, token/resource activity, roll
-success and covered-game/own-turn rates. CSV and raw game exports include the
-optional mechanic packet. Existing records, ratings, filters and backup/Drive
-protocol remain compatible; no migration or historical reconstruction.
-
-## 1.0.14
-
-Phase 4 event statistics paired with Dice Throne Offline 0.53.116. Adds profile
-Event statistics, selectable complete per-game dice histories, named damage
-and card movement summaries, CP payments, event CSV exports and result-file
-import for unusually long event histories. Apply over 1.0.13.
-See [STATISTICS-OVERHAUL.md](STATISTICS-OVERHAUL.md).
-
-## 1.0.13
-
-Paired with Dice Throne Offline 0.53.115: optional detailed telemetry, profile navigation, and expanded visualisations. Install over 1.0.12. See [STATISTICS-OVERHAUL.md](STATISTICS-OVERHAUL.md).
-
-## 1.0.12
-
-Statistics overhaul phases 1–2: historical analytics and a partitioned statistics workspace. See [STATISTICS-OVERHAUL.md](STATISTICS-OVERHAUL.md).
-
-## 1.0.11
-
-**Average group finish** in character statistics is now a normalised percentage: (group size − final rank) ÷ (group size − 1) × 100. Each completed group contributes one sample, including earlier tournaments and qualifying or knockout stages. Shared ranks receive the same score. The character statistics CSV includes the percentage and sample count. Saved records, schema and group-win/title rules are unchanged.
-
-Apply this patch over 1.0.10.
-
-## 1.0.10 — Group rounds layout
-
-The **Swiss rounds** input spans its group card in **Allocate groups**. The round count stays readable when three groups share a row.
-
-Apply this patch over 1.0.9.
-
-## 1.0.9 — Matrix character picker
-
-In **Statistics → Match-up matrix**, select **Choose characters…** for rows or columns and tick any characters across the catalogue. **Copy rows to columns** uses the same selection on both axes. The head-to-head CSV follows the visible matrix selection.
-
-Apply this patch over 1.0.8.
-
-## 1.0.8 — Tiebreaker explanations
-
-Tournament setup explains the active tiebreakers in order and shows how the selected bye adjustment is applied. The summary updates as settings change.
-
-Apply this patch over 1.0.7.
-
-## 1.0.7 — Settings and match actions
-
-Settings groups local backups and storage, Google Drive, and tournament and CSV exports into collapsible sections. Match actions have spacing and separate styles for launching Dice Throne Offline and recording a result.
-
-Apply this patch over 1.0.6.
-
-## 1.0.6 — Drive sync backup retention
-
-In **Settings → Google Drive backup → Show sync backups**, see how many sync versions are on Drive and download any of them. **Keep latest 10 sync backups** enables permanent removal of older superseded versions. The limit runs when enabled and after syncs from that browser. Each unresolved copy is kept, so the count can exceed ten until the conflicts are resolved. Enable the limit on each browser you sync from.
-
-Apply this patch over 1.0.5.
-
-### Optional Google Drive backup
+## Optional Google Drive backup
 
 1. In a Google Cloud project, enable the Google Drive API and configure Google Auth Platform. Add the `https://www.googleapis.com/auth/drive.appdata` scope and add your Google account to **Test users** if the app is in testing.
 2. Create an OAuth client of type **Web application**. Under **Authorised JavaScript origins**, add the Manager's origin, for example `https://malbonius.github.io`. Use the scheme and host without the repository path. The app only needs the public client ID.
@@ -124,8 +41,24 @@ Drive versions live in the app’s private Drive storage. Recent versions can be
 
 ## Previous releases — brief history
 
+For detailed statistics changes and interpretation, see [STATISTICS-OVERHAUL.md](STATISTICS-OVERHAUL.md).
+
+<!-- Release-note maintenance: keep only the current release in full above; move previous release notes into this table as concise summaries. -->
+
 | Version | Summary |
 |---|---|
+| 1.0.17 | Separated confirmed spends, natural resolution/expiry, deliberate removals, transfers and unclassified decreases; added removal-source comparisons and CSV coverage with Offline 0.53.119. |
+| 1.0.16 | Phase 6 mobile-first statistics redesign: subject dashboard, focused detail pages, searchable selectors and filters, and separate native, inflicted, received and uncertain effects. |
+| 1.0.15 | Phase 5 status, resource and source-outcome comparisons, token roll success, covered-game/turn rates and mechanic CSV exports; paired with Offline 0.53.118. |
+| 1.0.14 | Phase 4 per-game dice histories, named damage/card/CP events, event CSV and large-result file import; paired with Offline 0.53.116. |
+| 1.0.13 | Added optional detailed telemetry, character profile navigation and expanded visualisations; paired with Offline 0.53.115. |
+| 1.0.12 | Statistics overhaul phases 1–2: historical analytics and a partitioned statistics workspace. |
+| 1.0.11 | Normalised average group finish: (group size − rank) ÷ (group size − 1) × 100, retroactive per completed group with shared ranks, and CSV sample counts. |
+| 1.0.10 | Made the Swiss rounds input span its group card so it remains readable in three-column group allocation. |
+| 1.0.9 | Added custom row/column character selection and copy-rows-to-columns in the match-up matrix; exported the visible selection to CSV. |
+| 1.0.8 | Added live tiebreaker order and bye-adjustment explanations to tournament setup. |
+| 1.0.7 | Grouped backup, Drive and export settings into collapsible sections and separated launch and record-result match actions. |
+| 1.0.6 | Added Drive sync-version browsing/downloads and optional per-browser rolling retention of the latest ten, preserving unresolved conflicts. |
 | 1.0.5 | Replaced automatic JSON downloads with one rolling Drive backup per browser. |
 | 1.0.4 | Added persistent-storage requests, automatic JSON downloads and on-demand Google Drive sync. |
 | 1.0.3 | Added game averages for combined results, wins and losses. New tournaments default to 3 for a win, 1 for a draw and 3 for a bye. |
