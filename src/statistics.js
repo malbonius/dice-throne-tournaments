@@ -105,3 +105,39 @@ export function tournamentStatistics(data){const rows=new Map(heroes.map(h=>[h.i
  }return rows;
 }
 export function seedByElo(stage,matches){const {rows}=calculateStatistics(matches);for(const g of stage.groups)g.entrantIds.sort((a,b)=>rows.get(b).rating-rows.get(a).rating);if(stage.format==='swiss')stage.rules.opening='seededHalves';}
+
+// Swiss pairing preference is separate from allocation. Keep the historical
+// opening enum so old backups and older readers still understand the pairing style.
+export const OPENING_CHOICES=[
+ ['random','Random','Randomise the first round within each group. Subsequent rounds follow Swiss standings.'],
+ ['eloHalves','Elo seeded — top half vs bottom half','Rank each group by all-time rated Elo at finalisation, then favour top-half vs bottom-half opening opponents.'],
+ ['eloAdjacent','Elo seeded — similar-strength opponents','Rank each group by all-time rated Elo at finalisation, then favour opponents next to each other in that order.'],
+ ['seededHalves','Allocation order — top half vs bottom half','Keep the current group order as the seeds, then favour top-half vs bottom-half opening opponents.'],
+ ['seededAdjacent','Allocation order — adjacent opponents','Keep the current group order as the seeds, then favour adjacent opening opponents.']
+];
+export function openingChoice(r){
+ return r.openingSeedSource==='elo'&&r.opening==='seededHalves'?'eloHalves':r.openingSeedSource==='elo'&&r.opening==='seededAdjacent'?'eloAdjacent':r.opening;
+}
+export function setOpeningChoice(r,choice){
+ if(!OPENING_CHOICES.some(([id])=>id===choice))throw Error('Invalid opening pairing method.');
+ if(choice==='eloHalves'||choice==='eloAdjacent'){
+  r.opening=choice==='eloHalves'?'seededHalves':'seededAdjacent';r.openingSeedSource='elo';
+ }else{r.opening=choice;delete r.openingSeedSource;}
+}
+export function finaliseOpeningSeeds(stage,matches){
+ if(stage.format!=='swiss'||stage.rules.openingSeedSource!=='elo'||stage.rules.opening==='random')return;
+ if(stage.groups.some(g=>g.rounds.length))throw Error('A stage with fixtures cannot be reseeded.');
+ const {rows}=calculateStatistics(matches);
+ for(const g of stage.groups){
+  // Keep the pre-seeding allocation order so a reopened, untouched draft can
+  // switch back to allocation-order pairings without scrambling its seeds.
+  g.preEloOrder=[...g.entrantIds];
+  g.entrantIds.sort((a,b)=>rows.get(b).rating-rows.get(a).rating);
+ }
+}
+export function restoreOpeningAllocation(stage){
+ for(const g of stage.groups){
+  if(Array.isArray(g.preEloOrder)&&g.preEloOrder.length===g.entrantIds.length&&new Set(g.preEloOrder).size===g.entrantIds.length&&g.preEloOrder.every(id=>g.entrantIds.includes(id)))g.entrantIds=[...g.preEloOrder];
+  delete g.preEloOrder;
+ }
+}
