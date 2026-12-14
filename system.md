@@ -4,9 +4,9 @@
 
 | Field | Value |
 |---|---|
-| Document status | Manager 1.0.27 Two-step entry pools |
+| Document status | Manager 1.0.28 Streamlined setup and opening pairings |
 | Document revision | 1.59 |
-| Application version | 1.0.27 |
+| Application version | 1.0.28 |
 | Date | 14 December 2026 |
 | Target platforms | Android and Windows; mobile-first progressive web app (PWA) |
 | Deployment | GitHub Pages; offline after initial installation and asset caching |
@@ -1011,3 +1011,30 @@ Final application still uses the existing transactional draft save.
 the selected rule, including contextual targets and sample requirements.
 The regular group and bracket method selectors use the same descriptions.
 No data-format, selection algorithm, scheduling or bridge changes.
+
+## 1.0.28 — Streamlined setup and Swiss opening pairings
+
+The setup wizard retains its existing four steps (three in a qualified
+stage), but exposes the main decisions in separate panels with responsive
+step navigation. The entry pool generator remains independent. Entrant
+sets, quick random selection, catalogue presets, advanced Swiss rules and
+tiebreakers use disclosures. The UI retains disclosure and allocation
+selector state across renders within a draft. Group and bracket allocation
+now use one method selector and one Apply action per format; applying a
+method is explicit, not triggered by navigating forward. The final review
+summarises all relevant scoring and pairing settings.
+
+The stored opening rule continues to use the legacy random, seededHalves
+and seededAdjacent values. The optional rules.openingSeedSource='elo'
+distinguishes Elo-seeded choices from the existing allocation-order
+choices. setOpeningChoice does not reorder the entrant list. At
+finalisation, finaliseOpeningSeeds sorts members within their own group
+using the standard all-time Elo calculation, preserving existing order
+when Elo is equal. The original order is recorded as optional
+group.preEloOrder; restoreOpeningAllocation restores it when an untouched
+stage is reopened, and cloneConfiguration uses it for templates when it
+is a valid permutation. The engine consumes the frozen entrant order,
+so fixtures, byes and historical standings remain stable. Qualification
+carry-over seeding clears inherited Elo preference to use qualification
+order. The schema version and bridge remain unchanged; legacy records
+with no seed source keep their original behaviour.

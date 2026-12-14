@@ -1,4 +1,4 @@
-# Dice Throne Tournament Manager — 1.0.27
+# Dice Throne Tournament Manager — 1.0.28
 
 **Stable release:** RC1 accepted by the user; Dice Throne Offline 0.53.57 remains the compatible accepted game release. See `system.md` and `1.0-readiness-review.md` for the verification scope.
 
@@ -16,24 +16,39 @@ For updates from 0.7.2 onwards, release ZIPs are **changed-files-only patches**.
 
 Do not open `index.html` by double-clicking; the browser needs an HTTP(S) origin for ES modules, IndexedDB and service workers. For local testing, run `python -m http.server 8000` in the extracted directory and visit `http://localhost:8000`.
 
-## Latest update — 1.0.27 (Two-step entry pool generator)
+## Latest update — 1.0.28 (Streamlined tournament setup and opening pairings)
 
-Apply over 1.0.26. No Dice Throne Offline update is required.
+Apply over 1.0.27. No Dice Throne Offline update is required.
 
-- **Step 1 — Establish pool:** choose the number of entrants, eligibility,
-  locks and ordered quotas. Generate the hero-only preview and confirm a
-  complete, current pool. Format and allocation controls are not shown here.
-- **Step 2 — Allocate groups or seeds:** choose the format, number of
-  groups (where applicable) and allocation method. Preview or regenerate
-  allocation without changing the confirmed heroes. Return to step 1 to
-  edit the pool; an unchanged pool retains the allocation preview.
-- Each selected pool criterion and allocation method has a short contextual
-  explanation. The standard Format & groups and Bracket setup screens
-  show the selected allocation explanation too.
-- The generator still writes nothing until the final Apply action. Missing
-  quotas and stale previews are guarded; manual allocation and manual
-  seed order remain available. All 1.0.26 selection and allocation methods,
-  historical statistics, backups, synchronisation and schema are unchanged.
+- **Entrants:** prominent Automatic entry pool action, separated manual
+  selection, optional quick random selection, collapsible sets with selected
+  counts. The two-step generator itself is unchanged.
+- **Format & groups/bracket:** choose the format, then use a single method
+  selector and Apply button to replace allocation. Random, Elo and other
+  methods share this control; catalogue presets and manual moves/swaps or
+  bracket seed editing remain available. Existing allocation is retained
+  unless explicitly replaced.
+- **Match rules:** match format, Elo eligibility and points are grouped
+  separately from Swiss opening pairings. Advanced Swiss rules and
+  tiebreakers are collapsible with current settings in their summaries.
+- **Opening pairings:** Random, Elo seeded (top/bottom halves or adjacent
+  strength), and allocation-order seeded (halves or adjacent). Elo uses
+  all completed rated results at finalisation, never moves heroes between
+  groups, and preserves the allocation order for equal ratings. Unrated
+  heroes use 1500. Reopening an untouched Elo-seeded draft restores its
+  original allocation order; qualification-based carry-over seeding
+  takes precedence when selected. Existing Swiss pairing constraints
+  continue to apply.
+- **Review:** explicit groups/rounds, match format, scoring, opening
+  pairings, byes, repeats, coordination and tiebreaker summaries, with
+  direct edit links. Responsive step navigation wraps on small screens.
+- Existing backups and templates remain supported; schema 8 and the game
+  bridge are unchanged. The app cache version is updated. Historical
+  matches, statistics and Drive synchronisation are unchanged.
+
+Verification: `npm test` (95 tests). Responsive browser checks are supplied
+in `tests/setup_responsive_smoke.py`; a working Chromium installation is
+required to run them.
 
 ## Optional Google Drive backup
 
@@ -54,6 +69,7 @@ For detailed statistics changes and interpretation, see [STATISTICS-OVERHAUL.md]
 
 | Version | Summary |
 |---|---|
+| 1.0.27 | Separated confirmation of the automatic entry pool from format and allocation; preserved previews and added contextual rule descriptions. |
 | 1.0.26 | Added automatic entry pools with ordered quotas, locks, eligibility, selection explanations in previews, and Swiss/round-robin group or knockout seeding algorithms. |
 | 1.0.25 | Added separate offensive/defensive ability statistics, form and upgrade comparisons, settled-return/prevention rates, coverage and defence CSVs. |
 | 1.0.24 | Paginated tournament and match lists in batches of ten, hid archived tournaments by default and preserved selection on expansion. |
