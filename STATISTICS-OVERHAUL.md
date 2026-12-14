@@ -336,3 +336,20 @@ duplicating Combat totals. Sun Marked healing is a benefit from an
 opponent-held adverse effect; Alpha is inflicted/received. Settled mixed
 damage and prevention remain pooled; nominal bonuses are not additional
 settled damage. No record, backup, bridge or synchronisation format changes.
+
+## 1.0.22 — Damage reduction statistics
+
+Offline 0.53.126 supplies an optional four-integer telemetryReductions
+v1 packet (attacker, source, actual amount, event count), independent
+of the existing mechanic wire indices. The Manager validates, imports,
+persists and exports this optional field with the existing non-Test
+mechanic telemetry. Empty packets identify covered games without activity.
+The read-only mechanic projection adds Damage reduced to the beneficiary's
+Inflicted on opponents / benefits view, and Own attack damage reduced
+to the holder's Received effects view. Both derive from the single
+ledger; never add them together or to damage prevented. Reduction rates
+use the dedicated packet coverage. Unattributable capped overlapping
+reductions belong to Combined reductions; no historical values are
+invented. Earlier bridge readers can import the ordinary result but
+will not retain the new field on their game record, so update the
+Manager first. Backup schema and other telemetry indices remain stable.

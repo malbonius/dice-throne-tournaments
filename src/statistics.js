@@ -57,7 +57,7 @@ export function calculateStatistics(matches,filters={},tournaments=[]){
      accumulateRemovalStats(r.removals,d,i,g.telemetry.players[i].turnsTaken,gr,r.id);
     }
     if(g.telemetryMechanics&&!g.telemetryExcluded){
-     let d=decodedMechanics.get(g);if(!d){d=decodeMechanics(g.telemetryMechanics);decodedMechanics.set(g,d);}
+     let d=decodedMechanics.get(g);if(!d){d=decodeMechanics(g.telemetryMechanics,g.telemetryReductions);decodedMechanics.set(g,d);}
      accumulateMechanicStats(r.mechanics,d,i,g.telemetry.players[i].turnsTaken,gr,r.id);
     }
     if(g.telemetryDetail&&!g.telemetryExcluded){

@@ -180,6 +180,8 @@ export const statusKey=(direction,name)=>JSON.stringify([direction,name]);
 export const knownReceivedMetric='Received (known opponent grant)';
 export function statusDirection(hero,token,metric){
  const native=nativeStatuses[hero]?.includes(token)??false,adverse=adverseStatuses.has(token);
+ if(metric==='Damage reduced')return 'inflicted';
+ if(metric==='Own attack damage reduced')return 'received';
  if(metric==='Inflicted (known grant)'||token==='Sun Marked'&&metric==='Health restored')return 'inflicted';
  if(metric===knownReceivedMetric||metric==='Damage received'||metric==='Damage received (owner unknown)')return 'received';
  // Effects benefiting the actor from an adverse token on the opponent,

@@ -2,9 +2,11 @@
 import './integration.js';
 import {collectStatusDirections,isArmourEffect,armourNames} from './status-statistics.js';
 const bridge=globalThis.DTBridge;
-export const mechanicCategories=bridge.mechanicCategories,mechanicMetrics=bridge.mechanicMetrics;
+export const mechanicCategories=bridge.mechanicCategories,mechanicMetrics=Object.freeze([...bridge.mechanicMetrics,'Damage reduced','Own attack damage reduced']);
+export const reductionMetric=metric=>metric==='Damage reduced'||metric==='Own attack damage reduced';
+export const reductionEffect=name=>bridge.reductionKinds.includes(name);
 const counts=()=>({games:0,turns:0});
-const empty=()=>({games:0,turns:0,rows:new Map(),statusRows:new Map(),armourOwn:counts(),armourReceived:counts(),armourStock:new Map(),windShearPrevention:counts(),tokenAudit:counts()});
+const empty=()=>({games:0,turns:0,rows:new Map(),statusRows:new Map(),armourOwn:counts(),armourReceived:counts(),armourStock:new Map(),windShearPrevention:counts(),tokenAudit:counts(),reductionCoverage:counts()});
 export function newMechanicStats(){return {...empty(),byResult:{wins:empty(),losses:empty(),draws:empty()}};}
 const addCoverage=(entry,turns)=>{entry.games++;entry.turns+=turns;};
 const stockKey=(slot,metric)=>JSON.stringify([slot,metric]);
@@ -67,6 +69,7 @@ export function mechanicMetricAmount(row,metric,unit='game'){
 }
 function collect(out,d,seat,turns,hero){
  out.hero=hero;
+ if(d.reductionCovered)addCoverage(out.reductionCoverage,turns);
  if(d.names.includes('Coverage: Wind Shear prevention v1'))addCoverage(out.windShearPrevention,turns);
  const audited=d.names.includes('Coverage: token outcome audit v1');
  if(audited)addCoverage(out.tokenAudit,turns);
@@ -97,7 +100,20 @@ function collect(out,d,seat,turns,hero){
  }
 }
 export function accumulateMechanicStats(out,d,seat,turns,result,hero){collect(out,d,seat,turns,hero);collect(out.byResult[result],d,seat,turns,hero);}
-export const decodeMechanics=m=>bridge.decodeMechanics(m);
+// Project the single recorded ledger to two distinct perspectives. The
+// original mechanic packet and wire metric indices are never modified.
+export function decodeMechanics(m, reductions){
+ const d=bridge.decodeMechanics(m);
+ if(reductions===undefined)return d;
+ const names=[...d.names],rows=[...d.rows],cat=mechanicCategories.indexOf('Status effect');
+ const index=name=>{let i=names.indexOf(name);if(i<0){i=names.length;names.push(name);}return i;};
+ for(const [attacker,kind,amount,count] of bridge.decodeReductions(reductions)){
+  const n=index(bridge.reductionKinds[kind]);
+  rows.push([attacker,cat,n,mechanicMetrics.indexOf('Own attack damage reduced'),amount,count]);
+  rows.push([1-attacker,cat,n,mechanicMetrics.indexOf('Damage reduced'),amount,count]);
+ }
+ return {names,rows,reductionCovered:true};
+}
 export const mechanicResult=(stats,result)=>stats.byResult[result]??stats;
 export function sourceComparison(stats){
  const result=new Map();
@@ -117,13 +133,14 @@ export function mechanicUtilisation(row){
 }
 
 export function mechanicMetricCoverage(out,row,metric){
+ if(reductionMetric(metric))return out.reductionCoverage;
  if(auditedTokenMetric(row?.name,metric))return out.tokenAudit;
  if(row?.name==='Wind Shear'&&['Damage prevented','Prevention (nominal)'].includes(metric))return out.windShearPrevention;
  if(!isArmourEffect(row?.name))return out;
  if(['Starting stock','Ending stock'].includes(metric))return out.armourStock.get(stockKey(armourSlot(row.name),metric))??counts();
  return metric==='Damage received'||metric==='Damage received (owner unknown)'?out.armourReceived:out.armourOwn;
 }
-export const mechanicMetricGames=(row,metric,unit='game')=>auditedTokenMetric(row?.name,metric)?(unit==='total'?row?.metricGames?.[metric]:row?.auditMetricGames?.[metric])??0:(isArmourEffect(row?.name)||row?.name==='Wind Shear')?row.metricGames?.[metric]??0:row?.games??0;
+export const mechanicMetricGames=(row,metric,unit='game')=>auditedTokenMetric(row?.name,metric)?(unit==='total'?row?.metricGames?.[metric]:row?.auditMetricGames?.[metric])??0:(reductionMetric(metric)||isArmourEffect(row?.name)||row?.name==='Wind Shear')?row.metricGames?.[metric]??0:row?.games??0;
 export function heroMechanicEntries(out){
  const rows=new Map([...out.rows.entries()].filter(([,r])=>r.category==='Hero mechanic'));
  for(const r of out.statusRows.values())if(r.direction==='own'&&isArmourEffect(r.name)||out.hero==='artificer'&&r.direction==='inflicted'&&r.name==='Nanite')

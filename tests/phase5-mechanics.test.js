@@ -114,3 +114,44 @@ test('Cloudy card outcome uses audit coverage in individual and global compariso
  ctl.open('rogue');click('profile-tab','cards');click('detail',JSON.stringify(['card',31,'Cloudy!']));assert.match(ctl.render(),/Audited token outcomes: 1 covered games/);
  click('home');click('global-page','cards');click('detail',JSON.stringify(['rogue',JSON.stringify(['card',31,'Cloudy!'])]));change('cardMetric','Damage dealt');assert.match(ctl.render(),/1 covered games/);assert.match(ctl.render(),/Damage dealt/);
 });
+
+test('damage reduction packets derive two perspectives with their own coverage; old results and prevention remain unchanged',()=>{
+ const data=empty(),names=['Wither','Shame','Decrep-ify','Evasive'];
+ const base={...packet,heroes:['barbarian','samurai'],outcome:'barbarian',starterId:'barbarian',telemetryMechanics:{v:1,names,rows:b.packDetailRows([[0,0,0,2,2,1],[0,0,1,2,2,1],[0,0,2,2,1,1],[1,0,3,11,1,1]],6)}};
+ const older={...base,resultId:'reduction-old',gameVersion:'0.53.125'};
+ const newer={...base,resultId:'reduction-new',gameVersion:'0.53.126',telemetryReductions:{v:1,rows:b.packDetailRows([[0,0,2,1],[0,1,2,1],[0,2,1,1],[1,3,3,1]],4)}};
+ const noReduction={...base,resultId:'reduction-none',gameVersion:'0.53.126',telemetryReductions:{v:1,rows:''}};
+ for(const p of [older,newer,noReduction])commitResult(data,storage,b.read(new URL(b.url(p,'result')).hash,'result'));
+ const restored=validateBackup(JSON.parse(JSON.stringify(data)));assert.ok(sameRecords(data,restored));assert.ok(sameRecords(data,prepareDriveRestore(empty(),restored)));assert.equal(syncPlan(data,null,[{id:'head',data:restored}]),'current');
+ const merged=prepareBackupMerge(empty(),restored).merged;assert.ok(sameRecords(data,merged));
+ const stats=calculateStatistics(restored.matches),a=stats.rows.get('barbarian'),d=stats.rows.get('samurai'),out=d.mechanics;
+ assert.equal(a.mechanics.games,3);assert.equal(out.reductionCoverage.games,2);assert.equal(out.reductionCoverage.turns,4);assert.equal(out.byResult.losses.reductionCoverage.games,2);
+ for(const [name,n] of [['Wither',2],['Shame',2],['Decrep-ify',1]]){
+  assert.equal(out.statusRows.get(JSON.stringify(['inflicted',name])).totals['Damage reduced'],n);
+  assert.equal(a.mechanics.statusRows.get(JSON.stringify(['received',name])).totals['Own attack damage reduced'],n);
+ }
+ assert.equal(a.mechanics.statusRows.get(JSON.stringify(['inflicted','Combined reductions'])).totals['Damage reduced'],3);
+ assert.equal(out.statusRows.get(JSON.stringify(['received','Combined reductions'])).totals['Own attack damage reduced'],3);
+ assert.equal(sourceComparison(out).find(r=>r.category==='Status effect').totals['Damage prevented'],3);
+ const csv=exportCSV(restored,'statusEffects');
+ assert.match(csv,/samurai,Samurai,combined,2,4,Inflicted on opponents \/ benefits,Wither,1,Damage reduced,2,1,1,0\.5,2/);
+ assert.match(csv,/barbarian,Barbarian,combined,2,4,Received effects,Shame,1,Own attack damage reduced,2,1,1,0\.5,2/);
+ assert.match(exportCSV(restored,'mechanics'),/Damage reduced/);assert.match(exportCSV(restored,'games'),/Damage reduction telemetry JSON/);
+ const event={},root={addEventListener:(type,fn)=>event[type]=fn,querySelector:()=>null},ctl=statsController({root,getData:()=>restored,refresh(){},isActive:()=>true});
+ const click=(statsAction,id)=>event.click({target:{closest:()=>({dataset:{statsAction,id}})}}),change=(statsField,value)=>event.change({target:{dataset:{statsField},value}});
+ ctl.open('samurai');click('profile-tab','status');click('direction','inflicted');click('detail',JSON.stringify(['inflicted','Wither']));assert.match(ctl.render(),/<h3>Damage reduction<\/h3>/);assert.match(ctl.render(),/Damage reduced/);assert.match(ctl.render(),/Damage reduction telemetry: 2 covered games/);
+ ctl.open('barbarian');click('profile-tab','status');click('direction','received');click('detail',JSON.stringify(['received','Shame']));assert.match(ctl.render(),/Own attack damage reduced/);
+ click('home');click('global-page','status');click('direction','inflicted');click('detail',JSON.stringify(['inflicted','Decrep-ify']));change('mechanicMetric','Damage reduced');assert.match(ctl.render(),/Damage reduction coverage/);assert.match(ctl.render(),/2 covered games/);
+ const m=merged.matches.find(m=>m.games[0].bridgeResultId==='reduction-new');merged.matches[merged.matches.indexOf(m)]=withGames(m,[{...m.games[0],telemetryExcluded:true}]);
+ assert.equal(calculateStatistics(merged.matches).rows.get('samurai').mechanics.reductionCoverage.games,1);
+ assert.deepEqual(validateBackup(merged).matches.find(m=>m.games[0].bridgeResultId==='reduction-new').revisions.at(-1).before.games[0].telemetryReductions,newer.telemetryReductions);
+});
+test('damage reduction bridge is optional, validates malformed rows, and needs non-Test mechanic coverage',()=>{
+ for(const rows of [[[2,0,1,1]],[[0,4,1,1]],[[0,0,0,1]],[[0,0,1,2]],[[0,0,1,1],[0,0,1,1]]]){
+  assert.throws(()=>b.validate({...packet,telemetryReductions:{v:1,rows:b.packDetailRows(rows,4)}},'result'),/Invalid damage reduction/);
+ }
+ assert.throws(()=>b.validate({...packet,telemetryReductions:{v:1,rows:'?'}},'result'),/Invalid detailed telemetry/);
+ const invalid={...packet,telemetryReductions:{v:1,rows:''}};delete invalid.telemetryMechanics;assert.throws(()=>b.validate(invalid,'result'),/requires detailed/);
+ assert.throws(()=>b.validate({...packet,testUsed:true,telemetryReductions:{v:1,rows:''}},'result'),/Test-mode/);
+ assert.doesNotThrow(()=>b.validate(packet,'result'));
+});

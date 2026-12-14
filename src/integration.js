@@ -124,6 +124,20 @@
     return m;
   }
   function decodeRemovals(m){validateRemovals(m);return {names:m.names,rows:unpackDetailRows(m.rows,7,20000)};}
+  // Optional independent packet. Legacy v1 managers can ignore it without
+  // rejecting the ordinary result or the existing mechanic metric indices.
+  const reductionKinds=Object.freeze(['Wither','Shame','Decrep-ify','Combined reductions']);
+  function validateReductions(d){
+    if(!d||typeof d!=='object'||Array.isArray(d)||d.v!==1||Object.keys(d).length!==2||!Object.hasOwn(d,'rows'))throw Error('Invalid damage reduction telemetry.');
+    const rows=unpackDetailRows(d.rows,4,8),seen=new Set();
+    for(const [attacker,kind,amount,count] of rows){
+      const key=attacker+':'+kind;
+      if(attacker>1||kind>=reductionKinds.length||!amount||!count||count>amount||seen.has(key))throw Error('Invalid damage reduction telemetry row.');
+      seen.add(key);
+    }
+    return d;
+  }
+  function decodeReductions(d){validateReductions(d);return unpackDetailRows(d.rows,4,8);}
   function validateResult(r) {
     if (!validId(r.resultId) || !Array.isArray(r.heroes) || r.heroes.length!==2 || r.heroes[0]===r.heroes[1] || !r.heroes.every(id=>ids.includes(id))) throw Error('Invalid result characters or ID.');
     if (r.link!==null) { validate(r.link,'launch'); if (!r.heroes.every((id,i)=>id===r.link.heroes[i])) throw Error('Result characters do not match the launch.'); }
@@ -140,6 +154,7 @@
     if(r.telemetryDetail!==undefined){if(!r.telemetry||r.testUsed)throw Error('Detailed telemetry requires a non-Test game and base telemetry.');validateDetail(r.telemetryDetail);}
     if(r.telemetryMechanics!==undefined){if(!r.telemetryDetail||!r.telemetry||r.testUsed)throw Error('Mechanic telemetry requires detailed non-Test telemetry.');validateMechanics(r.telemetryMechanics);}
     if(r.telemetryRemovals!==undefined){if(!r.telemetryMechanics||!r.telemetryDetail||!r.telemetry||r.testUsed)throw Error('Removal telemetry requires detailed non-Test mechanic telemetry.');validateRemovals(r.telemetryRemovals);}
+    if(r.telemetryReductions!==undefined){if(!r.telemetryMechanics||!r.telemetryDetail||!r.telemetry||r.testUsed)throw Error('Damage reduction telemetry requires detailed non-Test mechanic telemetry.');validateReductions(r.telemetryReductions);}
     if (r.outcome==='draw' ? r.health.some(h=>h!==0) : r.health[1-r.heroes.indexOf(r.outcome)]!==0) throw Error('Result does not agree with final health.');
     return r;
   }
@@ -158,5 +173,5 @@
     if (box.pending.some(r=>r.resultId===id)) {box.pending=box.pending.filter(r=>r.resultId!==id);if(!box.handled.includes(id))box.handled.push(id);storage.setItem(outboxKey,JSON.stringify(box));} return box;
   }
   function receipt(resultId) {return validate({v:1,type:'ack',resultId},'ack');}
-  root.DTBridge = Object.freeze({validateRemovals,decodeRemovals,removalReasons,validateMechanics,decodeMechanics,mechanicCategories,mechanicMetrics,validateTelemetry,telemetryFields,packDetailRows,unpackDetailRows,validateDetail,decodeDetail,detailDiceKinds,detailCardKinds,detailDamageKinds,detailCPKinds,GAME_URL,MANAGER_URL,ids,validate,url,read,eligibility,makeTicket,returnTicket,matchesTicket,remember,verifyReturn,readOutbox,queueResult,handleResult,receipt});
+  root.DTBridge = Object.freeze({validateReductions,decodeReductions,reductionKinds,validateRemovals,decodeRemovals,removalReasons,validateMechanics,decodeMechanics,mechanicCategories,mechanicMetrics,validateTelemetry,telemetryFields,packDetailRows,unpackDetailRows,validateDetail,decodeDetail,detailDiceKinds,detailCardKinds,detailDamageKinds,detailCPKinds,GAME_URL,MANAGER_URL,ids,validate,url,read,eligibility,makeTicket,returnTicket,matchesTicket,remember,verifyReturn,readOutbox,queueResult,handleResult,receipt});
 })(globalThis);
