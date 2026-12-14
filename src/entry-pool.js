@@ -17,6 +17,60 @@ export const RATING_MODES=[['all','All heroes; Elo criteria use rated heroes onl
 export const GROUP_METHODS=[['random','Random groups'],['balancedElo','Balanced Elo (snake)'],['strength','Grouped by strength'],['sets','Balanced sets'],['unexplored','Unexplored match-ups'],['manual','Manual allocation']];
 export const BRACKET_METHODS=[['random','Random seeds'],['balancedElo','Standard Elo seeding'],['strength','Similar-strength opening pairs'],['sets','Different-set opening pairs'],['unexplored','Unexplored opening pairs'],['manual','Manual seed order']];
 export const allocationMethods=format=>format==='knockout'?BRACKET_METHODS:GROUP_METHODS;
+// Brief, contextual descriptions shown beside the active option, not a long
+// catalogue of explanations. Keep these aligned with the selection algorithms.
+export function criterionSummary(key,c={}){
+ const window=c.recentWindow??5,min=c.minMatches??3;
+ const descriptions={
+  eloHigh:'Select the highest-rated eligible heroes first.',
+  eloLow:'Select the lowest-rated eligible heroes first.',
+  eloTarget:`Select heroes whose Elo is closest to ${c.targetElo??ELO_START}.`,
+  eloGain:`Select the largest positive Elo changes over the last 10 rated matches (at least ${Math.max(10,min)} rated matches).`,
+  eloLoss:`Select the largest negative Elo changes over the last 10 rated matches (at least ${Math.max(10,min)} rated matches).`,
+  closeElo:'Find the narrowest Elo range for the requested places, taking previously selected rated heroes into account.',
+  mixedElo:'Spread picks as evenly as possible across the lower, middle and upper thirds of the eligible Elo rankings.',
+  winHigh:`Select the highest match win percentages, with at least ${min} completed matches.`,
+  winLow:`Select the lowest match win percentages, with at least ${min} completed matches.`,
+  formHigh:`Select the best scores over the last ${window} completed matches (draws count half; at least ${Math.max(window,min)} matches).`,
+  formLow:`Select the weakest scores over the last ${window} completed matches (draws count half; at least ${Math.max(window,min)} matches).`,
+  playedHigh:'Select the heroes with the most completed matches.',
+  playedLow:'Select the heroes with the fewest completed matches, including those never played.',
+  unplayed:'Select only heroes without a completed match.',
+  inactive:'Select heroes never played first, then those whose last completed match was longest ago.',
+  finishHigh:`Select the best average normalised group finishes (actual completed groups and at least ${min} matches).`,
+  finishLow:`Select the lowest average normalised group finishes (actual completed groups and at least ${min} matches).`,
+  titlesHigh:'Select heroes with the most unambiguous overall tournament titles, not group wins.',
+  titlesLow:'Select heroes with the fewest overall tournament titles, including zero.',
+  neverWon:'Select only heroes without a recorded overall tournament title, including those never entered.',
+  enteredHigh:'Select the heroes entered in the most non-draft tournaments.',
+  enteredLow:'Select the heroes entered in the fewest non-draft tournaments, including zero.',
+  absentLast:'Select heroes who were not entrants in the tournament with the most recent completed match.',
+  random:'Choose at random from the remaining eligible heroes.',
+  balancedSets:'Randomly favour sets with the fewest heroes already in the pool, as capacity allows.',
+  unexplored:'Favour heroes with the most unplayed pairings against earlier picks, then fewer repeat encounters.',
+  mixedDifficulty:'Spread picks across complexity bands 1–2, 3–4 and 5–6, as available.'
+ };
+ return descriptions[key]??'';
+}
+export function allocationSummary(format,key){
+ const groups={
+  random:'Shuffle the selected heroes into groups of as equal a size as possible.',
+  balancedElo:'Sort by Elo, then distribute forwards and backwards through the groups (snake seeding) to mix strengths.',
+  strength:'Sort by Elo and place similarly rated heroes together, with the highest-rated group first.',
+  sets:'Spread heroes from each character set across the groups as evenly as capacity allows.',
+  unexplored:'Favour unplayed pairings within each group and fewer repeat encounters, using a balanced-size allocation heuristic.',
+  manual:'Create the requested number of empty groups; assign the selected heroes yourself on the next screen.'
+ };
+ const bracket={
+  random:'Shuffle the entrants into bracket seed positions; any required byes follow the resulting seed order.',
+  balancedElo:'Rank entrants by Elo using standard bracket seeding; the highest seeds receive any required byes.',
+  strength:'Pair similarly rated heroes in the opening round, reserving required byes for the highest-rated heroes.',
+  sets:'Favour opening pairs from different character sets, reserving required byes for the highest-rated heroes.',
+  unexplored:'Favour opening pairs with fewer previous matches, reserving required byes for the highest-rated heroes.',
+  manual:'Start with the selected pool order. Move seeds up or down to decide opening pairs and any byes.'
+ };
+ return (format==='knockout'?bracket:groups)[key]??'';
+}
 const fail=(ok,message)=>{if(!ok)throw Error(message);};
 const int=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
 const unique=a=>Array.isArray(a)&&new Set(a).size===a.length;
@@ -111,11 +165,8 @@ function quotaPicks(rule,candidates,selected,quota,c,s,eligible,rng){
  default:throw Error('Unknown selection criterion.');
  }
 }
-export function generateEntryPool(c,s,rng=Math.random){
+export function selectEntryPool(c,s,rng=Math.random){
  fail(int(c.total,2,heroes.length),'Choose 2–45 entrants.');
- fail(Object.hasOwn(FORMATS,c.format),'Choose a tournament format.');
- fail(c.format==='knockout'||int(c.groupCount,1,Math.floor(c.total/2)),'Choose a group count with at least two entrants per group.');
- fail(allocationMethods(c.format).some(([id])=>id===c.allocation),'Choose an allocation method.');
  fail(int(c.minMatches,1,10000)&&[5,10].includes(c.recentWindow)&&Number.isFinite(c.targetElo)&&c.targetElo>=0&&c.targetElo<=10000,'Enter valid statistics criteria.');
  fail(RATING_MODES.some(([id])=>id===c.ratingMode)&&unique(c.setIds)&&c.setIds.every(id=>sets.some(set=>set.id===id)),'Choose valid eligibility filters.');
  fail(unique(c.locked)&&unique(c.excluded)&&[...c.locked,...c.excluded].every(id=>heroById.has(id)),'Choose valid locked and excluded heroes.');
@@ -135,8 +186,17 @@ export function generateEntryPool(c,s,rng=Math.random){
    note:rule.criterion==='absentLast'&&!s.lastTournament?'No previously played tournament.':''});
  }
  const ids=entries.map(e=>e.id),complete=ids.length===c.total;
- return {ids,entries,reports,eligibleCount:eligible.length,total:c.total,complete,format:c.format,groupCount:c.format==='knockout'?1:c.groupCount,allocation:c.allocation,
-  groups:complete?allocateEntryPool(ids,c,s,rng):[],lastTournament:s.lastTournament?.name??null};
+ return {ids,entries,reports,eligibleCount:eligible.length,total:c.total,complete,lastTournament:s.lastTournament?.name??null};
+}
+// Compose the two independent steps for existing callers and tests.
+export function generateEntryPool(c,s,rng=Math.random){
+ fail(int(c.total,2,heroes.length),'Choose 2–45 entrants.');
+ fail(Object.hasOwn(FORMATS,c.format),'Choose a tournament format.');
+ fail(c.format==='knockout'||int(c.groupCount,1,Math.floor(c.total/2)),'Choose a group count with at least two entrants per group.');
+ fail(allocationMethods(c.format).some(([id])=>id===c.allocation),'Choose an allocation method.');
+ const selection=selectEntryPool(c,s,rng);
+ return {...selection,format:c.format,groupCount:c.format==='knockout'?1:c.groupCount,allocation:c.allocation,
+  groups:selection.complete?allocateEntryPool(selection.ids,c,s,rng):[]};
 }
 function capacities(n,count){return Array.from({length:count},(_,i)=>Math.floor(n/count)+(i<n%count?1:0));}
 function seedSlots(n){let slots=[1,2];while(slots.length<n){const size=slots.length*2;slots=slots.flatMap(v=>[v,size+1-v]);}return slots;}
