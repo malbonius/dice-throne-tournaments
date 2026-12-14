@@ -1,3 +1,4 @@
+import {defenceMetrics,defenceResult,defenceKey,defenceFormName,defenceFormRows,sumDefences,defenceRate,defenceCombined} from './defence-statistics.js';
 import {boardFormNames,formResult,formEntries,formTransitions,formKey,formComparisonKey,formMetricOrder,formValue} from './form-statistics.js';
 import {removalMetrics,removalResult} from './removal-statistics.js';
 // Mobile-first, derived statistics views. Only the active route is rendered.
@@ -36,6 +37,7 @@ export function profileContext(r,state,tab){
   if(tab==='status')return mechanic.statusRows.size>0||rem.rows.size>0||rem.sourceRows.size>0;
   if(tab==='mechanics')return heroMechanicEntries(mechanic).size>0||formResult(r.forms,result).games>0;
   if(tab==='cards')return summary>0||events>0||[...mechanic.rows.values()].some(v=>v.category==='Card')||rem.sourceRows.size>0;
+  if(tab==='defences')return defenceResult(r.defences,result).games>0;
   if(tab==='abilities')return summary>0;
   if(tab==='combat')return summary>0||events>0||mechanic.rows.size>0;
   if(tab==='dice'||tab==='cp')return summary>0||events>0;
@@ -76,7 +78,7 @@ export const globalSections=[
 ];
 export const profileSections=[
  dashboardEntry('games','Performance','Results, averages and trends','◫'),dashboardEntry('elo','Elo','Rating history','▥'),
- dashboardEntry('abilities','Abilities','Activation and failure','◇'),dashboardEntry('combat','Combat','Damage, healing, prevention','+'),
+ dashboardEntry('abilities','Abilities','Offensive and defensive effectiveness','◇'),dashboardEntry('combat','Combat','Damage, healing, prevention','+'),
  dashboardEntry('status','Status effects','Own and opponent effects','◈'),dashboardEntry('cards','Cards','Usage and outcomes','▧'),
  dashboardEntry('dice','Dice','Rolls and manipulation','⚄'),dashboardEntry('cp','Combat Points','Income and expenditure','CP'),
  dashboardEntry('mechanics','Hero mechanics','Character-specific resources','⚙'),dashboardEntry('matchups','Match-ups','Opponent records','⇄'),
@@ -184,7 +186,7 @@ const formEntryButton=(r,out)=>`<h3>Board forms</h3><button type="button" class=
 function formProfile(r,state,out){
  const entries=formEntries(out,r.id),selected=entries.find(row=>formKey(row.index)===state.detailKey);
  const title=selected?selected.name:'Board forms';
- const header=`<h2>${esc(title)}</h2>${formCoverage(r,out,state)}${resultControl(state)}${out.games?button('export-forms','Export board form CSV'):''}`;
+ const header=`<h2>${esc(title)}</h2>${formCoverage(r,out,state)}${resultControl(state)}${button('profile-tab','Compare defensive effectiveness','defences')}${out.games?button('export-forms','Export board form CSV'):''}`;
  if(!out.games)return header+empty('Earlier games recorded some form changes, but not form-specific outcomes. New tracked matches are needed for this breakdown.');
  const transitions=formTransitions(out,r.id),changesIn=i=>transitions.filter(t=>t.to===i).reduce((n,t)=>n+t.count,0),changesOut=i=>transitions.filter(t=>t.from===i).reduce((n,t)=>n+t.count,0);
  const note=`<details class="stats-notes"><summary>Definitions and coverage</summary><p>${esc(formNote)}</p></details>`;
@@ -262,7 +264,32 @@ export function abilitiesProfile(r,state){
  const rows=abilityRows(r,state),selected=rows.find(x=>x.key===state.detailKey);
  if(selected){const [declared,activated,failed]=selected.counts,out=mechanicResult(r.mechanics,state.mechanicResult),source=out.rows.get(rowKey('Offensive ability (combined)',selected.label));
  return `<h2>${esc(selected.label)}</h2><p class="stats-coverage">${summaryCount(r,state)} summary telemetry games.</p>${mini([['Declared',declared],['Resolution started',activated],['Failed',failed],...(declared?[['Activation rate',pct(activated/declared)]]:[])])}${declared?lines([['Failure rate',pct(failed/declared)]]):''}<h3>Settled damage / healing</h3>${source?pageCoverage(out)+detailMetrics(source,out):empty('No matching Phase 5 source label.')}<p class="muted">Damage can include attack modifiers. Activation means reaching resolution, not necessarily damaging the opponent.</p>`;}
- return `<h2>Abilities</h2><p class="stats-coverage">${summaryCount(r,state)} summary telemetry games.</p>${resultControl(state)}${phases(r,[['declared','Abilities declared'],['activated','Resolution started'],['failed','Failed before resolution'],['emptyRolls','Roll phases with no ability']],state)}${list(rows.sort((a,b)=>b.counts[0]-a.counts[0]||a.label.localeCompare(b.label)).map(v=>({key:v.key,label:v.label,sub:v.counts[1]+' resolved · '+v.counts[2]+' failed',value:v.counts[0]+' declared'})),state,{label:'Abilities'})}`;
+ return `<h2>Offensive abilities</h2>${abilityNav('offensive')}<p class="stats-coverage">${summaryCount(r,state)} summary telemetry games.</p>${resultControl(state)}${phases(r,[['declared','Abilities declared'],['activated','Resolution started'],['failed','Failed before resolution'],['emptyRolls','Roll phases with no ability']],state)}${list(rows.sort((a,b)=>b.counts[0]-a.counts[0]||a.label.localeCompare(b.label)).map(v=>({key:v.key,label:v.label,sub:v.counts[1]+' resolved · '+v.counts[2]+' failed',value:v.counts[0]+' declared'})),state,{label:'Abilities'})}`;
+}
+const abilityNav=active=>`<div class="row" role="group" aria-label="Ability type">${button('profile-tab','Offensive abilities','abilities',active==='offensive'?'primary':'')}${button('profile-tab','Defensive abilities','defences',active==='defensive'?'primary':'')}</div>`;
+const defenceNote='Captured for games started with Offline 0.53.128 or later. A roll belongs to the ability (including its upgrade) and board form at the start of the defence. Rerolls do not create additional defences. Return damage dealt and damage prevented are the marginal settled contribution of the defence with all other modifiers held fixed; they can be zero if other effects already cancel the damage. Return damage generated is before mitigation. Damage prevented and return damage dealt rates use attacks settled; other rates use defences resolved. Health stolen is separate from return damage and healing is actual capped Health gained. Status gains are observed net increases during defence resolution and captured forced choices, not all subsequent token uses. Hero mechanic changes include recorded changes of custom resources, not a measure of damage or benefit. No recorded outcome means no tracked outcome on a settled defence (not necessarily a useless roll). Mixed or indirect effects after the defensive sequence can be absent. This is a breakdown of existing combat outcomes, never an addition to combat totals.';
+const defenceCountLabel=['Defence rolls started','Defences resolved','Attacks settled'];
+const defenceLabels=defenceMetrics.map((k,i)=>i<3?defenceCountLabel[i]:i===9?'Own status effects gained':i===10?'Opponent status effects gained':k);
+const defenceScope=(rows,i)=>rows.some(row=>row.values[i]>0);
+function defenceDetails(row,scopeRows=[row]){
+ const counts=mini(defenceCountLabel.map((k,i)=>[k,fmt(row.values[i])]));
+ const items=defenceLabels.map((k,i)=>[k,i]).filter(([,i])=>i>=3&&(defenceScope(scopeRows,i)||i===14&&row.values[2]>0));
+ return counts+`<h3>Outcomes</h3>${lines(items.map(([k,i])=>[k,fmt(row.values[i]),fmt(defenceRate(row,i))+(i===14?' / settled defence':i===4||i===5?' / settled defence':' / resolved defence')]))}${scopeRows.some(r=>r.values[3]||r.values[4]||r.values[5])?lines([['Combined return damage + prevention',fmt(defenceCombined(row)),'Per settled defence']]):''}`;
+}
+export function defencesProfile(r,state){
+ state=profileContext(r,state,'defences');
+ const out=defenceResult(r.defences,state.mechanicResult),rows=[...out.rows.values()],selected=rows.find(row=>defenceKey(row.form,row.name)===state.detailKey);
+ const title=selected?selected.name:'Defensive abilities',header=`<h2>${esc(title)}</h2>${!selected?abilityNav('defensive'):''}<p class="stats-coverage">Defensive telemetry: ${out.games} of ${r.games[state.mechanicResult]??r.games.played} games covered.</p>${resultControl(state)}${out.games?button('export-defences','Export defence CSV'):''}`;
+ const note=`<details class="stats-notes"><summary>Definitions and coverage</summary><p>${esc(defenceNote)}</p></details>`;
+ if(!out.games)return header+empty('No defence-specific telemetry recorded yet. Earlier games retain their original combat and dice statistics.')+note;
+ if(selected)return header+`<p class="muted">${esc(defenceFormName(r.id,selected.form))}${selected.form?' · ':''}${selected.games} ${selected.games===1?'game':'games'} with this defence</p>`+defenceDetails(selected)+note;
+ if(!rows.length)return header+empty('No defensive abilities were started in these covered games.')+note;
+ const total=sumDefences(rows),forms=defenceFormRows(out,r.id),unit=state.defenceUnit==='total'?'total':'rate';
+ const variants=[...new Set(rows.map(row=>row.name))].sort().map(name=>sumDefences(rows.filter(row=>row.name===name),0,name));
+ const shown=defenceLabels.map((k,i)=>[k,i]).filter(([,i])=>i<3||i===14&&total.values[2]>0||forms.length&&[3,4,5].includes(i)||defenceScope(rows,i));
+ const tableFor=entries=>`<div class="matrix-scroll"><table class="stats-table stats-form-table"><thead><tr><th scope="col">Metric</th>${entries.map(row=>`<th scope="col">${esc(row.name)}</th>`).join('')}</tr></thead><tbody>${shown.map(([k,i])=>`<tr><th scope="row">${esc(k)}</th>${entries.map(row=>`<td>${fmt(i<3||unit==='total'?row.values[i]:defenceRate(row,i))}</td>`).join('')}</tr>`).join('')}${forms.length||rows.some(row=>row.values[3]||row.values[4]||row.values[5])?`<tr><th scope="row">Combined return damage + prevention / settled defence</th>${entries.map(row=>`<td>${fmt(defenceCombined(row))}</td>`).join('')}</tr>`:''}</tbody></table></div>`;
+ const compare=(forms.length||variants.length>1)?`${select('defenceUnit','Outcome measures',[['rate','Per defence'],['total','Total']],unit)}<p class="muted">Roll and settlement counts are totals. Rates use resolved or settled defences; a dash means no denominator.</p>${forms.length?`<h3>Compare defensive effectiveness by form</h3>${tableFor(forms)}`:''}${variants.length>1?`<h3>Compare abilities and upgrades</h3>${tableFor(variants)}`:''}`:'';
+ return header+`${compare}<h3>All defensive abilities</h3>${defenceDetails(total,rows)}<h3>Abilities and upgrades</h3>${list(rows.sort((a,b)=>b.values[1]-a.values[1]||a.name.localeCompare(b.name)).map(row=>({key:defenceKey(row.form,row.name),label:row.name,sub:[defenceFormName(r.id,row.form),row.games+' games',row.values[2]+' settled'].filter(Boolean).join(' · '),value:row.values[1]+' resolved'})),state,{label:'Defensive abilities'})}${note}`;
 }
 function bars(entries){
  const max=Math.max(1,...entries.map(x=>x.value));
@@ -362,6 +389,7 @@ export function profileSubject(r,state,tab){
  if(tab==='status'||tab==='mechanics')return effectProfile(r,state,tab==='status');
  if(tab==='cards')return cardsProfile(r,state);
  if(tab==='abilities')return abilitiesProfile(r,state);
+ if(tab==='defences')return defencesProfile(r,state);
  if(tab==='combat')return combatProfile(r,state);
  if(tab==='dice')return diceProfile(r,state);
  if(tab==='cp')return cpProfile(r,state);

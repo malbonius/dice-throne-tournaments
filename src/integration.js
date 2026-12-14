@@ -173,6 +173,19 @@
     return d;
   }
   function decodeForms(d,heroes){validateForms(d,heroes);return {names:[...d.names],rows:unpackDetailRows(d.rows,4,200),abilities:unpackDetailRows(d.abilities,6,256),changes:unpackDetailRows(d.changes,4,12)};}
+  // Separate optional coverage, including games with zero defence rolls.
+  const defenceMetrics=Object.freeze(['Rolls started','Defences resolved','Attacks settled','Return damage generated','Return damage dealt','Damage prevented','Health restored','CP gained','Cards drawn','Own status gains','Opponent status gains','Hero mechanic changes','Health stolen','Statuses prevented','No recorded outcome']);
+  function validateDefences(d,heroes){
+    if(!d||typeof d!=='object'||Array.isArray(d)||d.v!==1||Object.keys(d).length!==3||!Array.isArray(d.names)||d.names.length>128||d.names.some(n=>typeof n!=='string'||!n.length||n.length>80)||new Set(d.names).size!==d.names.length||!Array.isArray(heroes)||heroes.length!==2||!heroes.every(h=>ids.includes(h)))throw Error('Invalid defence telemetry.');
+    const seen=new Set(),width=3+defenceMetrics.length;
+    for(const [seat,form,name,started,resolved,settled,...v] of unpackDetailRows(d.rows,width,256)){
+      const forms=Object.hasOwn(boardFormNames,heroes[seat])?boardFormNames[heroes[seat]]:null,key=[seat,form,name].join(':');
+      if(seat>1||(forms?form<1||form>forms.length:form!==0)||name>=d.names.length||!started||resolved>started||settled>resolved||v[1]>v[0]||v.at(-1)>settled||!resolved&&v.some(Boolean)||!settled&&(v[1]||v[2]||v.at(-1))||seen.has(key))throw Error('Invalid defence telemetry row.');
+      seen.add(key);
+    }
+    return d;
+  }
+  function decodeDefences(d,heroes){validateDefences(d,heroes);return {names:[...d.names],rows:unpackDetailRows(d.rows,3+defenceMetrics.length,256)};}
   function validateResult(r) {
     if (!validId(r.resultId) || !Array.isArray(r.heroes) || r.heroes.length!==2 || r.heroes[0]===r.heroes[1] || !r.heroes.every(id=>ids.includes(id))) throw Error('Invalid result characters or ID.');
     if (r.link!==null) { validate(r.link,'launch'); if (!r.heroes.every((id,i)=>id===r.link.heroes[i])) throw Error('Result characters do not match the launch.'); }
@@ -190,6 +203,7 @@
     if(r.telemetryMechanics!==undefined){if(!r.telemetryDetail||!r.telemetry||r.testUsed)throw Error('Mechanic telemetry requires detailed non-Test telemetry.');validateMechanics(r.telemetryMechanics);}
     if(r.telemetryRemovals!==undefined){if(!r.telemetryMechanics||!r.telemetryDetail||!r.telemetry||r.testUsed)throw Error('Removal telemetry requires detailed non-Test mechanic telemetry.');validateRemovals(r.telemetryRemovals);}
     if(r.telemetryReductions!==undefined){if(!r.telemetryMechanics||!r.telemetryDetail||!r.telemetry||r.testUsed)throw Error('Damage reduction telemetry requires detailed non-Test mechanic telemetry.');validateReductions(r.telemetryReductions);}
+    if(r.telemetryDefences!==undefined){if(!r.telemetryMechanics||!r.telemetryDetail||!r.telemetry||r.testUsed)throw Error('Defence telemetry requires detailed non-Test mechanic telemetry.');validateDefences(r.telemetryDefences,r.heroes);}
     if(r.telemetryForms!==undefined){if(!r.telemetryMechanics||!r.telemetryDetail||!r.telemetry||r.testUsed)throw Error('Board form telemetry requires detailed non-Test mechanic telemetry.');validateForms(r.telemetryForms,r.heroes);}
     if (r.outcome==='draw' ? r.health.some(h=>h!==0) : r.health[1-r.heroes.indexOf(r.outcome)]!==0) throw Error('Result does not agree with final health.');
     return r;
@@ -209,5 +223,5 @@
     if (box.pending.some(r=>r.resultId===id)) {box.pending=box.pending.filter(r=>r.resultId!==id);if(!box.handled.includes(id))box.handled.push(id);storage.setItem(outboxKey,JSON.stringify(box));} return box;
   }
   function receipt(resultId) {return validate({v:1,type:'ack',resultId},'ack');}
-  root.DTBridge = Object.freeze({validateForms,decodeForms,boardFormNames,formMetrics,validateReductions,decodeReductions,reductionKinds,validateRemovals,decodeRemovals,removalReasons,validateMechanics,decodeMechanics,mechanicCategories,mechanicMetrics,validateTelemetry,telemetryFields,packDetailRows,unpackDetailRows,validateDetail,decodeDetail,detailDiceKinds,detailCardKinds,detailDamageKinds,detailCPKinds,GAME_URL,MANAGER_URL,ids,validate,url,read,eligibility,makeTicket,returnTicket,matchesTicket,remember,verifyReturn,readOutbox,queueResult,handleResult,receipt});
+  root.DTBridge = Object.freeze({validateDefences,decodeDefences,defenceMetrics,validateForms,decodeForms,boardFormNames,formMetrics,validateReductions,decodeReductions,reductionKinds,validateRemovals,decodeRemovals,removalReasons,validateMechanics,decodeMechanics,mechanicCategories,mechanicMetrics,validateTelemetry,telemetryFields,packDetailRows,unpackDetailRows,validateDetail,decodeDetail,detailDiceKinds,detailCardKinds,detailDamageKinds,detailCPKinds,GAME_URL,MANAGER_URL,ids,validate,url,read,eligibility,makeTicket,returnTicket,matchesTicket,remember,verifyReturn,readOutbox,queueResult,handleResult,receipt});
 })(globalThis);
