@@ -4,9 +4,9 @@
 
 | Field | Value |
 |---|---|
-| Document status | Manager 1.0.25 Defensive ability statistics |
-| Document revision | 1.57 |
-| Application version | 1.0.25 |
+| Document status | Manager 1.0.26 Automatic entry pools |
+| Document revision | 1.58 |
+| Application version | 1.0.26 |
 | Date | 14 December 2026 |
 | Target platforms | Android and Windows; mobile-first progressive web app (PWA) |
 | Deployment | GitHub Pages; offline after initial installation and asset caching |
@@ -961,3 +961,35 @@ The profile's Abilities subpage switches to defensive statistics, and
 Hero mechanics links from form comparisons. CSV exports include both
 defence-specific records and the raw optional game packet. Result import,
 revisions, backup validation, merge and Drive sync preserve it.
+
+
+## 1.0.26 — Automatic tournament entry pools
+
+`src/entry-pool.js` derives selection statistics via the existing completed
+series Elo/statistics and tournament achievement functions. A ranked
+selection rule never uses an unrated rating unless the provisional option
+is explicit. Recent windows require full coverage; group finish requires
+an actual completed-group sample. Missing data is not imputed as zero
+except genuine no-participation counts. Locks must satisfy the global
+eligibility filters. Ordered quotas compete for the remaining distinct
+eligible IDs; a final remainder rule can absorb shortages, but the
+preview reports each original quota and its actual selection count.
+
+`src/entry-pool-ui.js` holds a transient preview tied to the current
+initial draft and data snapshot; locking picks invalidates application
+until regenerated, but retains the previous preview so multiple picks
+can be locked. A locked generated pick is credited against its own fixed
+quota; an unlock restores that quota while the rule exists. Reallocation
+does not reroll membership. Only an explicit
+apply writes the existing stage/entrant/group fields through the normal
+transactional draft update. Manual group creation leaves entrants
+unassigned. Allocation algorithms maintain feasible balanced group sizes;
+snake Elo and strength grouping assign by ratings and use the starting
+value for unrated seeding. Set balancing and unplayed-pair allocation
+use capacity-aware heuristics; the latter also improves the grouping
+through strictly improving pair swaps. Knockout opening-pair strategies
+use the engine's standard seed positions, allocating byes before custom
+pairing; manual seeds remain editable. The group/bracket setup also
+exposes these methods, including membership-preserving qualified-stage
+configuration. Neither statistics nor existing match history is changed;
+the stored schema and bridge are unchanged.

@@ -1,4 +1,4 @@
-# Dice Throne Tournament Manager — 1.0.25
+# Dice Throne Tournament Manager — 1.0.26
 
 **Stable release:** RC1 accepted by the user; Dice Throne Offline 0.53.57 remains the compatible accepted game release. See `system.md` and `1.0-readiness-review.md` for the verification scope.
 
@@ -16,29 +16,45 @@ For updates from 0.7.2 onwards, release ZIPs are **changed-files-only patches**.
 
 Do not open `index.html` by double-clicking; the browser needs an HTTP(S) origin for ES modules, IndexedDB and service workers. For local testing, run `python -m http.server 8000` in the extracted directory and visit `http://localhost:8000`.
 
-## Latest update — 1.0.25 (Defensive ability statistics)
+## Latest update — 1.0.26 (Automatic tournament entry pools)
 
-Apply over 1.0.24, paired with Dice Throne Offline 0.53.128.
+Apply over 1.0.25. Dice Throne Offline 0.53.129 remains compatible;
+no game app update is required.
 
-- Statistics → Character profiles → Abilities now switches between
-  Offensive abilities and Defensive abilities. Defensive results show
-  starts, resolutions and settled attacks separately, with actual return
-  damage and prevention, immediate healing, CP, cards, status gains and
-  other recorded hero-specific outcomes when relevant.
-- Compare Druid Form, Bear Form and Cat Form, and other transforming heroes,
-  in totals or per defence. Compare named/upgraded defensive abilities
-  independently and open individual entries for detail. The Hero mechanics
-  board-form view links directly to defensive effectiveness.
-- Settled combat rates use attacks settled; direct effect rates use
-  defences resolved. Return and prevention use the marginal contribution
-  with other modifiers fixed, not all damage or prevention whilst defending.
-  A no-recorded-outcome count covers settled defences only; indirect/token
-  benefits may not be captured.
-- Defence-covered games, including those with no defensive rolls, are
-  distinguished from older matches. No historical data is invented.
-  A dedicated defensive ability CSV and a raw game CSV field preserve
-  the new optional packet. Existing statistics, results, revisions,
-  backup formats and Google Drive sync remain compatible.
+- New tournament → Entrants → **Automatic entry pool** opens a preview
+  workspace. Set the total, format, group count (Swiss or round-robin)
+  and allocation method. Lock specific heroes or the current manual
+  selection, exclude individuals and restrict sets/rating eligibility.
+- Add ordered quotas for Elo extremes, target rating, rating movement,
+  nearest ratings, mixed strengths, win rate, recent form, participation,
+  inactivity, tournament finishes/titles/entries, absence from the last
+  played tournament, random, balanced sets, unexplored encounters and
+  mixed complexity. A final remaining-places rule fills any unallocated
+  places. All picks are distinct; preview reasons and unmet quotas are
+  always visible. Insufficient samples are not treated as zero.
+- Recent form uses the last 5 or 10 completed series (draws count half);
+  rating movement uses the last 10 rated series and the correct sign.
+  Win rate, form, rating movement and normalised group finishes respect
+  the configured minimum match count, and require their relevant samples.
+  Elo-based selection normally requires rated history. Users can explicitly
+  include provisional unrated 1500 values. Complexity mirrors Offline's
+  1–6 roster; balanced strength tiers are relative Elo thirds.
+- Group allocation: random, balanced Elo snake, similar strengths,
+  balanced sets, unexplored match-ups (greedy allocation with local
+  improvements), or manual. Groups differ in size by at most one and
+  automatic groups contain at least two entrants. Single elimination
+  supports standard Elo seeds, random, similar-strength, different-set or
+  unexplored opening pairs, and manual seed order. High seeds receive
+  standard byes; custom opening-pair methods do not predict later rounds.
+  The same allocation options are available for already selected entrants
+  in the format/groups or bracket step.
+- Lock several previewed picks (each credits its original fixed quota),
+  regenerate the others, or reallocate groups independently. Nothing changes until **Apply pool and continue**.
+  Generated configurations use existing draft membership and rules;
+  manual groups must be completed before activation. Existing results,
+  Elo, active/archived tournaments, backups, bridge and Drive formats
+  remain unchanged. Selection and allocation heuristics are reproducible
+  with a supplied random source but not exhaustive optimisation.
 
 ## Optional Google Drive backup
 
@@ -59,6 +75,7 @@ For detailed statistics changes and interpretation, see [STATISTICS-OVERHAUL.md]
 
 | Version | Summary |
 |---|---|
+| 1.0.25 | Added separate offensive/defensive ability statistics, form and upgrade comparisons, settled-return/prevention rates, coverage and defence CSVs. |
 | 1.0.24 | Paginated tournament and match lists in batches of ten, hid archived tournaments by default and preserved selection on expansion. |
 | 1.0.23 | Added board-form comparisons for Cursed Pirate, Pale Lady, Jean Grey and Druid, exposure-based rates, transitions, ability breakdowns and CSV exports. |
 | 1.0.22 | Added a separately covered damage reduction metric for Wither, Shame and Decrep-ify, with beneficiary and affected-attacker views. |
