@@ -1,4 +1,4 @@
-# Dice Throne Tournament Manager — 1.0.23
+# Dice Throne Tournament Manager — 1.0.24
 
 **Stable release:** RC1 accepted by the user; Dice Throne Offline 0.53.57 remains the compatible accepted game release. See `system.md` and `1.0-readiness-review.md` for the verification scope.
 
@@ -16,20 +16,28 @@ For updates from 0.7.2 onwards, release ZIPs are **changed-files-only patches**.
 
 Do not open `index.html` by double-clicking; the browser needs an HTTP(S) origin for ES modules, IndexedDB and service workers. For local testing, run `python -m http.server 8000` in the extracted directory and visit `http://localhost:8000`.
 
-## Latest update — 1.0.23 (Board form statistics)
+## Latest update — 1.0.24 (Record list pagination)
 
-Apply over 1.0.22, paired with Dice Throne Offline 0.53.127.
-Character profiles → Hero mechanics → Compare board forms separates
-the forms of Cursed Pirate, Pale Lady, Jean Grey and Druid. Compare
-game and turn exposure, combat, CP, cards and recorded status grants
-in totals, per game with form or per game turn in form. Each form
-opens a detailed outcome and named ability breakdown, with form
-transition counts. Turns in form may overlap across mid-turn shifts;
-own turns started are additive. Overall hero totals are not inflated.
-A dedicated CSV includes form metrics, ability and transition rows;
-raw form telemetry is retained in individual game CSVs. Old games
-have no split coverage, and backup/Drive formats remain compatible.
-Update Manager before importing new games.
+Apply over 1.0.23. Dice Throne Offline 0.53.127 remains compatible;
+no game app update is needed.
+
+- Tournaments and Matches initially display the ten most recently updated
+  matching records. **Show more** adds up to ten further records, with the
+  remaining batch size and a visible/total count. The Matches list supports
+  all three existing match sources.
+- The tournament filter defaults to **All except archived**, keeping drafts,
+  active tournaments and completed tournaments visible. Choose **Archived**
+  or **All tournaments (including archived)** to find archived records.
+- Filtering and applied searches start a fresh ten-record view. Expanding
+  a list preserves checked records during multiple selection. Tournament
+  schedules, group tables and brackets are unchanged.
+- Completion remains derived from finished fixtures and advancement.
+  Archiving is a reversible lock on a tournament's workflow, including
+  unfinished tournaments; restoring an archived completed tournament
+  makes it Completed again. Archived results remain in statistics, Elo,
+  exports and backups. Standalone matches do not require archiving.
+- No records, storage schema, import/export or Drive synchronisation format
+  changed. The new list module is precached for offline operation.
 
 ## Optional Google Drive backup
 
@@ -50,6 +58,7 @@ For detailed statistics changes and interpretation, see [STATISTICS-OVERHAUL.md]
 
 | Version | Summary |
 |---|---|
+| 1.0.23 | Added board-form comparisons for Cursed Pirate, Pale Lady, Jean Grey and Druid, exposure-based rates, transitions, ability breakdowns and CSV exports. |
 | 1.0.22 | Added a separately covered damage reduction metric for Wither, Shame and Decrep-ify, with beneficiary and affected-attacker views. |
 | 1.0.21 | Corrected historical token labels and separated audited outcome coverage, rate numerators and Alpha classification; retained Artificer Nanite in Hero mechanics. |
 | 1.0.20 | Made token gain, spend and transfer summaries explicit; exposed card transfer actor data and prioritised status outcomes, with historic Wind Shear damage recovery and prevention-specific coverage. |

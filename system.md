@@ -4,9 +4,9 @@
 
 | Field | Value |
 |---|---|
-| Document status | Manager 1.0.23 Board form statistics |
-| Document revision | 1.55 |
-| Application version | 1.0.23 |
+| Document status | Manager 1.0.24 Record list pagination |
+| Document revision | 1.56 |
+| Application version | 1.0.24 |
 | Date | 14 December 2026 |
 | Target platforms | Android and Windows; mobile-first progressive web app (PWA) |
 | Deployment | GitHub Pages; offline after initial installation and asset caching |
@@ -926,3 +926,22 @@ hero-resource generation. Form metrics are not added to combat/source
 totals. Optional packet, existing bridge metrics and backup schema
 remain compatible with prior results. Earlier Managers can accept the
 result but do not retain the new field; update Manager first.
+
+
+## 1.0.24 — Record list pagination
+
+The top-level Tournaments and Matches views project the full stored collection
+through `src/record-lists.js`: filter, order by last update, then take ten records.
+Show more expands that view by ten (or the final smaller batch). Counts and
+filter options always refer to the complete matching collection. Selection
+survives expansion and is cleared when changing filters; list limits are
+view-local. The match source and status filters and explicit character search
+remain available. Schedules, brackets, standings and all data processing are
+independent of this display limit.
+
+The default tournament filter excludes only archived records. Completion is
+derived from completed fixtures and configured advancement, not a separate
+stored tournament status. Archive is a reversible tournament-wide lock even
+when not complete; restoring returns the tournament to active workflow and
+its derived display status. Archiving never excludes completed fixtures from
+statistics or Elo. No schema, Drive or bridge format changes are needed.
