@@ -5,8 +5,9 @@ import {empty,newTournament,group,validateBackup,validate} from '../src/domain.j
 import {newMatch,blankGame,withGames} from '../src/matches.js';
 import {setFormat,fixedProposal,commitFixed} from '../src/formats.js';
 import {average,calculateStatistics} from '../src/statistics.js';
-import {entryPoolData,defaultPoolConfig,poolEligible,generateEntryPool,allocateEntryPool,applyEntryPool,POOL_CRITERIA,GROUP_METHODS,BRACKET_METHODS,bracketOpening} from '../src/entry-pool.js';
+import {entryPoolData,defaultPoolConfig,poolEligible,selectEntryPool,generateEntryPool,allocateEntryPool,applyEntryPool,POOL_CRITERIA,GROUP_METHODS,BRACKET_METHODS,bracketOpening,criterionSummary,allocationSummary} from '../src/entry-pool.js';
 import {entryPoolController} from '../src/entry-pool-ui.js';
+import {groups} from '../src/config-ui.js';
 import {prepareBackupMerge} from '../src/backup-merge.js';
 
 const idList=heroes.map(h=>h.id);
@@ -129,26 +130,72 @@ test('each group and bracket allocation has balanced sizes, real schedule and va
  assert.deepEqual(data,before);
  assert.throws(()=>applyEntryPool({...draft,status:'active'},generateEntryPool(config(draft),s,rng)),/unplayed initial draft/);
 });
-test('controller never writes during preview or reallocation; applies only a complete fresh pool',async()=>{
- const {data,draft}=fixture(),events={},root={addEventListener:(k,fn)=>events[k]=fn,querySelectorAll:()=>[]};let writes=0,renderCount=0,current=data;
- const ui=entryPoolController({root,getData:()=>current,getTournament:()=>draft,isActive:()=>true,refresh:()=>renderCount++,apply:async(id,p)=>{assert.equal(id,draft.id);writes++;applyEntryPool(draft,p);return true;}});
+test('selection is independent of format and allocation; all option summaries are available',()=>{
+ const {data,draft}=fixture(),s=entryPoolData(data,draft.id);
+ const c=config(draft,{total:8,groupCount:99,format:'not-a-format',allocation:'not-a-method'});
+ const p=selectEntryPool(c,s,rng);assert.equal(p.complete,true);assert.equal(p.ids.length,8);assert.equal(new Set(p.ids).size,8);
+ assert.equal('groups' in p,false);assert.equal('format' in p,false);assert.equal('allocation' in p,false);
+ assert.throws(()=>generateEntryPool(c,s,rng),/format/);
+ for(const [,items] of POOL_CRITERIA)for(const [key] of items)assert.ok(criterionSummary(key,c).length>15,key);
+ assert.match(criterionSummary('eloTarget',{targetElo:1625}),/1625/);
+ assert.match(criterionSummary('formHigh',{recentWindow:10,minMatches:12}),/last 10.*at least 12/);
+ for(const [format,methods] of [['swiss',GROUP_METHODS],['roundRobin',GROUP_METHODS],['knockout',BRACKET_METHODS]])
+  for(const [key] of methods)assert.ok(allocationSummary(format,key).length>15,format+' '+key);
+ assert.notEqual(allocationSummary('swiss','manual'),allocationSummary('knockout','manual'));
+});
+test('manual tournament setup also displays contextual allocation help',()=>{
+ const t=newTournament();
+ const html=groups(t,{ids:[],swap:false,targets:[]});
+ assert.match(html,/id="group-allocation-method" aria-describedby="group-allocation-help"/);
+ assert.ok(html.includes(allocationSummary('swiss','balancedElo')));
+ t.stages[0].groups=[group('Bracket',t.entrantIds)];setFormat(t.stages[0],'knockout');
+ const bracket=groups(t,{ids:[],swap:false,targets:[]});
+ assert.match(bracket,/id="bracket-allocation-method" aria-describedby="bracket-allocation-help"/);
+ assert.ok(bracket.includes(allocationSummary('knockout','strength')));
+});
+
+test('controller establishes pool first, retains exact membership in allocation and saves only a fresh complete final preview',async()=>{
+ const {data,draft}=fixture(),events={},root={addEventListener:(k,fn)=>events[k]=fn,querySelectorAll:()=>[]};let writes=0,renderCount=0,current=data,savedIds;
+ const ui=entryPoolController({root,getData:()=>current,getTournament:()=>draft,isActive:()=>true,refresh:()=>renderCount++,apply:async(id,p)=>{assert.equal(id,draft.id);writes++;savedIds=p.ids;applyEntryPool(draft,p);return true;}});
  const click=(action,extra={})=>events.click({target:{closest:()=>({dataset:{entryPoolAction:action,...extra}})}});
  const change=(field,value,checked=false,extra={})=>events.change({target:{dataset:{entryPoolField:field,...extra},value:String(value),checked}});
+ const selectedNames=html=>[...html.matchAll(/class="pool-selected-row"><div>(.*?) <strong>/g)].map(m=>m[1]);
  assert.match(ui.render(draft),/Automatic entry pool/);
- await click('open');assert.match(ui.render(draft),/Selection quotas/);assert.match(ui.render(draft),/Balanced strengths/);
- change('total',8);change('groupCount',2);await click('generate');let html=ui.render(draft);
- assert.match(html,/Preview · 8 \/ 8 entrants/);assert.match(html,/Apply pool and continue/);assert.equal(writes,0);assert.equal(draft.entrantIds.length,45);
+ await click('open');let html=ui.render(draft);
+ assert.match(html,/Step 1 · Establish your pool/);assert.match(html,/Selection quotas/);assert.match(html,/Balanced strengths/);
+ assert.match(html,/Choose at random from the remaining eligible heroes/);
+ assert.doesNotMatch(html,/data-entry-pool-field="(?:format|groupCount|allocation)"/);
+ change('criterion','eloTarget',false,{index:0});change('targetElo',1625);
+ assert.match(ui.render(draft),/Elo is closest to 1625/);
+ change('criterion','random',false,{index:0});change('total',8);await click('generate');html=ui.render(draft);
+ assert.match(html,/Preview · 8 \/ 8 entrants/);assert.match(html,/Confirm pool &amp; continue/);
+ assert.doesNotMatch(html,/Group allocation preview|data-entry-pool-action="apply"/);assert.equal(writes,0);assert.equal(draft.entrantIds.length,45);
  const picks=[...html.matchAll(/data-entry-pool-action="lock-preview"[^>]*data-id="([^"]+)"/g)].map(m=>m[1]);
- assert.equal(picks.length,8);
- await click('lock-preview',{id:picks[0]});await click('lock-preview',{id:picks[1]});
+ assert.equal(picks.length,8);await click('lock-preview',{id:picks[0]});await click('lock-preview',{id:picks[1]});
  assert.match(ui.render(draft),/2 locked/);assert.match(ui.render(draft),/Generate a fresh preview/);
- assert.equal(writes,0);await click('generate');html=ui.render(draft);
- assert.ok(html.includes('data-id="'+picks[0]+'"')&&html.includes('data-id="'+picks[1]+'"'));
- const selected=html.split('Selected heroes and reasons')[1].split('</details>')[0];
- change('allocation','balancedElo');html=ui.render(draft);assert.equal(html.split('Selected heroes and reasons')[1].split('</details>')[0],selected);
- await click('reallocate');assert.equal(writes,0);
- current={...data};await click('apply');assert.equal(writes,0);assert.match(ui.render(draft),/fresh complete pool|Local data changed/);
- await click('generate');await click('apply');assert.equal(writes,1);assert.equal(draft.entrantIds.length,8);assert.equal(draft.stages[0].groups.length,2);assert.match(ui.render(draft),/Automatic entry pool/);assert.ok(renderCount>0);
+ await click('confirm-pool');assert.match(ui.render(draft),/Step 1/);
+ await click('generate');html=ui.render(draft);assert.ok(html.includes('data-id="'+picks[0]+'"')&&html.includes('data-id="'+picks[1]+'"'));
+ const names=selectedNames(html);
+ await click('confirm-pool');html=ui.render(draft);assert.match(html,/Step 2 · Allocate groups or seeds/);
+ assert.match(html,/8 entrants confirmed/);assert.deepEqual(selectedNames(html),names);
+ assert.doesNotMatch(html,/data-entry-pool-field="(?:criterion|total|quota)"/);
+ assert.doesNotMatch(html,/data-entry-pool-action="apply"/);
+ await click('apply');assert.equal(writes,0);
+ change('groupCount',2);change('allocation','balancedElo');assert.match(ui.render(draft),/snake seeding/);
+ await click('reallocate');html=ui.render(draft);assert.match(html,/Group 1 · 4 heroes/);assert.match(html,/Apply pool and allocation/);
+ assert.deepEqual(selectedNames(html),names);assert.equal(writes,0);
+ await click('back-to-pool');assert.deepEqual(selectedNames(ui.render(draft)),names);
+ await click('confirm-pool');assert.match(ui.render(draft),/Group allocation preview/);
+ change('groupCount',5);await click('reallocate');assert.match(ui.render(draft),/at least two entrants/);assert.deepEqual(selectedNames(ui.render(draft)),names);
+ change('groupCount',2);change('format','knockout');assert.doesNotMatch(ui.render(draft),/data-entry-pool-field="groupCount"/);
+ change('allocation','manual');await click('reallocate');assert.match(ui.render(draft),/Seed order \(8\)/);
+ await click('seed-down',{index:0});assert.deepEqual(selectedNames(ui.render(draft)),names);
+ change('format','roundRobin');change('groupCount',2);change('allocation','sets');await click('reallocate');
+ assert.match(ui.render(draft),/Group 1 · 4 heroes/);assert.deepEqual(selectedNames(ui.render(draft)),names);assert.equal(writes,0);
+ current={...data};await click('apply');assert.equal(writes,0);assert.match(ui.render(draft),/fresh complete pool|Local records changed/);
+ await click('back-to-pool');await click('generate');await click('confirm-pool');await click('reallocate');await click('apply');
+ assert.equal(writes,1);assert.equal(draft.entrantIds.length,8);assert.equal(draft.stages[0].format,'roundRobin');assert.equal(draft.stages[0].groups.length,2);
+ assert.deepEqual(draft.entrantIds,savedIds);assert.ok(savedIds.includes(picks[0])&&savedIds.includes(picks[1]));assert.match(ui.render(draft),/Automatic entry pool/);assert.ok(renderCount>0);
 });
 
 test('all supported pool sizes and feasible group counts allocate every selected character exactly once',()=>{
