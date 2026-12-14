@@ -298,3 +298,41 @@ Outcome denominators use only armour-covered games. Historical numeric tier
 rows can supply known starting and ending materials per game, but cannot
 supply damage, prevention or upgrade sequence; raw packets remain unchanged.
 Zero-only unused materials do not create profile entries.
+
+## 1.0.20 — Token transfers and Wind Shear outcomes
+
+Character status effect lists summarise observed gains, spends and transfer
+in/out separately; token details prioritise damage, healing and prevention
+and clearly name the source of a transfer, including whether the holder or
+opponent initiated it. Actor-side card/effect and token views include
+Own tokens transferred and Opponent tokens transferred, separate from
+deliberate removals. These perspectives overlap by design and must not be
+summed. Existing removal packets support the actor view retroactively.
+
+Named historical Mixed / unclassified Wind Shear damage is reclassified
+as Status effect only in aggregation; original packets remain intact.
+New Offline 0.53.124 matches carry the dictionary marker
+Coverage: Wind Shear prevention v1. Prevention and nominal prevention
+rates use only marker-covered games (including games with no Wind Shear
+activity), with independent result-filter and CSV denominators.
+Unlabelled historical prevention is not attributed retrospectively.
+Mixed actual outcomes remain pooled. No changes to record, backup,
+Google Drive or bridge schemas.
+
+## 1.0.21 — Status-effect outcome audit
+
+Offline 0.53.125 adds the existing v1 dictionary capability name
+Coverage: token outcome audit v1; old and in-progress legacy games lack
+the capability. Aggregation retains historical named totals and records
+the audited subset separately for affected metrics. Rates use only that
+subset and the matching game/turn coverage, including covered games with
+no activity; CSVs append the total used for the rate. Total comparisons
+include recorded historical values. Older partial source splits are not
+treated as complete. Canonicalise exact historical Charged Gem healing
+to Sun Marked, Nanobot/Nanites resolved damage to Nanite, and Terrorize
+damage to Dreadful at read time. Do not change the original stored packet.
+Artificer's Nanite damage is also available in Hero mechanics without
+duplicating Combat totals. Sun Marked healing is a benefit from an
+opponent-held adverse effect; Alpha is inflicted/received. Settled mixed
+damage and prevention remain pooled; nominal bonuses are not additional
+settled damage. No record, backup, bridge or synchronisation format changes.

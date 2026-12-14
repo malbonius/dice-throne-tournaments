@@ -4,7 +4,7 @@ import {collectStatusDirections,isArmourEffect,armourNames} from './status-stati
 const bridge=globalThis.DTBridge;
 export const mechanicCategories=bridge.mechanicCategories,mechanicMetrics=bridge.mechanicMetrics;
 const counts=()=>({games:0,turns:0});
-const empty=()=>({games:0,turns:0,rows:new Map(),statusRows:new Map(),armourOwn:counts(),armourReceived:counts(),armourStock:new Map()});
+const empty=()=>({games:0,turns:0,rows:new Map(),statusRows:new Map(),armourOwn:counts(),armourReceived:counts(),armourStock:new Map(),windShearPrevention:counts(),tokenAudit:counts()});
 export function newMechanicStats(){return {...empty(),byResult:{wins:empty(),losses:empty(),draws:empty()}};}
 const addCoverage=(entry,turns)=>{entry.games++;entry.turns+=turns;};
 const stockKey=(slot,metric)=>JSON.stringify([slot,metric]);
@@ -44,16 +44,54 @@ function prepareArmour(out,d,seat,turns,hero){
  const present=new Set(rows.filter(([,c,n,,amount])=>c===category&&isArmourEffect(names[n])&&amount>0).map(([p,,n])=>JSON.stringify([p,n])));
  return {names,rows:rows.filter(([p,c,n])=>c!==category||!isArmourEffect(names[n])||present.has(JSON.stringify([p,n])))};
 }
+// Metrics whose attribution changed. Historic named totals remain visible;
+ // rates divide only audited outcomes by games with complete new instrumentation.
+const bonus='Bonus damage (nominal)',prevent='Damage prevented',nominal='Prevention (nominal)',cp='CP gained',draw='Cards drawn';
+const auditMetrics={
+ 'Skyward':['Damage dealt','Damage received','Damage received (owner unknown)','Self damage',prevent,nominal,bonus,'Roll attempts','Roll successes'],
+ 'Chi':[nominal],'Retribution':[bonus],'Vibranium Suit':[prevent,nominal],'Force Field':[prevent],'RPS':[prevent,nominal,bonus],'Shadows':[prevent],
+ 'Bolsterate':[prevent,nominal],'Punchify':[bonus],'Cleansitude':['Health restored'],
+ 'Ionic Energy (1)':[bonus],'Ionic Energy (2)':[bonus],'Crackle':[bonus],'Flame Blast':[bonus],
+ 'Rage':[bonus,draw],'Blood Power':[bonus,draw],'Strength of the Mountain':[bonus],'Strength of the Ocean':[cp],
+ 'Prey':[bonus],'Grim Pursuit':[bonus],'Sneak Attack':[bonus],'Reload':[bonus],'Cosmic Ray':[bonus],'Back Strike':[bonus],
+ 'Kinetic Energy':[bonus],'Targeted':[bonus],'Focus Fire':[bonus],'Bounty':[bonus],
+ 'Guard Break':['Roll attempts','Roll successes'],'Influence':['Roll attempts lost'],'Tactical Advantage':[cp,draw],
+ 'Combo':['Extra roll phases'],'Déjà Vu':['Extra roll phases'],'Glide':['Extra roll phases'],
+ 'Charged Gem':[cp],'Acuity':[cp],'Bag of Tricks':[cp],'Cloudy!':['Damage dealt','Damage received','Self damage','Damage received (owner unknown)'],
+ 'Invulnerability!':[prevent],'Astonishing Recovery':['Health restored']
+};
+export const auditedTokenMetric=(name,metric)=>Object.hasOwn(auditMetrics,name)&&auditMetrics[name].includes(metric);
+export function mechanicMetricAmount(row,metric,unit='game'){
+ if(!Object.hasOwn(row?.totals??{},metric))return null;
+ return unit!=='total'&&auditedTokenMetric(row.name,metric)?row.auditTotals?.[metric]??0:row.totals[metric];
+}
 function collect(out,d,seat,turns,hero){
+ out.hero=hero;
+ if(d.names.includes('Coverage: Wind Shear prevention v1'))addCoverage(out.windShearPrevention,turns);
+ const audited=d.names.includes('Coverage: token outcome audit v1');
+ if(audited)addCoverage(out.tokenAudit,turns);
+ // Correct only unambiguous historical labels, retaining raw saved packets.
+ const status=mechanicCategories.indexOf('Status effect'),mixed=mechanicCategories.indexOf('Mixed / unclassified'),heroCat=mechanicCategories.indexOf('Hero mechanic');
+ const names=[...d.names],index=name=>{let i=names.indexOf(name);if(i<0){i=names.length;names.push(name);}return i;};
+ d={names,rows:d.rows.map(row=>{
+  const [p,c,n,m,amount,count]=row,name=d.names[n],metric=mechanicMetrics[m];
+  if(c===status&&name==='Charged Gem'&&metric==='Health restored')return [p,status,index('Sun Marked'),m,amount,count];
+  if(['Damage dealt','Damage received','Damage received (owner unknown)','Self damage'].includes(metric)){
+   if(c===mixed&&name==='Wind Shear')return [p,status,n,m,amount,count];
+   if(c===mixed&&name==='Terrorize')return [p,status,index('Dreadful'),m,amount,count];
+   if(c===heroCat&&name==='Nanobot'||c===status&&name==='Nanites')return [p,status,index('Nanite'),m,amount,count];
+  }
+  return row;
+ })};
  d=prepareArmour(out,d,seat,turns,hero);
- collectStatusDirections(out,d,seat,hero,mechanicCategories,mechanicMetrics);
+ collectStatusDirections(out,d,seat,hero,mechanicCategories,mechanicMetrics,audited);
  out.games++;out.turns+=turns;
- const seen=new Set();
+ const seen=new Set(),seenMetric=new Set();
  for(const [p,c,n,m,amount,count] of d.rows){
   if(p!==seat)continue;
   const category=mechanicCategories[c],name=d.names[n],metric=mechanicMetrics[m],key=JSON.stringify([category,name]);
-  const r=out.rows.get(key)??{category,name,games:0,totals:{},events:{},metricGames:{}};
-  r.totals[metric]=(r.totals[metric]??0)+amount;r.events[metric]=(r.events[metric]??0)+count;r.metricGames[metric]=(r.metricGames[metric]??0)+1;
+  const r=out.rows.get(key)??{category,name,games:0,totals:{},events:{},metricGames:{},auditTotals:{},auditMetricGames:{}};
+  r.totals[metric]=(r.totals[metric]??0)+amount;r.events[metric]=(r.events[metric]??0)+count;const meter=JSON.stringify([key,metric]);if(audited)r.auditTotals[metric]=(r.auditTotals[metric]??0)+amount;if(!seenMetric.has(meter)){r.metricGames[metric]=(r.metricGames[metric]??0)+1;if(audited)r.auditMetricGames[metric]=(r.auditMetricGames[metric]??0)+1;seenMetric.add(meter);}
   if(!seen.has(key)){r.games++;seen.add(key);}
   out.rows.set(key,r);
  }
@@ -79,14 +117,16 @@ export function mechanicUtilisation(row){
 }
 
 export function mechanicMetricCoverage(out,row,metric){
+ if(auditedTokenMetric(row?.name,metric))return out.tokenAudit;
+ if(row?.name==='Wind Shear'&&['Damage prevented','Prevention (nominal)'].includes(metric))return out.windShearPrevention;
  if(!isArmourEffect(row?.name))return out;
  if(['Starting stock','Ending stock'].includes(metric))return out.armourStock.get(stockKey(armourSlot(row.name),metric))??counts();
  return metric==='Damage received'||metric==='Damage received (owner unknown)'?out.armourReceived:out.armourOwn;
 }
-export const mechanicMetricGames=(row,metric)=>isArmourEffect(row?.name)?row.metricGames?.[metric]??0:row?.games??0;
+export const mechanicMetricGames=(row,metric,unit='game')=>auditedTokenMetric(row?.name,metric)?(unit==='total'?row?.metricGames?.[metric]:row?.auditMetricGames?.[metric])??0:(isArmourEffect(row?.name)||row?.name==='Wind Shear')?row.metricGames?.[metric]??0:row?.games??0;
 export function heroMechanicEntries(out){
  const rows=new Map([...out.rows.entries()].filter(([,r])=>r.category==='Hero mechanic'));
- for(const r of out.statusRows.values())if(r.direction==='own'&&isArmourEffect(r.name))
+ for(const r of out.statusRows.values())if(r.direction==='own'&&isArmourEffect(r.name)||out.hero==='artificer'&&r.direction==='inflicted'&&r.name==='Nanite')
    rows.set(rowKey('Status effect',r.name),{...r,category:'Status effect'});
  return rows;
 }

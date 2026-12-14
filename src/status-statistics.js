@@ -144,8 +144,7 @@ export const nativeStatuses={
   "Wind Shear"
  ],
  "wolverine": [
-  "Rage",
-  "Alpha"
+  "Rage"
  ],
  "alchemist": [
   "Punchify",
@@ -173,7 +172,7 @@ export const nativeStatuses={
 };
 export const armourNames=Object.freeze([...nativeStatuses.forgemaster]);
 export const isArmourEffect=name=>armourNames.includes(name);
-export const adverseStatuses=new Set(["Entangle", "Blind", "Concussion", "Targeted", "Burn", "Knockdown", "Poison", "Delayed Poison", "Barbed Vine", "Powder Keg", "Wither", "Parlay", "Nanite", "Blinding Light", "Bleed", "Bounty", "Shame", "Constrict", "Decrep-ify", "Prey", "Hex", "Wound", "Disarm", "Sun Marked", "Time Bomb", "Crimson Bands", "Reality Warp", "Webbed", "Focus Fire", "Disruption", "Dice Cube", "Phoenix Burn", "Paralyze", "Influence", "Coal", "Spellbound", "Cursed Doubloon"]);
+export const adverseStatuses=new Set(["Entangle", "Blind", "Concussion", "Targeted", "Burn", "Knockdown", "Poison", "Delayed Poison", "Barbed Vine", "Powder Keg", "Wither", "Parlay", "Nanite", "Blinding Light", "Bleed", "Bounty", "Shame", "Constrict", "Decrep-ify", "Prey", "Hex", "Wound", "Disarm", "Sun Marked", "Time Bomb", "Crimson Bands", "Reality Warp", "Webbed", "Focus Fire", "Disruption", "Dice Cube", "Phoenix Burn", "Paralyze", "Influence", "Coal", "Spellbound", "Cursed Doubloon", "Alpha"]);
 
 export const statusDirections=[['own','Own effects'],['inflicted','Inflicted on opponents / benefits'],['received','Received effects'],['other','Other acquired / uncertain'],['removed','Removal actions']];
 export const statusDirectionLabel=id=>id==='removed-source'?'Removal sources':statusDirections.find(([k])=>k===id)?.[1]??id;
@@ -181,7 +180,7 @@ export const statusKey=(direction,name)=>JSON.stringify([direction,name]);
 export const knownReceivedMetric='Received (known opponent grant)';
 export function statusDirection(hero,token,metric){
  const native=nativeStatuses[hero]?.includes(token)??false,adverse=adverseStatuses.has(token);
- if(metric==='Inflicted (known grant)')return 'inflicted';
+ if(metric==='Inflicted (known grant)'||token==='Sun Marked'&&metric==='Health restored')return 'inflicted';
  if(metric===knownReceivedMetric||metric==='Damage received'||metric==='Damage received (owner unknown)')return 'received';
  // Effects benefiting the actor from an adverse token on the opponent,
  // distinct from balance/trigger observations on the holder. Damage dealt
@@ -191,12 +190,12 @@ export function statusDirection(hero,token,metric){
  if(native)return 'own';
  return 'other';
 }
-export function collectStatusDirections(out,d,seat,hero,categories,metrics){
+export function collectStatusDirections(out,d,seat,hero,categories,metrics,audited=false){
  const seen=new Set(),seenMetric=new Set();
  function add(direction,name,metric,amount,count){
-  const key=statusKey(direction,name),r=out.statusRows.get(key)??{direction,name,games:0,totals:{},events:{},metricGames:{}};
+  const key=statusKey(direction,name),r=out.statusRows.get(key)??{direction,name,games:0,totals:{},events:{},metricGames:{},auditTotals:{},auditMetricGames:{}};
   r.totals[metric]=(r.totals[metric]??0)+amount;r.events[metric]=(r.events[metric]??0)+count;
-  const meter=JSON.stringify([key,metric]);if(!seenMetric.has(meter)){r.metricGames[metric]=(r.metricGames[metric]??0)+1;seenMetric.add(meter);}
+  const meter=JSON.stringify([key,metric]);if(audited)r.auditTotals[metric]=(r.auditTotals[metric]??0)+amount;if(!seenMetric.has(meter)){r.metricGames[metric]=(r.metricGames[metric]??0)+1;if(audited)r.auditMetricGames[metric]=(r.auditMetricGames[metric]??0)+1;seenMetric.add(meter);}
   if(!seen.has(key)){seen.add(key);r.games++;}
   out.statusRows.set(key,r);
  }

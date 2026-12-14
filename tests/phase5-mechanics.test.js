@@ -75,3 +75,42 @@ test('Forgemaster material outcomes are visible in both views without double-cou
  ctl.open('forgemaster');click('profile-tab','status');assert.match(ctl.render(),/Diamond Helmet/);click('detail',JSON.stringify(['own','Ultimanium Shield']));assert.match(ctl.render(),/Damage prevented/);
  ctl.open('barbarian');click('profile-tab','mechanics');assert.doesNotMatch(ctl.render(),/Diamond Helmet/);
 });
+
+test('audit reclassifies only unambiguous historical rows; new rates use audited numerator, not all-time totals',()=>{
+ const n=['Shadows','Charged Gem','Nanobot','Terrorize','Targeted','Skyward','Sun Marked','Nanite','Dreadful','Coverage: token outcome audit v1'];
+ const oldRows=[[0,0,0,11,2,1],[0,0,1,10,2,1],[1,1,2,12,4,1],[0,1,2,13,4,1],[1,5,3,12,3,1],[0,5,3,13,3,1],[0,0,4,21,2,1]];
+ const newRows=[[0,0,0,11,6,1],[0,0,4,21,4,1],[0,0,5,12,3,1],[1,0,5,13,3,1],[0,0,5,2,1,1],[0,0,6,10,2,1]];
+ const mk=(resultId,rows,names,gameVersion)=>({...packet,resultId,heroes:['shadow-thief','artificer'],outcome:'shadow-thief',starterId:'shadow-thief',gameVersion,telemetryMechanics:{v:1,names,rows:b.packDetailRows(rows,6)}});
+ const data=empty();const old=mk('audit-old',oldRows,n.slice(0,9),'0.53.124'),recent=mk('audit-new',newRows,n,'0.53.125'),unused=mk('audit-unused',[],['Coverage: token outcome audit v1'],'0.53.125');
+ for(const p of [old,recent,unused])commitResult(data,storage,b.read(new URL(b.url(p,'result')).hash,'result'));
+ const restored=validateBackup(JSON.parse(JSON.stringify(data)));assert.ok(sameRecords(data,restored));assert.ok(sameRecords(data,prepareDriveRestore(empty(),restored)));assert.equal(syncPlan(data,null,[{id:'head',data:restored}]),'current');
+ const stats=calculateStatistics(restored.matches),shadow=stats.rows.get('shadow-thief'),art=stats.rows.get('artificer'),out=shadow.mechanics;
+ const shadows=out.statusRows.get(JSON.stringify(['own','Shadows']));
+ assert.equal(shadows.totals['Damage prevented'],8);assert.equal(shadows.auditTotals['Damage prevented'],6);assert.equal(out.tokenAudit.games,2);assert.equal(out.tokenAudit.turns,4);assert.equal(out.games,3);
+ assert.equal(out.statusRows.get(JSON.stringify(['inflicted','Sun Marked'])).totals['Health restored'],4);
+ assert.ok(!out.rows.has(rowKey('Status effect','Charged Gem')));
+ assert.equal(art.mechanics.rows.get(rowKey('Status effect','Nanite')).totals['Damage dealt'],4);
+ assert.equal(art.mechanics.rows.get(rowKey('Status effect','Dreadful')).totals['Damage dealt'],3);
+ assert.equal(sourceComparison(art.mechanics).find(x=>x.category==='Status effect').totals['Damage dealt'],7);
+ assert.equal(out.statusRows.get(JSON.stringify(['received','Nanite'])).totals['Damage received'],4);
+ assert.equal(out.statusRows.get(JSON.stringify(['received','Dreadful'])).totals['Damage received'],3);
+ assert.equal(sourceComparison(out).find(x=>x.category==='Status effect').totals['Damage prevented'],8);
+ const csv=exportCSV(restored,'statusEffects');assert.match(csv,/shadow-thief,Shadow Thief,combined,2,4,Own effects,Shadows,1,Damage prevented,8,2,3,1\.5,6/);assert.match(csv,/Total used for rate/);
+ assert.match(exportCSV(restored,'games'),/Nanobot/);assert.match(exportCSV(restored,'games'),/Charged Gem/);
+ const event={},root={addEventListener:(type,fn)=>event[type]=fn,querySelector:()=>null},ctl=statsController({root,getData:()=>restored,refresh(){},isActive:()=>true});
+ const click=(statsAction,id)=>event.click({target:{closest:()=>({dataset:{statsAction,id}})}}),change=(statsField,value)=>event.change({target:{dataset:{statsField},value}});
+ ctl.open('shadow-thief');click('profile-tab','status');click('detail',JSON.stringify(['own','Shadows']));assert.match(ctl.render(),/Audited token outcomes: 2 covered games/);assert.match(ctl.render(),/6 recorded in audit-covered games/);assert.match(ctl.render(),/3\/game/);
+ ctl.open('artificer');click('profile-tab','mechanics');assert.match(ctl.render(),/Nanite/);
+ click('home');click('global-page','status');click('direction','own');click('detail',JSON.stringify(['own','Shadows']));change('mechanicMetric','Damage prevented');assert.match(ctl.render(),/2 covered games/);assert.match(ctl.render(),/Audited token outcome coverage/);change('measureUnit','total');assert.match(ctl.render(),/Historical and audited totals/);
+});
+
+test('Cloudy card outcome uses audit coverage in individual and global comparison and Alpha belongs to the affected hero',()=>{
+ const data=empty(),names=['Cloudy!','Alpha','Coverage: token outcome audit v1'];
+ const result={...packet,resultId:'audit-cloudy',heroes:['rogue','wolverine'],outcome:'rogue',starterId:'rogue',telemetryDetail:{...packet.telemetryDetail,sources:['Cloudy!'],cards:b.packDetailRows([[0,1,31,1,0]],5)},telemetryMechanics:{v:1,names,rows:b.packDetailRows([[0,2,0,12,3,1],[1,2,0,13,3,1],[1,0,1,16,1,1],[0,0,1,2,1,1]],6)}};
+ commitResult(data,storage,b.validate(result,'result'));
+ const r=calculateStatistics(data.matches).rows.get('rogue');assert.ok(r.mechanics.statusRows.has(JSON.stringify(['received','Alpha'])));assert.ok(!r.mechanics.statusRows.has(JSON.stringify(['other','Alpha'])));
+ const events={},root={addEventListener:(type,fn)=>events[type]=fn,querySelector:()=>null},ctl=statsController({root,getData:()=>data,refresh(){},isActive:()=>true});
+ const click=(statsAction,id)=>events.click({target:{closest:()=>({dataset:{statsAction,id}})}}),change=(statsField,value)=>events.change({target:{dataset:{statsField},value}});
+ ctl.open('rogue');click('profile-tab','cards');click('detail',JSON.stringify(['card',31,'Cloudy!']));assert.match(ctl.render(),/Audited token outcomes: 1 covered games/);
+ click('home');click('global-page','cards');click('detail',JSON.stringify(['rogue',JSON.stringify(['card',31,'Cloudy!'])]));change('cardMetric','Damage dealt');assert.match(ctl.render(),/1 covered games/);assert.match(ctl.render(),/Damage dealt/);
+});

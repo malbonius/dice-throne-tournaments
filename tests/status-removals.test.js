@@ -56,3 +56,39 @@ test('mobile profile distinguishes legacy and reason-specific coverage and oppon
  c.open('pyromancer');click('profile-tab','cards');click('detail',JSON.stringify(['card',7,'Buh, Bye!']));assert.match(c.render(),/Deliberate removals performed/);
  click('home');click('global-page','status');click('direction','removed');change('removalView','tokens');click('detail',statusKey('removed','Smoke Bomb'));change('mechanicMetric','Opponent tokens removed');assert.match(c.render(),/Reason-specific coverage/);assert.match(c.render(),/1 covered games/);assert.doesNotMatch(c.render(),/2 covered games/);
 });
+
+test('Wind Shear preserves both gains, identifies Transference and recovers historical damage without inventing prevention',()=>{
+ const n=['Wind Shear','Flat prevention','Coverage: Wind Shear prevention v1'];
+ const balances=[[1,0,0,2,2,2],[1,0,0,3,2,2],[1,0,0,4,2,2],[1,0,0,5,2,2],[1,0,0,6,1,1],[0,0,0,2,1,1],[0,0,0,4,1,1]];
+ const used={...packet,resultId:'wind-new',heroes:['scarlet-witch','storm'],outcome:'scarlet-witch',starterId:'scarlet-witch',gameVersion:'0.53.124',
+  telemetryDetail:{...packet.telemetryDetail,sources:['Transference!'],cards:b.packDetailRows([[0,1,1,1,0]],5)},
+  telemetryRemovals:{v:1,names:['Wind Shear','Transference!'],rows:b.packDetailRows([[1,1,0,0,0,1,1],[1,0,4,0,1,1,1]],7)},
+  telemetryMechanics:{v:1,names:n,rows:b.packDetailRows([...balances,[1,0,0,12,2,1],[0,0,0,13,2,1],[1,0,0,11,2,1],[1,0,0,22,2,1]],6)}};
+ const old={...used,resultId:'wind-old',gameVersion:'0.53.123',telemetryMechanics:{v:1,names:n.slice(0,2),rows:b.packDetailRows([...balances,[1,5,0,12,2,1],[0,5,0,13,2,1],[1,5,1,11,2,1]],6)}};
+ let data=empty();commitResult(data,storage,b.read(new URL(b.url(old,'result')).hash,'result'));
+ const events={},root={addEventListener:(type,fn)=>events[type]=fn,querySelector:()=>null},ctl=statsController({root,getData:()=>data,refresh(){},isActive:()=>true});
+ const click=(statsAction,id)=>events.click({target:{closest:()=>({dataset:{statsAction,id}})}});
+ const change=(statsField,value)=>events.change({target:{dataset:{statsField},value}});
+ ctl.open('storm');click('profile-tab','status');assert.match(ctl.render(),/2 gained · 1 spent · 1 transferred out/);
+ click('detail',statusKey('own','Wind Shear'));assert.match(ctl.render(),/Damage, healing &amp; prevention/);assert.match(ctl.render(),/Damage dealt/);assert.match(ctl.render(),/Transference! \(by opponent\)/);assert.match(ctl.render(),/Wind Shear prevention telemetry: 0 covered games/);assert.doesNotMatch(ctl.render(),/>Damage prevented</);
+ commitResult(data,storage,b.read(new URL(b.url(used,'result')).hash,'result'));
+ const restored=validateBackup(JSON.parse(JSON.stringify(data)));assert.ok(sameRecords(data,restored));assert.ok(sameRecords(data,prepareDriveRestore(empty(),restored)));
+ const stats=calculateStatistics(restored.matches),storm=stats.rows.get('storm'),witch=stats.rows.get('scarlet-witch'),w=storm.mechanics.statusRows.get(statusKey('own','Wind Shear'));
+ assert.equal(w.totals['Observed increase'],4);assert.equal(w.totals['Confirmed spends'],2);assert.equal(w.totals['Damage dealt'],4);assert.equal(w.totals['Damage prevented'],2);assert.equal(w.metricGames['Damage prevented'],1);
+ assert.equal(storm.mechanics.windShearPrevention.games,1);assert.equal(storm.mechanics.windShearPrevention.turns,3);assert.equal(storm.mechanics.games,2);
+ assert.equal(storm.mechanics.rows.has(JSON.stringify(['Mixed / unclassified','Wind Shear'])),false);
+ assert.equal(storm.mechanics.rows.get(JSON.stringify(['Mixed / unclassified','Flat prevention'])).totals['Damage prevented'],2);
+ assert.equal(storm.removals.rows.get(statusKey('own','Wind Shear')).totals['Transferred out'],2);
+ assert.equal(witch.mechanics.statusRows.get(statusKey('other','Wind Shear')).totals['Observed increase'],2);
+ assert.equal(witch.mechanics.statusRows.get(statusKey('received','Wind Shear')).totals['Damage received'],4);
+ assert.equal(witch.removals.rows.get(statusKey('other','Wind Shear')).totals['Transferred in'],2);
+ const trans=witch.removals.sourceRows.get(statusKey('removed-source','Transference!'));
+ assert.equal(trans.totals['Opponent tokens transferred'],2);assert.equal(trans.totals['Opponent tokens removed'],undefined);
+ assert.match(exportCSV(restored,'statusEffects'),/storm,Storm,combined,1,3,Own effects,Wind Shear,1,Damage prevented,2,1,2/);
+ assert.match(exportCSV(restored,'statusRemovals'),/Opponent tokens transferred/);assert.match(exportCSV(restored,'games'),/Mixed|Flat prevention/);
+ data=restored;ctl.open('storm');click('profile-tab','status');click('detail',statusKey('own','Wind Shear'));assert.match(ctl.render(),/Wind Shear prevention telemetry: 1 covered games/);assert.match(ctl.render(),/Damage prevented/);
+ ctl.open('scarlet-witch');click('profile-tab','status');click('direction','other');assert.match(ctl.render(),/2 gained · 2 transferred in/);
+ click('direction','removed');change('removalView','sources');click('detail',statusKey('removed-source','Transference!'));assert.match(ctl.render(),/Opponent tokens transferred/);
+ ctl.open('scarlet-witch');click('profile-tab','cards');click('detail',JSON.stringify(['card',1,'Transference!']));assert.match(ctl.render(),/Transfers performed/);
+ click('home');click('global-page','status');click('direction','own');click('detail',statusKey('own','Wind Shear'));change('mechanicMetric','Damage prevented');assert.match(ctl.render(),/1 covered games/);
+});
