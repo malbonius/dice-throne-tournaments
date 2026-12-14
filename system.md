@@ -4,9 +4,9 @@
 
 | Field | Value |
 |---|---|
-| Document status | Manager 1.0.24 Record list pagination |
-| Document revision | 1.56 |
-| Application version | 1.0.24 |
+| Document status | Manager 1.0.25 Defensive ability statistics |
+| Document revision | 1.57 |
+| Application version | 1.0.25 |
 | Date | 14 December 2026 |
 | Target platforms | Android and Windows; mobile-first progressive web app (PWA) |
 | Deployment | GitHub Pages; offline after initial installation and asset caching |
@@ -945,3 +945,19 @@ stored tournament status. Archive is a reversible tournament-wide lock even
 when not complete; restoring returns the tournament to active workflow and
 its derived display status. Archiving never excludes completed fixtures from
 statistics or Elo. No schema, Drive or bridge format changes are needed.
+
+
+## 1.0.25 — Defensive ability statistics
+
+An optional `telemetryDefences` packet from Offline 0.53.128 records
+roll-start form, ability/upgrade, started/resolved/settled counts and
+defence-specific outcomes. `src/defence-statistics.js` derives per-ability
+and per-result aggregates and form/upgrade comparisons without modifying
+existing combat totals. An empty packet indicates a covered game without
+defensive rolls. Absent packets and excluded telemetry do not enter
+defence denominators. Marginal return/prevention and no-recorded-outcome
+rates use settled attacks; immediate outcome rates use resolved defences.
+The profile's Abilities subpage switches to defensive statistics, and
+Hero mechanics links from form comparisons. CSV exports include both
+defence-specific records and the raw optional game packet. Result import,
+revisions, backup validation, merge and Drive sync preserve it.

@@ -1,4 +1,4 @@
-# Dice Throne Tournament Manager — 1.0.24
+# Dice Throne Tournament Manager — 1.0.25
 
 **Stable release:** RC1 accepted by the user; Dice Throne Offline 0.53.57 remains the compatible accepted game release. See `system.md` and `1.0-readiness-review.md` for the verification scope.
 
@@ -16,28 +16,29 @@ For updates from 0.7.2 onwards, release ZIPs are **changed-files-only patches**.
 
 Do not open `index.html` by double-clicking; the browser needs an HTTP(S) origin for ES modules, IndexedDB and service workers. For local testing, run `python -m http.server 8000` in the extracted directory and visit `http://localhost:8000`.
 
-## Latest update — 1.0.24 (Record list pagination)
+## Latest update — 1.0.25 (Defensive ability statistics)
 
-Apply over 1.0.23. Dice Throne Offline 0.53.127 remains compatible;
-no game app update is needed.
+Apply over 1.0.24, paired with Dice Throne Offline 0.53.128.
 
-- Tournaments and Matches initially display the ten most recently updated
-  matching records. **Show more** adds up to ten further records, with the
-  remaining batch size and a visible/total count. The Matches list supports
-  all three existing match sources.
-- The tournament filter defaults to **All except archived**, keeping drafts,
-  active tournaments and completed tournaments visible. Choose **Archived**
-  or **All tournaments (including archived)** to find archived records.
-- Filtering and applied searches start a fresh ten-record view. Expanding
-  a list preserves checked records during multiple selection. Tournament
-  schedules, group tables and brackets are unchanged.
-- Completion remains derived from finished fixtures and advancement.
-  Archiving is a reversible lock on a tournament's workflow, including
-  unfinished tournaments; restoring an archived completed tournament
-  makes it Completed again. Archived results remain in statistics, Elo,
-  exports and backups. Standalone matches do not require archiving.
-- No records, storage schema, import/export or Drive synchronisation format
-  changed. The new list module is precached for offline operation.
+- Statistics → Character profiles → Abilities now switches between
+  Offensive abilities and Defensive abilities. Defensive results show
+  starts, resolutions and settled attacks separately, with actual return
+  damage and prevention, immediate healing, CP, cards, status gains and
+  other recorded hero-specific outcomes when relevant.
+- Compare Druid Form, Bear Form and Cat Form, and other transforming heroes,
+  in totals or per defence. Compare named/upgraded defensive abilities
+  independently and open individual entries for detail. The Hero mechanics
+  board-form view links directly to defensive effectiveness.
+- Settled combat rates use attacks settled; direct effect rates use
+  defences resolved. Return and prevention use the marginal contribution
+  with other modifiers fixed, not all damage or prevention whilst defending.
+  A no-recorded-outcome count covers settled defences only; indirect/token
+  benefits may not be captured.
+- Defence-covered games, including those with no defensive rolls, are
+  distinguished from older matches. No historical data is invented.
+  A dedicated defensive ability CSV and a raw game CSV field preserve
+  the new optional packet. Existing statistics, results, revisions,
+  backup formats and Google Drive sync remain compatible.
 
 ## Optional Google Drive backup
 
@@ -58,6 +59,7 @@ For detailed statistics changes and interpretation, see [STATISTICS-OVERHAUL.md]
 
 | Version | Summary |
 |---|---|
+| 1.0.24 | Paginated tournament and match lists in batches of ten, hid archived tournaments by default and preserved selection on expansion. |
 | 1.0.23 | Added board-form comparisons for Cursed Pirate, Pale Lady, Jean Grey and Druid, exposure-based rates, transitions, ability breakdowns and CSV exports. |
 | 1.0.22 | Added a separately covered damage reduction metric for Wither, Shame and Decrep-ify, with beneficiary and affected-attacker views. |
 | 1.0.21 | Corrected historical token labels and separated audited outcome coverage, rate numerators and Alpha classification; retained Artificer Nanite in Hero mechanics. |
