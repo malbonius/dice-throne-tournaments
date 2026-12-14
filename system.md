@@ -4,9 +4,9 @@
 
 | Field | Value |
 |---|---|
-| Document status | Manager 1.0.26 Automatic entry pools |
-| Document revision | 1.58 |
-| Application version | 1.0.26 |
+| Document status | Manager 1.0.27 Two-step entry pools |
+| Document revision | 1.59 |
+| Application version | 1.0.27 |
 | Date | 14 December 2026 |
 | Target platforms | Android and Windows; mobile-first progressive web app (PWA) |
 | Deployment | GitHub Pages; offline after initial installation and asset caching |
@@ -993,3 +993,21 @@ pairing; manual seeds remain editable. The group/bracket setup also
 exposes these methods, including membership-preserving qualified-stage
 configuration. Neither statistics nor existing match history is changed;
 the stored schema and bridge are unchanged.
+
+
+## 1.0.27 — Two-step entry pool presentation
+
+The generator now has two explicit transient screens within the existing
+initial-draft entrant workflow. `selectEntryPool` returns only membership,
+selection reasons, quota reports and coverage independently of format or
+allocation. Confirming the complete current pool opens the format and
+allocation screen; `allocateEntryPool` operates only on the confirmed
+IDs. The combined `generateEntryPool` helper remains available. Preview
+state, locks and allocation options survive returning to the first step
+without membership changes; changing the selection invalidates allocation.
+Changing allocation parameters invalidates only that allocation preview.
+Final application still uses the existing transactional draft save.
+`criterionSummary` and `allocationSummary` provide short descriptions of
+the selected rule, including contextual targets and sample requirements.
+The regular group and bracket method selectors use the same descriptions.
+No data-format, selection algorithm, scheduling or bridge changes.

@@ -1,4 +1,4 @@
-# Dice Throne Tournament Manager — 1.0.26
+# Dice Throne Tournament Manager — 1.0.27
 
 **Stable release:** RC1 accepted by the user; Dice Throne Offline 0.53.57 remains the compatible accepted game release. See `system.md` and `1.0-readiness-review.md` for the verification scope.
 
@@ -16,45 +16,24 @@ For updates from 0.7.2 onwards, release ZIPs are **changed-files-only patches**.
 
 Do not open `index.html` by double-clicking; the browser needs an HTTP(S) origin for ES modules, IndexedDB and service workers. For local testing, run `python -m http.server 8000` in the extracted directory and visit `http://localhost:8000`.
 
-## Latest update — 1.0.26 (Automatic tournament entry pools)
+## Latest update — 1.0.27 (Two-step entry pool generator)
 
-Apply over 1.0.25. Dice Throne Offline 0.53.129 remains compatible;
-no game app update is required.
+Apply over 1.0.26. No Dice Throne Offline update is required.
 
-- New tournament → Entrants → **Automatic entry pool** opens a preview
-  workspace. Set the total, format, group count (Swiss or round-robin)
-  and allocation method. Lock specific heroes or the current manual
-  selection, exclude individuals and restrict sets/rating eligibility.
-- Add ordered quotas for Elo extremes, target rating, rating movement,
-  nearest ratings, mixed strengths, win rate, recent form, participation,
-  inactivity, tournament finishes/titles/entries, absence from the last
-  played tournament, random, balanced sets, unexplored encounters and
-  mixed complexity. A final remaining-places rule fills any unallocated
-  places. All picks are distinct; preview reasons and unmet quotas are
-  always visible. Insufficient samples are not treated as zero.
-- Recent form uses the last 5 or 10 completed series (draws count half);
-  rating movement uses the last 10 rated series and the correct sign.
-  Win rate, form, rating movement and normalised group finishes respect
-  the configured minimum match count, and require their relevant samples.
-  Elo-based selection normally requires rated history. Users can explicitly
-  include provisional unrated 1500 values. Complexity mirrors Offline's
-  1–6 roster; balanced strength tiers are relative Elo thirds.
-- Group allocation: random, balanced Elo snake, similar strengths,
-  balanced sets, unexplored match-ups (greedy allocation with local
-  improvements), or manual. Groups differ in size by at most one and
-  automatic groups contain at least two entrants. Single elimination
-  supports standard Elo seeds, random, similar-strength, different-set or
-  unexplored opening pairs, and manual seed order. High seeds receive
-  standard byes; custom opening-pair methods do not predict later rounds.
-  The same allocation options are available for already selected entrants
-  in the format/groups or bracket step.
-- Lock several previewed picks (each credits its original fixed quota),
-  regenerate the others, or reallocate groups independently. Nothing changes until **Apply pool and continue**.
-  Generated configurations use existing draft membership and rules;
-  manual groups must be completed before activation. Existing results,
-  Elo, active/archived tournaments, backups, bridge and Drive formats
-  remain unchanged. Selection and allocation heuristics are reproducible
-  with a supplied random source but not exhaustive optimisation.
+- **Step 1 — Establish pool:** choose the number of entrants, eligibility,
+  locks and ordered quotas. Generate the hero-only preview and confirm a
+  complete, current pool. Format and allocation controls are not shown here.
+- **Step 2 — Allocate groups or seeds:** choose the format, number of
+  groups (where applicable) and allocation method. Preview or regenerate
+  allocation without changing the confirmed heroes. Return to step 1 to
+  edit the pool; an unchanged pool retains the allocation preview.
+- Each selected pool criterion and allocation method has a short contextual
+  explanation. The standard Format & groups and Bracket setup screens
+  show the selected allocation explanation too.
+- The generator still writes nothing until the final Apply action. Missing
+  quotas and stale previews are guarded; manual allocation and manual
+  seed order remain available. All 1.0.26 selection and allocation methods,
+  historical statistics, backups, synchronisation and schema are unchanged.
 
 ## Optional Google Drive backup
 
@@ -75,6 +54,7 @@ For detailed statistics changes and interpretation, see [STATISTICS-OVERHAUL.md]
 
 | Version | Summary |
 |---|---|
+| 1.0.26 | Added automatic entry pools with ordered quotas, locks, eligibility, selection explanations in previews, and Swiss/round-robin group or knockout seeding algorithms. |
 | 1.0.25 | Added separate offensive/defensive ability statistics, form and upgrade comparisons, settled-return/prevention rates, coverage and defence CSVs. |
 | 1.0.24 | Paginated tournament and match lists in batches of ten, hid archived tournaments by default and preserved selection on expansion. |
 | 1.0.23 | Added board-form comparisons for Cursed Pirate, Pale Lady, Jean Grey and Druid, exposure-based rates, transitions, ability breakdowns and CSV exports. |
