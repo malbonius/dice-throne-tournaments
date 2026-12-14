@@ -218,3 +218,7 @@ body:has(.stats-overlay){overflow:hidden}
 .stats-character-button{width:100%;min-height:58px;gap:10px}
 .stats-character-button .hero-portrait-medium{width:42px;height:42px}
 @media(min-width:650px){.stats-character-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Form comparison is readable at phone widths, including Druid's three forms. */
+.stats-form-table{white-space:normal;table-layout:fixed;font-size:.8rem;margin:10px 0}.stats-form-table th,.stats-form-table td{padding:7px 4px;overflow-wrap:anywhere;text-align:right}.stats-form-table th:first-child{text-align:left;width:35%}.stats-form-table td{font-variant-numeric:tabular-nums}.stats-form-table th[scope=row]{font-weight:500;text-align:left}
+@media(min-width:700px){.stats-form-table{font-size:.9rem}.stats-form-table th,.stats-form-table td{padding:9px 8px}}

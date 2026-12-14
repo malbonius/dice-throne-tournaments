@@ -1,3 +1,4 @@
+import {boardFormNames,formResult,formEntries,formTransitions,formKey,formComparisonKey,formMetricOrder,formValue} from './form-statistics.js';
 import {removalMetrics,removalResult} from './removal-statistics.js';
 // Mobile-first, derived statistics views. Only the active route is rendered.
 import {heroes,heroById,sets} from './catalogue.js';
@@ -33,7 +34,7 @@ export function profileContext(r,state,tab){
   const mechanic=mechanicResult(r.mechanics,result),rem=removalResult(r.removals,result);
   if(tab==='history')return r.gameSamples.some(g=>result==='combined'||g.result===result);
   if(tab==='status')return mechanic.statusRows.size>0||rem.rows.size>0||rem.sourceRows.size>0;
-  if(tab==='mechanics')return heroMechanicEntries(mechanic).size>0;
+  if(tab==='mechanics')return heroMechanicEntries(mechanic).size>0||formResult(r.forms,result).games>0;
   if(tab==='cards')return summary>0||events>0||[...mechanic.rows.values()].some(v=>v.category==='Card')||rem.sourceRows.size>0;
   if(tab==='abilities')return summary>0;
   if(tab==='combat')return summary>0||events>0||mechanic.rows.size>0;
@@ -174,14 +175,40 @@ function globalStatus(stats,state){
  const results=entries.map(({r,base,rem,items})=>{const item=items.get(selected.key),a=reasonMetric?item?.removal:item?.base,out=reasonMetric?rem:base,raw=rate?mechanicUtilisation(a):reasonMetric?metricVal(a?.totals,metric):mechanicMetricAmount(a,metric,units(state)),c=reasonMetric||!rate&&units(state)==='total'&&auditedTokenMetric(a?.name,metric)?out:mechanicMetricCoverage(out,a,rate?'Roll attempts':metric);return rankRow(r,c,rate?(raw===null?null:100*raw):unitValue(raw,c.games,c.turns,units(state)),a?`${reasonMetric?a.games:mechanicMetricGames(a,rate?'Roll attempts':metric,units(state))} games with ${reasonMetric?'removal':'effect'} activity${rate?' · '+a.totals['Roll attempts']+' attempts':''}`:'');});
  return `<h2>${esc(selected.label)}</h2><p class="stats-coverage">${esc(sources?'Removal sources':statusDirectionLabel(dir))} · ${reasonMetric?'Reason-specific coverage':reductionMetric(metric)?'Damage reduction coverage':auditedTokenMetric(selected.label,rate?'Roll attempts':metric)?units(state)==='total'&&!rate?'Historical and audited totals':'Audited token outcome coverage':rate?'Roll success %':'Phase 5 coverage'}</p>${select('mechanicMetric','Compare metric',opts.map(k=>[k,stockMetricLabel(armourMetricLabel(selected.label,k))]),metric)}${!rate?unitControl(state):''}${controls}${ranking(results,state,rate?'rate':units(state))}${button(reasonMetric?'export-removals':'export-status','Export CSV')}<details class="stats-notes"><summary>Coverage and attribution</summary><p>${esc(removalNote)}</p></details>`;
 }
+const formNote='Form outcomes are attributed to the active board form when the damage, prevention, CP, health or card movement occurs. Ability usage (including failures) belongs to the form of declaration, even if the ability transforms the hero during resolution. A turn with multiple forms counts once for each form visited, including upkeep/end-of-turn changes; own turns started are additive, but turns in form overlap. Rates are per game featuring that form or per game turn spent in that form (not elapsed time). Damage received includes self/unknown-source damage; damage dealt requires known ownership. CP lost includes CP spent. Recorded status-effect gains use shared grant paths (including transfers), not every hero-specific resource change. Form views overlap the overall hero statistics; never add them to the hero total.';
+const formExposure=['Game turns in form','Own turns in form','Own turns started in form','Games started in form','Games ended in form'];
+const formComparable=['Abilities declared','Abilities activated','Failed declarations','Damage dealt','Damage received','Damage prevented','Health gained','CP gained','CP spent','Cards drawn','Cards played','Recorded status-effect gains','Defence rolls'];
+const formUnits=[['total','Total'],['game','Per game with form'],['turn','Per game turn in form']];
+const formCoverage=(r,out,state)=>`<p class="stats-coverage">Board form telemetry: ${out.games} of ${r.games[state.mechanicResult]??r.games.played} games covered.</p>`;
+const formEntryButton=(r,out)=>`<h3>Board forms</h3><button type="button" class="stats-list-row" data-stats-action="detail" data-id="${formComparisonKey}"><span class="stats-list-main"><strong>Compare board forms</strong><small>${(boardFormNames[r.id]??[]).map(esc).join(' · ')}</small></span><span class="stats-list-value">${out.games?out.games+' covered games':'No form-specific data yet'}</span><span aria-hidden="true" class="stats-chevron">›</span></button>`;
+function formProfile(r,state,out){
+ const entries=formEntries(out,r.id),selected=entries.find(row=>formKey(row.index)===state.detailKey);
+ const title=selected?selected.name:'Board forms';
+ const header=`<h2>${esc(title)}</h2>${formCoverage(r,out,state)}${resultControl(state)}${out.games?button('export-forms','Export board form CSV'):''}`;
+ if(!out.games)return header+empty('Earlier games recorded some form changes, but not form-specific outcomes. New tracked matches are needed for this breakdown.');
+ const transitions=formTransitions(out,r.id),changesIn=i=>transitions.filter(t=>t.to===i).reduce((n,t)=>n+t.count,0),changesOut=i=>transitions.filter(t=>t.from===i).reduce((n,t)=>n+t.count,0);
+ const note=`<details class="stats-notes"><summary>Definitions and coverage</summary><p>${esc(formNote)}</p></details>`;
+ if(selected){
+  if(!selected.games)return header+empty('This form was not reached in any covered games in this selection.')+note;
+  const totals=selected.totals,activity=format=>fmt(totals[format]??0);
+  const abilityRows=[...selected.abilities].sort((a,b)=>b[1][1]-a[1][1]||a[0].localeCompare(b[0]));
+  const abilityTable=abilityRows.length?`<table class="stats-table stats-form-table"><thead><tr><th scope="col">Ability</th><th scope="col">Declared</th><th scope="col">Activated</th><th scope="col">Failed</th></tr></thead><tbody>${abilityRows.map(([name,counts])=>`<tr><th scope="row">${esc(name)}</th>${counts.map(n=>`<td>${fmt(n)}</td>`).join('')}</tr>`).join('')}</tbody></table>`:empty('No named ability declarations in this form.');
+  return header+`<h3>Form activity</h3>${mini([['Games with form',selected.games],['Game turns in form',activity('Game turns in form')],['Own turns in form',activity('Own turns in form')],['Own turns started',activity('Own turns started in form')],['Changes into form',changesIn(selected.index)],['Changes out of form',changesOut(selected.index)],['Games started here',activity('Games started in form')],['Games ended here',activity('Games ended in form')]])}<h3>Outcomes in this form</h3>${lines(formMetricOrder.filter(k=>!formExposure.includes(k)&&(formComparable.includes(k)||(totals[k]??0)>0)).map(k=>[k,activity(k),fmt(formValue(selected,k,'game'))+' / game with form · '+fmt(formValue(selected,k,'turn'))+' / game turn in form']))}<h3>Abilities by declaration form</h3>${abilityTable}${note}`;
+ }
+ const unit=units(state),compareRows=[['Games with form',row=>row.games],['Game turns in form',row=>row.totals['Game turns in form']??0],['Own turns in form',row=>row.totals['Own turns in form']??0],['Own turns started',row=>row.totals['Own turns started in form']??0],['Changes into form',row=>changesIn(row.index)],...formComparable.map(k=>[k,row=>formValue(row,k,unit)])];
+ const table=`<table class="stats-table stats-form-table"><thead><tr><th scope="col">Metric</th>${entries.map(row=>`<th scope="col">${esc(row.name)}</th>`).join('')}</tr></thead><tbody>${compareRows.map(([key,value])=>`<tr><th scope="row">${esc(key)}</th>${entries.map(row=>`<td>${fmt(value(row))}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+ return header+`<h3>Compare forms</h3>${select('measureUnit','Outcome measures',formUnits,unit)}<p class="muted">Game and turn counts are totals. Outcomes use the selected measure.</p>${table}<h3>Individual forms</h3>${entries.map(row=>`<button type="button" class="stats-list-row" data-stats-action="detail" data-id="${esc(formKey(row.index))}"><span class="stats-list-main"><strong>${esc(row.name)}</strong><small>${row.games?row.games+' games · '+(row.totals['Abilities activated']??0)+' activations':'Not reached in covered games'}</small></span><span aria-hidden="true" class="stats-chevron">›</span></button>`).join('')}<h3>Form changes</h3>${transitions.length?lines(transitions.map(t=>[t.fromName+' → '+t.toName,fmt(t.count)])):empty('No transformations recorded.')}${note}`;
+}
+
 export function effectProfile(r,state,isStatus){
  if(isStatus)return statusProfile(r,state);
  state=profileContext(r,state,'mechanics');
- const out=mechanicResult(r.mechanics,state.mechanicResult),direction=state.direction??'own';
+ const out=mechanicResult(r.mechanics,state.mechanicResult),direction=state.direction??'own',forms=formResult(r.forms,state.mechanicResult),hasForms=Object.hasOwn(boardFormNames,r.id);
+ if(hasForms&&(state.detailKey===formComparisonKey||formEntries(forms,r.id).some(row=>formKey(row.index)===state.detailKey)))return formProfile(r,state,forms);
  const rows=[...heroMechanicEntries(out).entries()].sort((a,b)=>effectSort(a[1].name,b[1].name));
  const selected=rows.find(([k])=>k===state.detailKey)?.[1];
  const heading=isStatus?'Status effects':'Hero mechanics';
- return `<h2>${heading}${selected?' · '+esc(selected.name):''}</h2>${pageCoverage(out,r.games.played)}${armourCoverageNote(r,out)}<p class="muted">${phase5Coverage(r)}</p>${resultControl(state)}${!selected&&isStatus?directionControl(state):''}${button(isStatus?'export-status':'export-mechanics','Export '+(isStatus?'status':'mechanic')+' CSV')}${!out.games?empty('No Phase 5 games in this selection.'):selected?detailMetrics(selected,out):list(rows.map(([key,v])=>({key,label:v.name,...metricSummary(v)})),state,{label:isStatus?'Effects':'Resources'})}<details class="stats-notes"><summary>How these figures are recorded</summary><p>${esc(isStatus?statusNote:mechanicNote)}</p></details>`;
+ return `<h2>${heading}${selected?' · '+esc(selected.name):''}</h2>${pageCoverage(out,r.games.played)}${armourCoverageNote(r,out)}<p class="muted">${phase5Coverage(r)}</p>${resultControl(state)}${!selected&&isStatus?directionControl(state):''}${button(isStatus?'export-status':'export-mechanics','Export '+(isStatus?'status':'mechanic')+' CSV')}${!selected&&hasForms?formEntryButton(r,forms):''}${!out.games?empty('No Phase 5 games in this selection.'):selected?detailMetrics(selected,out):list(rows.map(([key,v])=>({key,label:v.name,...metricSummary(v)})),state,{label:isStatus?'Effects':'Resources'})}<details class="stats-notes"><summary>How these figures are recorded</summary><p>${esc(isStatus?statusNote:mechanicNote)}</p></details>`;
 }
 const phases=(r,keys,state)=>{const m=r.telemetryByResult[state.mechanicResult]??r.telemetry;return lines(keys.filter(([k])=>m[k]?.count>0).map(([k,v])=>[v,avg(m[k])]));};
 const ownTurns=(r,state)=>{const m=r.telemetryByResult[state.mechanicResult]??r.telemetry;return m.turnsTaken.sum;};

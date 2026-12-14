@@ -353,3 +353,26 @@ reductions belong to Combined reductions; no historical values are
 invented. Earlier bridge readers can import the ordinary result but
 will not retain the new field on their game record, so update the
 Manager first. Backup schema and other telemetry indices remain stable.
+
+## 1.0.23 — Board form statistics
+
+The optional Offline 0.53.127 telemetryForms packet carries separate
+metrics, per-form named ability counters and form-to-form transitions
+for Cursed Pirate, Pale Lady, Jean Grey and Druid. The Manager validates
+form indices against actual hero IDs, checks unique bounded rows and
+coverage, preserves the packet through import, edits/revisions, backup
+and synchronisation, and aggregates it independently in form-statistics.js.
+The Hero mechanics comparison uses form-specific game/turn denominators,
+with unvisited forms shown as not reached, covered zero activity
+distinguished from historical missing data, and result filters.
+Ability counts follow the form at declaration; outcomes follow the form
+active when recorded, including card payments before a transformation.
+Game/own-turn presence counts one visit per form per turn and may
+overlap; own-turn starts partition the original turn counter. Known
+settled damage ownership is retained; self/unknown-source damage is
+included in received but not dealt, and health transfers are separate.
+Recorded status-effect gains are shared-grant paths only, not all
+hero-resource generation. Form metrics are not added to combat/source
+totals. Optional packet, existing bridge metrics and backup schema
+remain compatible with prior results. Earlier Managers can accept the
+result but do not retain the new field; update Manager first.

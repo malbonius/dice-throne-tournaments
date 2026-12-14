@@ -1,4 +1,4 @@
-# Dice Throne Tournament Manager — 1.0.22
+# Dice Throne Tournament Manager — 1.0.23
 
 **Stable release:** RC1 accepted by the user; Dice Throne Offline 0.53.57 remains the compatible accepted game release. See `system.md` and `1.0-readiness-review.md` for the verification scope.
 
@@ -16,18 +16,20 @@ For updates from 0.7.2 onwards, release ZIPs are **changed-files-only patches**.
 
 Do not open `index.html` by double-clicking; the browser needs an HTTP(S) origin for ES modules, IndexedDB and service workers. For local testing, run `python -m http.server 8000` in the extracted directory and visit `http://localhost:8000`.
 
-## Latest update — 1.0.22 (Damage reduction statistics)
+## Latest update — 1.0.23 (Board form statistics)
 
-Apply over 1.0.21 and pair with Dice Throne Offline 0.53.126. New
-Wither, Shame and Decrep-ify damage reduction outcomes are displayed
-in status profiles and global comparisons: Damage reduced for the
-beneficiary and Own attack damage reduced for the affected attacker.
-Combined capped reductions are pooled if individual attribution is
-ambiguous. Rates use only games with the optional reduction packet;
-older results are not treated as zero. Status/mechanic CSVs include
-the new metrics and the game CSV preserves the raw packet. Imports,
-revisions, backups and Drive sync retain data unchanged. Update Manager
-before importing new reduction-enabled results so it retains the packet.
+Apply over 1.0.22, paired with Dice Throne Offline 0.53.127.
+Character profiles → Hero mechanics → Compare board forms separates
+the forms of Cursed Pirate, Pale Lady, Jean Grey and Druid. Compare
+game and turn exposure, combat, CP, cards and recorded status grants
+in totals, per game with form or per game turn in form. Each form
+opens a detailed outcome and named ability breakdown, with form
+transition counts. Turns in form may overlap across mid-turn shifts;
+own turns started are additive. Overall hero totals are not inflated.
+A dedicated CSV includes form metrics, ability and transition rows;
+raw form telemetry is retained in individual game CSVs. Old games
+have no split coverage, and backup/Drive formats remain compatible.
+Update Manager before importing new games.
 
 ## Optional Google Drive backup
 
@@ -48,6 +50,7 @@ For detailed statistics changes and interpretation, see [STATISTICS-OVERHAUL.md]
 
 | Version | Summary |
 |---|---|
+| 1.0.22 | Added a separately covered damage reduction metric for Wither, Shame and Decrep-ify, with beneficiary and affected-attacker views. |
 | 1.0.21 | Corrected historical token labels and separated audited outcome coverage, rate numerators and Alpha classification; retained Artificer Nanite in Hero mechanics. |
 | 1.0.20 | Made token gain, spend and transfer summaries explicit; exposed card transfer actor data and prioritised status outcomes, with historic Wind Shear damage recovery and prevention-specific coverage. |
 | 1.0.19 | Added Forgemaster material-specific armour outcomes in Hero mechanics and Own effects, with matching coverage, non-duplicated combat totals and historical endpoint tiers. |

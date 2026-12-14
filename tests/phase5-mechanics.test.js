@@ -155,3 +155,50 @@ test('damage reduction bridge is optional, validates malformed rows, and needs n
  assert.throws(()=>b.validate({...packet,testUsed:true,telemetryReductions:{v:1,rows:''}},'result'),/Test-mode/);
  assert.doesNotThrow(()=>b.validate(packet,'result'));
 });
+
+test('board forms compare separately from overall hero figures, with dedicated coverage, rates, named abilities and transformations',()=>{
+ const k=name=>b.formMetrics.indexOf(name);
+ const rowsFor=(seat,form,values)=>Object.entries(values).map(([metric,n])=>[seat,form,k(metric),n]);
+ const first={v:1,names:['Mind Attack','Astral Combat','Maul'],rows:b.packDetailRows([
+  ...rowsFor(0,0,{'Games started in form':1,'Game turns in form':3,'Own turns in form':2,'Own turns started in form':2,'Damage dealt':4,'CP gained':3,'Recorded status-effect gains':4,'Cards drawn':2}),
+  ...rowsFor(0,1,{'Games ended in form':1,'Game turns in form':2,'Own turns in form':1,'Damage dealt':8,'Damage prevented':2,'CP spent':1}),
+  ...rowsFor(1,0,{'Games started in form':1,'Game turns in form':2,'Own turns in form':1,'Own turns started in form':1,'Damage received':4}),
+  ...rowsFor(1,1,{'Game turns in form':2,'Own turns in form':1,'Own turns started in form':1,'Damage received':8,'Damage prevented':3}),
+  ...rowsFor(1,2,{'Games ended in form':1,'Game turns in form':1,'Own turns in form':1,'Damage dealt':6})
+ ],4),abilities:b.packDetailRows([[0,0,0,1,1,0],[0,1,1,2,1,1],[1,1,2,1,1,0]],6),changes:b.packDetailRows([[0,0,1,1],[1,0,1,1],[1,1,2,1]],4)};
+ const normal={v:1,names:[],rows:b.packDetailRows([0,1].flatMap(seat=>rowsFor(seat,0,{'Games started in form':1,'Games ended in form':1,'Game turns in form':4,'Own turns in form':2,'Own turns started in form':2})),4),abilities:'',changes:''};
+ const data=empty(),base={...packet,heroes:['jean-grey','druid'],outcome:'jean-grey',starterId:'jean-grey',telemetryMechanics:{v:1,names:['Dark Phoenix form'],rows:b.packDetailRows([[0,1,0,2,1,1]],6)}};
+ const legacy={...base,resultId:'forms-old',gameVersion:'0.53.126'},tracked={...base,resultId:'forms-new',gameVersion:'0.53.127',telemetryForms:first},unused={...base,resultId:'forms-normal',gameVersion:'0.53.127',telemetryForms:normal};
+ for(const p of [legacy,tracked,unused])commitResult(data,storage,b.read(new URL(b.url(p,'result')).hash,'result'));
+ const restored=validateBackup(JSON.parse(JSON.stringify(data)));assert.ok(sameRecords(data,restored));assert.ok(sameRecords(data,prepareDriveRestore(empty(),restored)));assert.equal(syncPlan(data,null,[{id:'head',data:restored}]),'current');
+ const merged=prepareBackupMerge(empty(),restored).merged;assert.ok(sameRecords(data,merged));
+ const stats=calculateStatistics(restored.matches),jean=stats.rows.get('jean-grey'),druid=stats.rows.get('druid');
+ assert.equal(jean.games.played,3);assert.equal(jean.forms.games,2);assert.equal(jean.forms.byResult.wins.games,2);assert.equal(jean.forms.byResult.losses.games,0);
+ assert.equal(jean.forms.rows.get(0).games,2);assert.equal(jean.forms.rows.get(1).games,1);assert.equal(jean.forms.rows.get(0).totals['Damage dealt'],4);assert.equal(jean.forms.rows.get(1).totals['Damage dealt'],8);
+ assert.equal(jean.forms.rows.get(0).totals['Own turns in form'],4);assert.equal(jean.forms.rows.get(1).totals['Own turns in form'],1);
+ assert.deepEqual(jean.forms.rows.get(1).abilities.get('Astral Combat'),[2,1,1]);assert.equal(jean.forms.rows.get(1).totals['Abilities activated'],1);assert.equal(jean.forms.changes.get(JSON.stringify([0,1])),1);
+ assert.equal(druid.forms.rows.size,3);assert.equal(druid.forms.rows.get(1).totals['Damage prevented'],3);assert.equal(druid.forms.rows.get(2).totals['Damage dealt'],6);
+ assert.ok(!sourceComparison(jean.mechanics).some(row=>row.totals['Damage dealt']>0),'form ledger does not inflate separate combat totals');
+ const csv=exportCSV(restored,'boardForms');
+ assert.match(csv,/jean-grey,Jean Grey,combined,2,Dark Phoenix,1,2,1,Metric,Damage dealt,,8,8,4/);
+ assert.match(csv,/jean-grey,Jean Grey,combined,2,Dark Phoenix,1,2,1,Ability · Failed,Astral Combat,,1,1,0\.5/);
+ assert.match(csv,/druid,Druid,combined,2,Bear Form,,,,Transformation,Changes,Cat Form,1/);assert.match(exportCSV(restored,'games'),/Board form telemetry JSON/);
+ const event={},root={addEventListener:(type,fn)=>event[type]=fn,querySelector:()=>null},ctl=statsController({root,getData:()=>restored,refresh(){},isActive:()=>true});
+ const click=(statsAction,id)=>event.click({target:{closest:()=>({dataset:{statsAction,id}})}}),change=(statsField,value)=>event.change({target:{dataset:{statsField},value}});
+ ctl.open('jean-grey');click('profile-tab','mechanics');assert.match(ctl.render(),/Compare board forms/);click('detail','board-forms');
+ assert.match(ctl.render(),/Board form telemetry: 2 of 3 games covered/);assert.match(ctl.render(),/Per game turn in form/);assert.match(ctl.render(),/Dark Phoenix/);assert.match(ctl.render(),/Form changes/);
+ change('measureUnit','turn');assert.match(ctl.render(),/Game turns in form/);
+ click('detail',JSON.stringify(['board-form',1]));assert.match(ctl.render(),/Astral Combat/);assert.match(ctl.render(),/Abilities by declaration form/);assert.match(ctl.render(),/4 \/ game turn in form/);
+ ctl.open('druid');click('profile-tab','mechanics');click('detail','board-forms');assert.match(ctl.render(),/Druid Form/);assert.match(ctl.render(),/Bear Form/);assert.match(ctl.render(),/Cat Form/);
+ const m=merged.matches.find(m=>m.games[0].bridgeResultId==='forms-new');merged.matches[merged.matches.indexOf(m)]=withGames(m,[{...m.games[0],telemetryExcluded:true}]);
+ assert.equal(calculateStatistics(merged.matches).rows.get('jean-grey').forms.games,1);assert.deepEqual(validateBackup(merged).matches.find(m=>m.games[0].bridgeResultId==='forms-new').revisions.at(-1).before.games[0].telemetryForms,first);
+});
+test('form bridge rejects malformed form identity, missing coverage, invalid ability counts and invalid transitions',()=>{
+ const hero=['pale-lady','barbarian'],rows=[[0,0,0,1],[0,0,1,1],[0,0,2,1],[0,0,3,1],[0,0,4,1]],valid={v:1,names:['Scratch'],rows:b.packDetailRows(rows,4),abilities:b.packDetailRows([[0,0,0,1,1,0]],6),changes:''};
+ const r={...packet,heroes:hero,outcome:'pale-lady',starterId:'pale-lady',telemetryForms:valid};
+ assert.doesNotThrow(()=>b.validate(r,'result'));
+ for(const patch of [{rows:''},{rows:b.packDetailRows([...rows,[1,0,2,1]],4)},{rows:b.packDetailRows([...rows,[0,2,2,1]],4)},{rows:b.packDetailRows([...rows,rows[0]],4)},{abilities:b.packDetailRows([[0,0,0,1,1,1]],6)},{changes:b.packDetailRows([[0,0,0,1]],4)}])assert.throws(()=>b.validate({...r,telemetryForms:{...valid,...patch}},'result'),/board form/i);
+ assert.throws(()=>b.validate({...r,telemetryMechanics:undefined},'result'),/requires detailed/);
+ assert.throws(()=>b.validate({...r,testUsed:true},'result'),/Test-mode/);
+ assert.doesNotThrow(()=>b.validate({...r,telemetryForms:undefined},'result'));
+});

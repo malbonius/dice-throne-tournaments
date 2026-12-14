@@ -138,6 +138,41 @@
     return d;
   }
   function decodeReductions(d){validateReductions(d);return unpackDetailRows(d.rows,4,8);}
+  const boardFormNames=Object.freeze({
+    'cursed-pirate':Object.freeze(['Uncursed form','Cursed form']),
+    'pale-lady':Object.freeze(['Pale Lady','Werewolf']),
+    'druid':Object.freeze(['Druid Form','Bear Form','Cat Form']),
+    'jean-grey':Object.freeze(['Jean Grey','Dark Phoenix'])
+  });
+  const formMetrics=Object.freeze(['Games started in form','Games ended in form','Game turns in form','Own turns in form','Own turns started in form','Damage dealt','Damage received','Self damage','Damage prevented','Health gained','Health lost','CP gained','CP spent','CP lost (includes spent)','Cards drawn','Cards played','Cards sold','Defence rolls','Offensive roll attempts','Offensive rerolled dice','Empty offensive rolls','Ultimates activated','Damage reduced','Own attack damage reduced','Health transferred in','Health transferred out','Recorded status-effect gains']);
+  function validateForms(d,heroes){
+    if(!d||typeof d!=='object'||Array.isArray(d)||d.v!==1||Object.keys(d).length!==5||!['names','rows','abilities','changes'].every(k=>Object.hasOwn(d,k))||!Array.isArray(d.names)||d.names.length>128||d.names.some(n=>typeof n!=='string'||!n.length||n.length>40)||new Set(d.names).size!==d.names.length||!Array.isArray(heroes)||heroes.length!==2)throw Error('Invalid board form telemetry.');
+    const namesFor=seat=>Object.hasOwn(boardFormNames,heroes[seat])?boardFormNames[heroes[seat]]:null;
+    const valid=(seat,form)=>seat<=1&&!!namesFor(seat)&&form<namesFor(seat).length;
+    const rows=unpackDetailRows(d.rows,4,200),abilities=unpackDetailRows(d.abilities,6,256),changes=unpackDetailRows(d.changes,4,12),seen=new Set(),started=[0,0],ended=[0,0],visited=new Set();
+    for(const [seat,form,metric,amount] of rows){
+      const key=[seat,form,metric].join(':');
+      if(!valid(seat,form)||metric>=formMetrics.length||!amount||seen.has(key)||(metric<2&&amount!==1))throw Error('Invalid board form metric.');
+      seen.add(key);if(metric===0)started[seat]++;if(metric===1)ended[seat]++;if(metric===2)visited.add(seat+':'+form);
+    }
+    if(!heroes.some((_,seat)=>namesFor(seat)))throw Error('No supported board forms.');
+    for(let seat=0;seat<2;seat++)if(namesFor(seat)&&(started[seat]!==1||ended[seat]!==1))throw Error('Incomplete board form coverage.');
+    for(const [seat,form] of rows)if(!visited.has(seat+':'+form))throw Error('Board form metric without recorded presence.');
+    seen.clear();
+    for(const [seat,form,name,declared,activated,failed] of abilities){
+      const key=[seat,form,name].join(':');
+      if(!valid(seat,form)||!visited.has(seat+':'+form)||name>=d.names.length||!declared||activated+failed>declared||seen.has(key))throw Error('Invalid board form ability.');
+      seen.add(key);
+    }
+    seen.clear();
+    for(const [seat,from,to,count] of changes){
+      const key=[seat,from,to].join(':');
+      if(!valid(seat,from)||!valid(seat,to)||from===to||!count||!visited.has(seat+':'+from)||!visited.has(seat+':'+to)||seen.has(key))throw Error('Invalid board form transition.');
+      seen.add(key);
+    }
+    return d;
+  }
+  function decodeForms(d,heroes){validateForms(d,heroes);return {names:[...d.names],rows:unpackDetailRows(d.rows,4,200),abilities:unpackDetailRows(d.abilities,6,256),changes:unpackDetailRows(d.changes,4,12)};}
   function validateResult(r) {
     if (!validId(r.resultId) || !Array.isArray(r.heroes) || r.heroes.length!==2 || r.heroes[0]===r.heroes[1] || !r.heroes.every(id=>ids.includes(id))) throw Error('Invalid result characters or ID.');
     if (r.link!==null) { validate(r.link,'launch'); if (!r.heroes.every((id,i)=>id===r.link.heroes[i])) throw Error('Result characters do not match the launch.'); }
@@ -155,6 +190,7 @@
     if(r.telemetryMechanics!==undefined){if(!r.telemetryDetail||!r.telemetry||r.testUsed)throw Error('Mechanic telemetry requires detailed non-Test telemetry.');validateMechanics(r.telemetryMechanics);}
     if(r.telemetryRemovals!==undefined){if(!r.telemetryMechanics||!r.telemetryDetail||!r.telemetry||r.testUsed)throw Error('Removal telemetry requires detailed non-Test mechanic telemetry.');validateRemovals(r.telemetryRemovals);}
     if(r.telemetryReductions!==undefined){if(!r.telemetryMechanics||!r.telemetryDetail||!r.telemetry||r.testUsed)throw Error('Damage reduction telemetry requires detailed non-Test mechanic telemetry.');validateReductions(r.telemetryReductions);}
+    if(r.telemetryForms!==undefined){if(!r.telemetryMechanics||!r.telemetryDetail||!r.telemetry||r.testUsed)throw Error('Board form telemetry requires detailed non-Test mechanic telemetry.');validateForms(r.telemetryForms,r.heroes);}
     if (r.outcome==='draw' ? r.health.some(h=>h!==0) : r.health[1-r.heroes.indexOf(r.outcome)]!==0) throw Error('Result does not agree with final health.');
     return r;
   }
@@ -173,5 +209,5 @@
     if (box.pending.some(r=>r.resultId===id)) {box.pending=box.pending.filter(r=>r.resultId!==id);if(!box.handled.includes(id))box.handled.push(id);storage.setItem(outboxKey,JSON.stringify(box));} return box;
   }
   function receipt(resultId) {return validate({v:1,type:'ack',resultId},'ack');}
-  root.DTBridge = Object.freeze({validateReductions,decodeReductions,reductionKinds,validateRemovals,decodeRemovals,removalReasons,validateMechanics,decodeMechanics,mechanicCategories,mechanicMetrics,validateTelemetry,telemetryFields,packDetailRows,unpackDetailRows,validateDetail,decodeDetail,detailDiceKinds,detailCardKinds,detailDamageKinds,detailCPKinds,GAME_URL,MANAGER_URL,ids,validate,url,read,eligibility,makeTicket,returnTicket,matchesTicket,remember,verifyReturn,readOutbox,queueResult,handleResult,receipt});
+  root.DTBridge = Object.freeze({validateForms,decodeForms,boardFormNames,formMetrics,validateReductions,decodeReductions,reductionKinds,validateRemovals,decodeRemovals,removalReasons,validateMechanics,decodeMechanics,mechanicCategories,mechanicMetrics,validateTelemetry,telemetryFields,packDetailRows,unpackDetailRows,validateDetail,decodeDetail,detailDiceKinds,detailCardKinds,detailDamageKinds,detailCPKinds,GAME_URL,MANAGER_URL,ids,validate,url,read,eligibility,makeTicket,returnTicket,matchesTicket,remember,verifyReturn,readOutbox,queueResult,handleResult,receipt});
 })(globalThis);
