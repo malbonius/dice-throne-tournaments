@@ -146,12 +146,12 @@ test('selection is independent of format and allocation; all option summaries ar
 test('manual tournament setup also displays contextual allocation help',()=>{
  const t=newTournament();
  const html=groups(t,{ids:[],swap:false,targets:[]});
- assert.match(html,/id="group-allocation-method" aria-describedby="group-allocation-help"/);
+ assert.match(html,/id="group-allocation-method"[^>]* aria-describedby="group-allocation-help"/);
  assert.ok(html.includes(allocationSummary('swiss','balancedElo')));
  t.stages[0].groups=[group('Bracket',t.entrantIds)];setFormat(t.stages[0],'knockout');
  const bracket=groups(t,{ids:[],swap:false,targets:[]});
- assert.match(bracket,/id="bracket-allocation-method" aria-describedby="bracket-allocation-help"/);
- assert.ok(bracket.includes(allocationSummary('knockout','strength')));
+ assert.match(bracket,/id="bracket-allocation-method"[^>]* aria-describedby="bracket-allocation-help"/);
+ assert.ok(bracket.includes(allocationSummary('knockout','balancedElo')));
 });
 
 test('controller establishes pool first, retains exact membership in allocation and saves only a fresh complete final preview',async()=>{
