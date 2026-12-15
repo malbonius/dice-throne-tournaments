@@ -1,4 +1,4 @@
-# Dice Throne Tournament Manager — 1.0.28
+# Dice Throne Tournament Manager — 1.0.29
 
 **Stable release:** RC1 accepted by the user; Dice Throne Offline 0.53.57 remains the compatible accepted game release. See `system.md` and `1.0-readiness-review.md` for the verification scope.
 
@@ -16,39 +16,33 @@ For updates from 0.7.2 onwards, release ZIPs are **changed-files-only patches**.
 
 Do not open `index.html` by double-clicking; the browser needs an HTTP(S) origin for ES modules, IndexedDB and service workers. For local testing, run `python -m http.server 8000` in the extracted directory and visit `http://localhost:8000`.
 
-## Latest update — 1.0.28 (Streamlined tournament setup and opening pairings)
+## Latest update — 1.0.29 (Token removal reason and source comparisons)
 
-Apply over 1.0.27. No Dice Throne Offline update is required.
+Apply over 1.0.28. Dice Throne Offline 0.53.132 fixes receipt tracking
+for deferred and immediately resolved transfers; earlier results remain
+compatible.
 
-- **Entrants:** prominent Automatic entry pool action, separated manual
-  selection, optional quick random selection, collapsible sets with selected
-  counts. The two-step generator itself is unchanged.
-- **Format & groups/bracket:** choose the format, then use a single method
-  selector and Apply button to replace allocation. Random, Elo and other
-  methods share this control; catalogue presets and manual moves/swaps or
-  bracket seed editing remain available. Existing allocation is retained
-  unless explicitly replaced.
-- **Match rules:** match format, Elo eligibility and points are grouped
-  separately from Swiss opening pairings. Advanced Swiss rules and
-  tiebreakers are collapsible with current settings in their summaries.
-- **Opening pairings:** Random, Elo seeded (top/bottom halves or adjacent
-  strength), and allocation-order seeded (halves or adjacent). Elo uses
-  all completed rated results at finalisation, never moves heroes between
-  groups, and preserves the allocation order for equal ratings. Unrated
-  heroes use 1500. Reopening an untouched Elo-seeded draft restores its
-  original allocation order; qualification-based carry-over seeding
-  takes precedence when selected. Existing Swiss pairing constraints
-  continue to apply.
-- **Review:** explicit groups/rounds, match format, scoring, opening
-  pairings, byes, repeats, coordination and tiebreaker summaries, with
-  direct edit links. Responsive step navigation wraps on small screens.
-- Existing backups and templates remain supported; schema 8 and the game
-  bridge are unchanged. The app cache version is updated. Historical
-  matches, statistics and Drive synchronisation are unchanged.
-
-Verification: `npm test` (95 tests). Responsive browser checks are supplied
-in `tests/setup_responsive_smoke.py`; a working Chromium installation is
-required to run them.
+- Known transfer-caused losses whose receipt was recorded as unconfirmed
+  are shown separately from generic unexplained decreases and successful
+  transfers. The holder sees the transfer source and actor; the actor
+  sees the affected token and card/effect in Removal actions. This
+  also applies to older results already containing such source rows.
+  Confirmed receipts cannot be reconstructed from aggregate historic
+  token balances, so they are never invented.
+- General Statistics → Status effects → Removal actions now includes a
+  sorted token breakdown when viewing a card/effect and a sorted source
+  breakdown when viewing an affected token. These are totals across the
+  selected character and result filters, covering both successful and
+  unconfirmed transfers and explicit removals without double-counting
+  holder/actor perspectives. Longer lists collapse after ten rows.
+- Card detail and general card comparisons include unconfirmed receipt
+  activity. Existing reason-specific coverage is still used; games
+  without the removal packet remain missing, not zero.
+- Verified with a completed result captured by Offline, including
+  Support transferred by Transference!, Battle Plan removed by Buh,
+  Bye! and Burn removed by Cleanse. Backup, merge, CSV and Drive
+  round-trips preserve the original data. No history, storage schema,
+  bridge or synchronisation changes.
 
 ## Optional Google Drive backup
 
@@ -69,6 +63,7 @@ For detailed statistics changes and interpretation, see [STATISTICS-OVERHAUL.md]
 
 | Version | Summary |
 |---|---|
+| 1.0.28 | Streamlined tournament setup, consolidated allocation, responsive navigation and five Swiss opening-pairing choices with explicit Elo seeding. |
 | 1.0.27 | Separated confirmation of the automatic entry pool from format and allocation; preserved previews and added contextual rule descriptions. |
 | 1.0.26 | Added automatic entry pools with ordered quotas, locks, eligibility, selection explanations in previews, and Swiss/round-robin group or knockout seeding algorithms. |
 | 1.0.25 | Added separate offensive/defensive ability statistics, form and upgrade comparisons, settled-return/prevention rates, coverage and defence CSVs. |

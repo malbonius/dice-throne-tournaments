@@ -4,9 +4,9 @@
 
 | Field | Value |
 |---|---|
-| Document status | Manager 1.0.28 Streamlined setup and opening pairings |
+| Document status | Manager 1.0.29 Token removal source comparisons |
 | Document revision | 1.59 |
-| Application version | 1.0.28 |
+| Application version | 1.0.29 |
 | Date | 14 December 2026 |
 | Target platforms | Android and Windows; mobile-first progressive web app (PWA) |
 | Deployment | GitHub Pages; offline after initial installation and asset caching |
@@ -1038,3 +1038,20 @@ so fixtures, byes and historical standings remain stable. Qualification
 carry-over seeding clears inherited Elo preference to use qualification
 order. The schema version and bridge remain unchanged; legacy records
 with no seed source keep their original behaviour.
+
+## 1.0.29 — Transfer receipt and removal source comparisons
+
+Offline 0.53.132 corrects deferred grant receipt accounting, including
+Cyclops Support and Battle Plan. Older removal rows with reason
+"Unclassified decrease", an identified actor and a source ending in
+" (not received)" establish a transfer-caused loss, but not receipt.
+removal-statistics.js derives separate holder/actor unconfirmed metrics
+and attributes them to the original source without modifying raw data.
+No recipient credit or confirmed transfer is fabricated. The global
+actor-side removal view aggregates its breakdown by token or source
+within the selected filters, showing counts once per event (not adding
+holder and recipient lenses). Card comparisons and CSVs include the
+unconfirmed metrics. A real synthetic Offline result was captured by the
+app's architecture test and imported as the Manager regression fixture.
+The existing schema/bridge, historical records and Drive behaviour
+are unchanged.
