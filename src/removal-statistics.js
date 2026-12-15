@@ -4,7 +4,7 @@
 import './integration.js';
 import {statusDirection,statusKey} from './status-statistics.js';
 const bridge=globalThis.DTBridge;
-export const removalMetrics=['Spent','Natural resolution','Natural expiry','Removed by self','Removed by opponent','Own tokens removed','Opponent tokens removed','Transferred out','Transferred in','Own tokens transferred','Opponent tokens transferred','Unclassified decrease','Infliction cancelled','Converted'];
+export const removalMetrics=['Spent','Natural resolution','Natural expiry','Removed by self','Removed by opponent','Own tokens removed','Opponent tokens removed','Transferred out','Transferred in','Own tokens transferred','Opponent tokens transferred','Transfer receipt unconfirmed','Own token transfers unconfirmed','Opponent token transfers unconfirmed','Unclassified decrease','Infliction cancelled','Converted'];
 export const removalResult=(stats,result)=>stats.byResult[result]??stats;
 export const decodeRemovals=m=>bridge.decodeRemovals(m);
 const empty=()=>({games:0,turns:0,rows:new Map(),sourceRows:new Map()});
@@ -20,19 +20,24 @@ function collect(out,d,seat,turns,hero){
   map.set(key,r);
  }
  for(const [holder,actor,reason,t,s,amount,count] of d.rows){
-  const token=d.names[t],source=d.names[s],why=bridge.removalReasons[reason];
+  const token=d.names[t],rawSource=d.names[s],why=bridge.removalReasons[reason];
+  // Pre-fix queued transfers sometimes logged a proven card-caused loss
+  // before the recipient's deferred gain. Preserve that source and actor,
+  // but never fabricate a successful receipt from aggregate statistics.
+  const unconfirmed=why==='Unclassified decrease'&&actor<2&&rawSource.endsWith(' (not received)');
+  const source=unconfirmed?rawSource.slice(0,-' (not received)'.length):rawSource;
   if(holder===seat){
-   const metric=why==='Deliberate removal'?(actor===seat?'Removed by self':'Removed by opponent'):why==='Transferred'?'Transferred out':why;
+   const metric=why==='Deliberate removal'?(actor===seat?'Removed by self':'Removed by opponent'):why==='Transferred'?'Transferred out':unconfirmed?'Transfer receipt unconfirmed':why;
    // Use native/adverse holder classification, NOT the original grant origin.
    const direction=statusDirection(hero,token,'Observed decrease');
-   add(out.rows,seen,statusKey(direction,token),direction,token,metric,amount,count,why==='Transferred'?source+(actor===holder?' (by self)':' (by opponent)'):source);
+   add(out.rows,seen,statusKey(direction,token),direction,token,metric,amount,count,(why==='Transferred'||unconfirmed)?source+(actor===holder?' (by self)':' (by opponent)'):source);
   }
   if(why==='Transferred'&&holder===1-seat){
    const direction=statusDirection(hero,token,'Observed increase');
    add(out.rows,seen,statusKey(direction,token),direction,token,'Transferred in',amount,count,source);
   }
-  if(['Deliberate removal','Transferred'].includes(why)&&actor===seat){
-   const metric=why==='Transferred'?(holder===seat?'Own tokens transferred':'Opponent tokens transferred'):(holder===seat?'Own tokens removed':'Opponent tokens removed');
+  if((['Deliberate removal','Transferred'].includes(why)||unconfirmed)&&actor===seat){
+   const metric=unconfirmed?(holder===seat?'Own token transfers unconfirmed':'Opponent token transfers unconfirmed'):why==='Transferred'?(holder===seat?'Own tokens transferred':'Opponent tokens transferred'):(holder===seat?'Own tokens removed':'Opponent tokens removed');
    add(out.rows,seen,statusKey('removed',token),'removed',token,metric,amount,count,source);
    add(out.sourceRows,seenSources,statusKey('removed-source',source),'removed-source',source,metric,amount,count,token);
   }
