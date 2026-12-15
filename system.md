@@ -4,9 +4,9 @@
 
 | Field | Value |
 |---|---|
-| Document status | Manager 1.0.31 Ability performance comparisons |
-| Document revision | 1.61 |
-| Application version | 1.0.31 |
+| Document status | Manager 1.0.32 Match-up sorting and hero mechanic performance |
+| Document revision | 1.62 |
+| Application version | 1.0.32 |
 | Date | 15 December 2026 |
 | Target platforms | Android and Windows; mobile-first progressive web app (PWA) |
 | Deployment | GitHub Pages; offline after initial installation and asset caching |
@@ -1078,3 +1078,17 @@ views use the same metric/sample ranking logic and separate defensive/Ultimate
 views, retaining ability-specific drilldowns. Optional defence frequency is
 validated against the existing defence packet and separately covered; imports,
 backup/revision/Drive/CSV preserve it with schema 8 unchanged.
+
+## 1.0.32 — Match-up sorting and hero mechanic performance
+
+Profile head-to-head sorting is a presentation-only projection over the
+existing completed-series opponent records. Name and numeric fields can be
+sorted in either direction with alphabetical tie-breaks; filtering does not
+reorder the opponent selector. The general mechanics list is replaced by a
+metric-specific leaderboard keyed by character plus source identity. It ranks
+recorded outcomes, nominal modifiers or explicitly labelled resource and
+roll activity using the existing mechanic metric coverage/amount helpers.
+Roll success uses the matching audited attempts where required; minimum
+coverage, search and pagination apply only to display. Starting/ending
+resource balances and board form information remain in character profiles,
+not global effectiveness ranks. No game-side or persistence schema changes.

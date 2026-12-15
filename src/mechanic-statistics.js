@@ -147,3 +147,50 @@ export function heroMechanicEntries(out){
    rows.set(rowKey('Status effect',r.name),{...r,category:'Status effect'});
  return rows;
 }
+
+// Global mechanic comparisons use a single comparable measure at a time.
+// Stocks, balance units and board-form IDs are not effectiveness measures.
+export const mechanicPerformanceMetrics={
+ outcomes:[
+  ['Damage dealt','Settled damage dealt'],['Damage prevented','Damage prevented'],['Health restored','Health restored'],
+  ['CP gained','CP gained'],['Cards drawn','Cards drawn'],['Health transferred in','Health transferred in'],
+  ['Health transferred out','Health transferred out'],['Abilities blocked','Abilities blocked'],
+  ['Inflicted (known grant)','Known effects inflicted'],['Statuses removed','Statuses removed'],
+  ['Dice rerolled','Dice rerolled'],['Extra roll phases','Extra roll phases'],['Roll attempts lost','Roll attempts lost'],
+  ['Damage received','Damage received'],['Self damage','Self damage']
+ ],
+ nominal:[['Bonus damage (nominal)','Nominal damage bonuses'],['Prevention (nominal)','Nominal prevention']],
+ activity:[['Roll success rate','Roll success rate (%)'],['Roll attempts','Roll attempts'],['Roll successes','Roll successes'],
+  ['Confirmed spends','Confirmed resource units spent'],['Observed increase','Observed resource units gained'],
+  ['Observed decrease','Observed resource units lost'],['Shared grants','Recorded resource grants (units)']]
+};
+export const mechanicPerformanceKey=(hero,key)=>JSON.stringify([hero,key]);
+const ratio=(amount,count)=>count?amount/count:null;
+export function mechanicPerformanceValue(out,row,metric,unit='game'){
+ const rate=metric==='Roll success rate';
+ const audited=auditedTokenMetric(row.name,metric)||rate&&(auditedTokenMetric(row.name,'Roll attempts')||auditedTokenMetric(row.name,'Roll successes'));
+ if(rate){
+  const totals=audited?row.auditTotals:row.totals,attempts=totals?.['Roll attempts']??0;
+  if(!attempts)return null;
+  const coverage=audited?out.tokenAudit:mechanicMetricCoverage(out,row,'Roll attempts');
+  if(!coverage.games)return null;
+  return {value:100*(totals?.['Roll successes']??0)/attempts,amount:totals?.['Roll successes']??0,attempts,coverage,
+   metricGames:(audited?row.auditMetricGames:row.metricGames)?.['Roll attempts']??0,audited};
+ }
+ const amount=mechanicMetricAmount(row,metric,unit);
+ if(amount===null)return null;
+ const coverage=audited&&unit==='total'?out:mechanicMetricCoverage(out,row,metric);
+ if(!coverage.games)return null;
+ const value=unit==='total'?amount:unit==='turn'?ratio(amount,coverage.turns):ratio(amount,coverage.games);
+ if(!Number.isFinite(value))return null;
+ return {value,amount,coverage,metricGames:(audited&&unit!=='total'?row.auditMetricGames:row.metricGames)?.[metric]??0,audited};
+}
+export function mechanicPerformanceRows(entries,metric,unit='game',{minimum=1,minRolls=1}={}){
+ const rows=[];
+ for(const {r,out} of entries)for(const [key,row] of heroMechanicEntries(out)){
+  const sample=mechanicPerformanceValue(out,row,metric,unit);
+  if(!sample||sample.coverage.games<minimum||metric==='Roll success rate'&&sample.attempts<minRolls)continue;
+  rows.push({id:r.id,key:mechanicPerformanceKey(r.id,key),sourceKey:key,name:row.name,...sample});
+ }
+ return rows.sort((a,b)=>b.value-a.value||b.metricGames-a.metricGames||b.coverage.games-a.coverage.games||a.name.localeCompare(b.name)||a.id.localeCompare(b.id));
+}

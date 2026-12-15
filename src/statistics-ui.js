@@ -134,11 +134,19 @@ function profile(r,g,a,state){
  return `<section class="panel stats-subpage">${body}</section>`;
 }
 
+// The opponent selector stays alphabetical, independently of the ranked table.
+const headSortOptions=[['name','Opponent name'],['played','Matches played (P)'],['wins','Wins (W)'],['losses','Losses (L)'],['draws','Draws (D)'],['winRate','Win percentage']];
 function headToHead(r,state){
  if(!r.byOpponent.size)return '<p class="muted">No recorded opponents in this selection.</p>';
  const validSets=setOptions.filter(([id])=>!id||[...r.byOpponent.keys()].some(h=>inSet(h,id))),set=validSets.some(([id])=>id===state.headSet)?state.headSet:'';
- const available=[...r.byOpponent].filter(([id])=>inSet(id,set)).sort((a,b)=>name(a[0]).localeCompare(name(b[0]))),opponent=available.some(([id])=>id===state.headOpponent)?state.headOpponent:'',shown=available.filter(([id])=>!opponent||id===opponent);
- return `<div class="two"><label>Opponent set<select data-stats-field="headSet">${options(validSets,set)}</select></label><label>Opponent<select data-stats-field="headOpponent">${options([['','All opponents'],...available.map(([id])=>[id,name(id)])],opponent)}</select></label></div>${button('head-reset','Clear opponent filters')}<p class="muted">${shown.length} of ${r.byOpponent.size} recorded opponents in the current match selection.</p>${table(['Opponent','P','W','L','D','Win %'],shown.map(([id,s])=>`<tr><th scope="row">${button('hero',name(id),id)}</th>${recordCells(s)}</tr>`).join(''))}`;
+ const available=[...r.byOpponent].filter(([id])=>inSet(id,set)).sort((a,b)=>name(a[0]).localeCompare(name(b[0]))),opponent=available.some(([id])=>id===state.headOpponent)?state.headOpponent:'';
+ const sort=headSortOptions.some(([k])=>k===state.headSort)?state.headSort:'name',order=state.headOrder==='asc'||state.headOrder==='desc'?state.headOrder:sort==='name'?'asc':'desc',sign=order==='asc'?1:-1;
+ const val=s=>sort==='winRate'?winRate(s):s[sort];
+ const shown=available.filter(([id])=>!opponent||id===opponent).sort((a,b)=>{
+  const cmp=sort==='name'?name(a[0]).localeCompare(name(b[0])):(val(a[1])??0)-(val(b[1])??0);
+  return sign*cmp||name(a[0]).localeCompare(name(b[0]));
+ });
+ return `<div class="two"><label>Opponent set<select data-stats-field="headSet">${options(validSets,set)}</select></label><label>Opponent<select data-stats-field="headOpponent">${options([['','All opponents'],...available.map(([id])=>[id,name(id)])],opponent)}</select></label></div><div class="two"><label>Sort opponents by<select data-stats-field="headSort">${options(headSortOptions,sort)}</select></label><label>Sort order<select data-stats-field="headOrder">${options(sort==='name'?[['asc','A–Z'],['desc','Z–A']]:[['desc','Highest first'],['asc','Lowest first']],order)}</select></label></div>${button('head-reset','Clear opponent filters')}<p class="muted">${shown.length} of ${r.byOpponent.size} recorded opponents in the current match selection.</p>${table(['Opponent','P','W','L','D','Win %'],shown.map(([id,s])=>`<tr><th scope="row">${button('hero',name(id),id)}</th>${recordCells(s)}</tr>`).join(''))}`;
 }
 
 function trend(history){if(!history.length)return '';const vals=[1500,...history.map(e=>e.rating)],lo=vals.reduce((a,b)=>Math.min(a,b),1500)-10,hi=vals.reduce((a,b)=>Math.max(a,b),1500)+10,x=i=>12+296*i/(vals.length-1),y=v=>86-70*(v-lo)/(hi-lo);return `<svg class="elo-trend" viewBox="0 0 320 100" role="img" aria-label="Elo trend from 1500 to ${fmt(vals.at(-1))}"><line x1="12" x2="308" y1="${y(1500)}" y2="${y(1500)}" stroke="currentColor" opacity=".4" stroke-dasharray="4 4"/><polyline points="${vals.map((v,i)=>`${x(i)},${y(v)}`).join(' ')}" fill="none" stroke="var(--gold)" stroke-width="2"/><circle cx="308" cy="${y(vals.at(-1))}" r="3" fill="var(--gold)"/></svg><p class="muted">Rating trend · ${history.length} rated matches · dashed line = 1500</p>`;}
@@ -318,9 +326,10 @@ export function statsController({root,getData,refresh,isActive}){
    return;
   }
   if(/^compare[0-3]$/.test(key)){const i=Number(key.slice(7));state.compareIds[i]=input.value;state.compareIds=[...state.compareIds];}
-  else if(['set','sort','rankExtra','minGames','headSet','headOpponent','matrixMetric','scatterX','scatterY','telemetryGame','distribution','eventView','eventResult','eventGame','eventOwner','eventKind','eventPage','mechanicResult','mechanicCategory','mechanicName','mechanicMetric','mechanicSet','mechanicMin','removalView','compareGroup','combatCategory','combatMetric','measureUnit','defenceUnit','cardType','cardMetric','abilityMetric','abilityCategory','abilityOffensiveMetric','abilityDefensiveMetric','abilityUltimateMetric','abilityMin','profileAbilityMin','diceKind','diceMetric','cpKind','cpMetric','achievementMetric'].includes(key)){
+  else if(['set','sort','rankExtra','minGames','headSet','headOpponent','headSort','headOrder','matrixMetric','scatterX','scatterY','telemetryGame','distribution','eventView','eventResult','eventGame','eventOwner','eventKind','eventPage','mechanicResult','mechanicCategory','mechanicName','mechanicMetric','mechanicSet','mechanicMin','heroMechanicMetric','heroMechanicCategory','heroMechanicMinRolls','removalView','compareGroup','combatCategory','combatMetric','measureUnit','defenceUnit','cardType','cardMetric','abilityMetric','abilityCategory','abilityOffensiveMetric','abilityDefensiveMetric','abilityUltimateMetric','abilityMin','profileAbilityMin','diceKind','diceMetric','cpKind','cpMetric','achievementMetric'].includes(key)){
    state[key]=input.value;state.browseLimit=10;if(key==='abilityCategory')state.detailKey='';if(['eventView','eventGame','eventOwner','eventKind'].includes(key))state.eventPage='0';
    if(key==='headSet')state.headOpponent='';
+   if(key==='headSort')state.headOrder=input.value==='name'?'asc':'desc';
    if(key==='set')state.rankIds=heroes.filter(h=>!state.set||h.setId===state.set).map(h=>h.id);
   }else{
    state.headOpponent='';

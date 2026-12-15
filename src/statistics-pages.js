@@ -8,7 +8,7 @@ import {heroes,heroById,sets} from './catalogue.js';
 import {portrait} from './portraits.js';
 import {average,winRate} from './statistics.js';
 import {CARD_KINDS,CP_KINDS,DICE_KINDS,DETAIL_FIELDS} from './event-statistics.js';
-import {mechanicCategories,mechanicMetrics,mechanicResult,sourceComparison,mechanicUtilisation,rowKey,mechanicMetricCoverage,mechanicMetricGames,heroMechanicEntries,auditedTokenMetric,mechanicMetricAmount,reductionMetric,reductionEffect} from './mechanic-statistics.js';
+import {mechanicPerformanceMetrics,mechanicPerformanceRows,mechanicPerformanceKey,mechanicCategories,mechanicMetrics,mechanicResult,sourceComparison,mechanicUtilisation,rowKey,mechanicMetricCoverage,mechanicMetricGames,heroMechanicEntries,auditedTokenMetric,mechanicMetricAmount,reductionMetric,reductionEffect} from './mechanic-statistics.js';
 import {statusDirections,statusDirectionLabel,knownReceivedMetric,statusKey,isArmourEffect,armourNames} from './status-statistics.js';
 export const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const name=id=>heroById.get(id)?.name??id;
@@ -75,7 +75,7 @@ export const globalSections=[
  dashboardEntry('matrix','Match-up matrix','Head-to-head records','▦'),dashboardEntry('combat','Combat & sources','Damage, healing, prevention','+'),
  dashboardEntry('status','Status effects','Own, inflicted and received','◈'),dashboardEntry('abilities','Ability performance','Compare offensive, defensive and Ultimate abilities','◇'),
  dashboardEntry('cards','Cards','Card usage and outcomes','▧'),dashboardEntry('dice','Dice','Natural rolls and changes','⚄'),
- dashboardEntry('cp','Combat Points','Income and spending','CP'),dashboardEntry('mechanics','Hero mechanics','Resources and custom effects','⚙'),
+ dashboardEntry('cp','Combat Points','Income and spending','CP'),dashboardEntry('mechanics','Hero mechanics','Compare recorded mechanic outcomes and activity','⚙'),
  dashboardEntry('achievements','Tournaments','Achievements and placements','☆'),dashboardEntry('history','Game history','Individual game records','≡')
 ];
 export const profileSections=[
@@ -416,18 +416,26 @@ export function globalCombat(stats,state){
  const rows=entriesFor(stats,state).map(r=>{const out=mechanicResult(r.mechanics,state.mechanicResult);const sum=sourceComparison(out).filter(v=>!category||v.category===category).reduce((n,v)=>n+(v.totals[metric]??0),0);return rankRow(r,out,unitValue(sum,out.games,out.turns,unit));});
  return `<h2>Combat & sources</h2><p class="muted">Choose one outcome and source, then compare characters. Recorded amounts only.</p><div class="two">${outcomeControl(state)}${select('combatCategory','Source',[['','All sources'],...mechanicCategories.map(k=>[k,k])],category)}${unitControl(state)}${resultControl(state)}</div>${characterSelection(state)}${ranking(rows,state)}<details class="stats-notes"><summary>Source definitions</summary><p>${esc(mechanicNote)} A covered game with no recorded source contribution counts as zero recorded contribution, not proof that no such effect occurred.</p></details>${button('export-mechanics','Export raw mechanic CSV')}`;
 }
-export function globalEffects(stats,state,isStatus){
- if(isStatus)return globalStatus(stats,state);
+const mechanicCategoriesForComparison=[['outcomes','Recorded outcomes'],['nominal','Nominal modifiers'],['activity','Resource and roll activity']];
+const mechanicComparisonNote='Compare one recorded measure at a time, not the overall strength of unlike mechanics. Actual settled damage and prevention exclude nominal bonuses. Nominal modifiers are offered amounts, not additional settled damage. Resource activity counts observed units or recorded spends; unlike resources have different values and stock changes can overlap with spends, so these rankings indicate activity only. Rates use each outcome’s own covered games or own turns, not all historical results. Missing measurements are not zero. Roll success uses recorded attempts (audited attempts where applicable), not gains divided by spends.';
+function globalMechanics(stats,state){
  const entries=entriesFor(stats,state).map(r=>({r,out:mechanicResult(r.mechanics,state.mechanicResult)}));
- const direction=state.direction??'own',found=new Map();
- for(const {out} of entries)for(const [key,v] of heroMechanicEntries(out)){const a=found.get(key)??{key,label:v.name,heroes:0,metrics:new Set()};a.heroes++;availableMetrics(v).forEach(m=>a.metrics.add(m));found.set(key,a);}
- const selected=found.get(state.detailKey),candidates=[...found.values()].sort((a,b)=>a.label.localeCompare(b.label));
- if(!selected)return `<h2>${isStatus?'Status effects':'Hero mechanics'}</h2><p class="muted">Choose an individual effect to compare across characters.</p>${isStatus?directionControl(state):''}${resultControl(state)}${characterSelection(state)}${list(candidates.map(x=>({...x,sub:x.heroes+' characters with recorded activity'})),state,{label:isStatus?'Effects':'Resources'})}<details class="stats-notes"><summary>Definitions and coverage</summary><p>${esc(isStatus?statusNote:mechanicNote)}</p></details>`;
- const options=[...selected.metrics].sort((a,b)=>metricOrder.indexOf(a)-metricOrder.indexOf(b)),hasRate=options.includes('Roll attempts');if(hasRate)options.push('Roll success rate');
- const preferred=['Confirmed spends','Inflicted (known grant)',knownReceivedMetric,'Damage dealt','Damage received','Damage prevented','Damage reduced','Own attack damage reduced','Health restored','Bonus damage (nominal)','Prevention (nominal)','Observed increase','Shared grants','Roll attempts'].find(x=>options.includes(x))??options[0],metric=options.includes(state.mechanicMetric)?state.mechanicMetric:preferred,rate=metric==='Roll success rate';
- const rows=entries.map(({r,out})=>{const a=heroMechanicEntries(out).get(selected.key),raw=rate?mechanicUtilisation(a):metricVal(a?.totals,metric),c=mechanicMetricCoverage(out,a,metric);return rankRow(r,c,rate?(raw===null?null:100*raw):unitValue(raw,c.games,c.turns,units(state)),a?`${mechanicMetricGames(a,metric)} games with effect${rate?' · '+a.totals['Roll attempts']+' attempts':''}`:'');});
- return `<h2>${esc(selected.label)}</h2><p class="stats-coverage">${esc(isStatus?statusDirectionLabel(direction):'Hero mechanic')}${rate?' · roll success %':''}</p>${select('mechanicMetric','Compare metric',options.map(k=>[k,armourMetricLabel(selected.label,k)]),metric)}${!rate?unitControl(state):''}${resultControl(state)}${characterSelection(state)}${ranking(rows,state,rate?'rate':units(state))}${button(isStatus?'export-status':'export-mechanics','Export CSV')}`;
+ // Unique source identities are scoped by hero even when names coincide.
+ const selected=entries.flatMap(({r,out})=>[...heroMechanicEntries(out)].map(([key,v])=>({r,key,v}))).find(({r,key})=>mechanicPerformanceKey(r.id,key)===state.detailKey);
+ if(selected)return `<div class="stats-coverage"><button type="button" class="stats-rank-hero" data-stats-action="hero" data-id="${esc(selected.r.id)}">${portrait(selected.r.id)}<span>${esc(name(selected.r.id))}</span></button></div>${effectProfile(selected.r,{...state,detailKey:selected.key},false)}`;
+ const unit=units(state);
+ const available=Object.fromEntries(Object.entries(mechanicPerformanceMetrics).map(([category,metrics])=>[category,metrics.filter(([metric])=>mechanicPerformanceRows(entries,metric,'total').length||mechanicPerformanceRows(entries,metric,unit).length)]));
+ const categories=mechanicCategoriesForComparison.filter(([key])=>available[key].length),category=chosen(categories,state.heroMechanicCategory,'outcomes'),options=available[category]??[];
+ const metric=chosen(options,state.heroMechanicMetric,'Damage dealt'),rate=metric==='Roll success rate';
+ const rows=mechanicPerformanceRows(entries,metric,unit,{minimum:Number(state.mechanicMin??1),minRolls:Number(state.heroMechanicMinRolls??1)}).filter(r=>matchesSearch(r.name+' '+name(r.id),state));
+ const shown=rows.slice(0,limit(state)),label=options.find(([key])=>key===metric)?.[1]??'Recorded outcome';
+ const note=r=>rate?`${fmt(r.attempts)} attempts · ${r.metricGames} ${r.metricGames===1?'game':'games'} with attempts · ${r.coverage.games} covered ${r.coverage.games===1?'game':'games'}`:`${r.metricGames} ${r.metricGames===1?'game':'games'} with recorded measure · ${r.coverage.games} covered ${r.coverage.games===1?'game':'games'}${unit==='turn'?' · '+r.coverage.turns+' own turns':''}`;
+ return `<h2>Hero mechanics · performance</h2><p class="muted">Rank individual hero mechanics using the same recorded measure. Select a mechanic to open its character-specific detail.</p>${resultControl(state)}${characterSelection(state)}${categories.length?`<div class="two">${select('heroMechanicCategory','Comparison type',categories,category)}${select('heroMechanicMetric','Rank by',options,metric)}</div>${rate?select('heroMechanicMinRolls','Minimum recorded roll attempts',[['1','1+'],['5','5+'],['10','10+'],['20','20+'],['50','50+']],String(state.heroMechanicMinRolls??1)):unitControl(state)}${search(state,'Search mechanic or character')}<p class="stats-coverage">${rows.length} mechanics · showing ${shown.length} · ${esc(label)}${rate?'':' · '+esc(unitLabel(unit))}</p><div class="stats-list">${shown.map((r,i)=>`<button type="button" class="stats-list-row stats-ability-row" data-stats-action="detail" data-id="${esc(r.key)}"><span class="stats-ability-position">${i+1}.</span>${portrait(r.id)}<span class="stats-list-main"><strong>${esc(r.name)}</strong><small>${esc(name(r.id))}</small><small>${esc(note(r))}</small></span><span class="stats-list-value" aria-label="${esc(label)}">${rate?pct(r.value/100):fmt(r.value)}</span><span aria-hidden="true" class="stats-chevron">›</span></button>`).join('')}</div>${!shown.length?empty('No mechanics meet the selected measure, unit, filters or minimum sample.'):''}${rows.length>shown.length?button('more','Show '+Math.min(10,rows.length-shown.length)+' more','','stats-more'):''}`:empty('No comparable recorded mechanic outcomes or activity in this selection.')}${button('global-page','Character profiles','characters')}${button('export-mechanics','Export mechanic CSV')}<details class="stats-notes"><summary>Definitions and coverage</summary><p>${esc(mechanicComparisonNote)}</p><p>${esc(mechanicNote)}</p></details>`;
 }
+export function globalEffects(stats,state,isStatus){
+ return isStatus?globalStatus(stats,state):globalMechanics(stats,state);
+}
+
 function globalCards(stats,state){
  const rs=entriesFor(stats,state),items=new Map();
  for(const r of rs)for(const v of cardRows(r,state).filter(x=>cardTypeFilter(x,state))){
