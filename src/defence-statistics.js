@@ -7,20 +7,20 @@ const empty=()=>({games:0,rows:new Map()});
 export const newDefenceStats=()=>({...empty(),byResult:{wins:empty(),losses:empty(),draws:empty()}});
 export const defenceResult=(stats,result)=>stats.byResult[result]??stats;
 export const defenceKey=(form,name)=>JSON.stringify([form,name]);
-const makeRow=(form,name)=>({form,name,games:0,values:Array(defenceMetrics.length).fill(0)});
+const makeRow=(form,name)=>({form,name,games:0,values:Array(defenceMetrics.length).fill(0),preventionSample:0,preventionSuccess:0,preventionGames:0});
 function accumulate(out,d,seat){
  out.games++;
  for(const [s,form,index,...values] of d.rows){
   if(s!==seat)continue;
   const name=d.names[index],key=defenceKey(form,name),row=out.rows.get(key)??makeRow(form,name);
-  row.games++;values.forEach((v,i)=>row.values[i]+=v);out.rows.set(key,row);
+  row.games++;if(d.frequency!==undefined){row.preventionGames++;row.preventionSample+=values[2];row.preventionSuccess+=d.frequency.find(x=>x[0]===seat&&x[1]===form&&x[2]===index)?.[3]??0;}values.forEach((v,i)=>row.values[i]+=v);out.rows.set(key,row);
  }
 }
 export function accumulateDefenceStats(out,d,seat,result){accumulate(out,d,seat);accumulate(out.byResult[result],d,seat);}
 export function defenceFormName(hero,form){return form?bridge.boardFormNames[hero]?.[form-1]??'Unknown form':'';}
 export function sumDefences(rows,form=0,name='All defensive abilities'){
  const total=makeRow(form,name);
- for(const row of rows)row.values.forEach((n,i)=>total.values[i]+=n);
+ for(const row of rows){row.values.forEach((n,i)=>total.values[i]+=n);total.preventionSample+=row.preventionSample??0;total.preventionSuccess+=row.preventionSuccess??0;total.preventionGames+=row.preventionGames??0;}
  return total;
 }
 export function defenceFormRows(out,hero){

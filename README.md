@@ -1,4 +1,4 @@
-# Dice Throne Tournament Manager — 1.0.30
+# Dice Throne Tournament Manager — 1.0.31
 
 **Stable release:** RC1 accepted by the user; Dice Throne Offline 0.53.57 remains the compatible accepted game release. See `system.md` and `1.0-readiness-review.md` for the verification scope.
 
@@ -16,30 +16,35 @@ For updates from 0.7.2 onwards, release ZIPs are **changed-files-only patches**.
 
 Do not open `index.html` by double-clicking; the browser needs an HTTP(S) origin for ES modules, IndexedDB and service workers. For local testing, run `python -m http.server 8000` in the extracted directory and visit `http://localhost:8000`.
 
-## Latest update — 1.0.30 (Card effectiveness)
+## Latest update — 1.0.31 (Ability performance comparisons)
 
-Apply over 1.0.29; pair with Dice Throne Offline 0.53.133 for final
-card-roll data.
+Apply over 1.0.30. Pair with Offline 0.53.134 for direct named offensive
+CP, exact new upgraded-ability source identities and defence prevention
+frequency.
 
-- General Statistics → Cards now ranks observed movements and opens
-  a compact card summary with separate collapsible movements,
-  attributed effectiveness/CP, dice outcomes, tokens affected and
-  character comparison sections. Shared cards are aggregated across
-  characters; hero-specific cards remain distinct.
-- Character profile → Cards uses the same breakdowns for that character.
-  Only recorded criteria are offered. Character comparisons retain
-  covered-game/turn/total units and offer per-play CP and reroll-rate
-  metrics when supported.
-- Shows actual CP gained, base cost, healing, cards drawn, attributed
-  damage/prevention, nominal modifiers, natural dice face frequencies,
-  final effective faces, dice rerolled/changed by the card, and the
-  share of resolved card rolls rerolled. Deliberate token removals and
-  confirmed/unconfirmed transfers are broken down by affected token.
-- Existing event, mechanic and removal records contribute historically
-  where available. Final card-roll measurements require new optional
-  telemetry; ambiguous effects remain unassigned. No historical data
-  are rewritten. Imports, backups, revisions, merge, Drive and raw game
-  CSV preserve the optional packet with no storage schema change.
+- General Statistics → Ability performance ranks individual abilities
+  across characters, with portraits, search, ten-row pagination, result
+  and character-set filters and a minimum recorded sample. Offensive
+  abilities, defensive abilities and Ultimates have distinct rankings.
+- Character profiles → Abilities ranks the selected hero’s own abilities
+  by the same available measures, without changing individual detail
+  navigation. Ultimates have a separate view; defence form and upgrade
+  tables remain available.
+- Offensive results use declarations, activation/failure rates, activations
+  per own turn, primary settled damage, attributed healing and direct
+  attributed CP; Ultimates include activations per covered game and share
+  of covered games activated. Defensive results use settled return damage,
+  prevention, healing, CP and status gains, with combined and frequency
+  comparisons. The relevant recorded sample size is displayed on each row.
+- Outcome numerators and denominators are joined within each completed
+  game. Exact or uniquely attributable legacy upgrade sources can be
+  recovered; ambiguous contributions are excluded. Older defence totals
+  cannot establish the share with positive prevention, so that rate uses
+  only new frequency-covered settled defences. Indirect or unassigned
+  contributions are not presented as fully attributed outcomes.
+- No history or storage-schema migration. The new optional defence
+  frequency packet survives import, revisions, backup, merge, Drive and
+  CSV, and new modules are precached.
 
 ## Optional Google Drive backup
 
@@ -60,6 +65,7 @@ For detailed statistics changes and interpretation, see [STATISTICS-OVERHAUL.md]
 
 | Version | Summary |
 |---|---|
+| 1.0.30 | Added card effectiveness, dice and CP outcomes, affected-token breakdowns, collapsible comparisons and optional final card-roll telemetry. |
 | 1.0.29 | Added source-specific token removal comparisons and historical unconfirmed transfer receipt reporting, with compact token/source lists. |
 | 1.0.28 | Streamlined tournament setup, consolidated allocation, responsive navigation and five Swiss opening-pairing choices with explicit Elo seeding. |
 | 1.0.27 | Separated confirmation of the automatic entry pool from format and allocation; preserved previews and added contextual rule descriptions. |

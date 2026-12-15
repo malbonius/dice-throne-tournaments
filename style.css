@@ -246,3 +246,9 @@ body:has(.stats-overlay){overflow:hidden}
 .setup-review-rules{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:8px 12px;margin:12px 0}.setup-review-rules dt{color:var(--muted);font-size:.86rem}.setup-review-rules dd{margin:0;overflow-wrap:anywhere;font-size:.9rem}.setup-review-group{border-top:1px solid var(--line);padding:8px 0;gap:4px 10px}.setup-finish{display:grid;gap:10px}.setup-finish h2,.setup-finish p{margin:0}.setup-footer{margin:16px 0}.setup-footer p{margin:0;font-size:.86rem}.setup-footer .footer-actions{margin-top:8px}.setup-draft-actions{margin:12px 0 0;color:var(--muted)}
 @media(max-width:600px){.setup-stepbar{grid-template-columns:repeat(2,minmax(0,1fr))}.setup-allocation-fields{grid-template-columns:1fr}.setup-inline-action{grid-template-columns:1fr}.setup-panel .allocation-groups{grid-template-columns:1fr}.setup-panel .allocation-toolbar.selection-active{top:68px}.setup-review-rules{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}}
 @media(min-width:601px){.setup-allocation-fields:has(#bracket-allocation-method){grid-template-columns:1fr}.setup-pool-launch{max-width:460px}.setup-finish{grid-template-columns:1fr 1fr}.setup-finish h2,.setup-finish p{grid-column:1/-1}}
+
+/* Compact ability leaderboard rows on narrow screens. */
+.stats-ability-position{min-width:1.35em;font-variant-numeric:tabular-nums;color:var(--muted);font-size:.78rem}
+.stats-ability-row .hero-portrait-small{flex:none}
+.stats-ability-row .stats-list-main{min-width:0;overflow-wrap:anywhere}
+.stats-ability-row .stats-list-value{flex-basis:25%}

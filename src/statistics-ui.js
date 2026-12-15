@@ -64,7 +64,7 @@ function pickerSheet(stats,state){
 export function statisticsView(data,state,derived){
  const f=state.filters,stats=derived?.stats??calculateStatistics(data.matches,f,data.tournaments),global=derived?.global??(filterCount(f)?calculateStatistics(data.matches,{},data.tournaments):stats),ach=derived?.ach??tournamentStatistics(data);
  const rows=[...stats.rows.values()].filter(r=>rankingIds(state).includes(r.id)&&r.played>=Number(state.minGames??0)),selected=stats.rows.get(state.hero),tab=state.tab??'dashboard',pTab=state.profileTab??'summary';
- const count=filterCount(f),active=count?' · '+count+' active':'',sub=selected?(mobileProfileSections.find(x=>x.key===pTab)?.label??(pTab==='summary'?'Profile':pTab==='defences'?'Defensive abilities':'Detailed records')):(globalSections.find(x=>x.key===tab)?.label??'Dashboard');
+ const count=filterCount(f),active=count?' · '+count+' active':'',sub=selected?(mobileProfileSections.find(x=>x.key===pTab)?.label??(pTab==='summary'?'Profile':pTab==='defences'?'Defensive abilities':pTab==='ultimates'?'Ultimates':'Detailed records')):(globalSections.find(x=>x.key===tab)?.label??'Dashboard');
  const canBack=selected||tab!=='dashboard';
  const top=`<div class="stats-route-buttons">${canBack?button('back','← Back'):''}${canBack?button('home','Statistics home'):''}${button('filters-open','Filters'+active)}</div><div class="stats-route-head"><div class="stats-title">${selected?portrait(selected.id,'large'):''}<div><h1 tabindex="-1">${esc(selected?name(selected.id):'Statistics')}</h1><p class="muted">${esc(selected?groupName(heroById.get(selected.id).setId)+' · '+sub:sub)} · ${stats.selected.length} matches</p></div></div></div>`;
  const sheets=filterSheet(data,state)+pickerSheet(stats,state);
@@ -113,7 +113,7 @@ function gameAverages(r,mode='combined'){
  return `${controls?`<div class="row" role="group" aria-label="Game averages by result">${controls}</div>`:''}${rows.length?table(['Metric','Average (n)'],rows.map(([label,value])=>`<tr><th scope="row">${label}</th>${cells([value])}</tr>`).join('')):'<p class="muted">No game averages recorded.</p>'}`;
 }
 
-const validProfileTabs=new Set(['summary','telemetry','events','damage-audit','components-audit','dice-audit','defences',...mobileProfileSections.map(x=>x.key)]);
+const validProfileTabs=new Set(['summary','telemetry','events','damage-audit','components-audit','dice-audit','defences','ultimates',...mobileProfileSections.map(x=>x.key)]);
 function profile(r,g,a,state){
  const tab=state.profileTab??'summary';
  if(tab==='summary')return profileDashboard(r,g);
@@ -318,8 +318,8 @@ export function statsController({root,getData,refresh,isActive}){
    return;
   }
   if(/^compare[0-3]$/.test(key)){const i=Number(key.slice(7));state.compareIds[i]=input.value;state.compareIds=[...state.compareIds];}
-  else if(['set','sort','rankExtra','minGames','headSet','headOpponent','matrixMetric','scatterX','scatterY','telemetryGame','distribution','eventView','eventResult','eventGame','eventOwner','eventKind','eventPage','mechanicResult','mechanicCategory','mechanicName','mechanicMetric','mechanicSet','mechanicMin','removalView','compareGroup','combatCategory','combatMetric','measureUnit','defenceUnit','cardType','cardMetric','abilityMetric','diceKind','diceMetric','cpKind','cpMetric','achievementMetric'].includes(key)){
-   state[key]=input.value;state.browseLimit=10;if(['eventView','eventGame','eventOwner','eventKind'].includes(key))state.eventPage='0';
+  else if(['set','sort','rankExtra','minGames','headSet','headOpponent','matrixMetric','scatterX','scatterY','telemetryGame','distribution','eventView','eventResult','eventGame','eventOwner','eventKind','eventPage','mechanicResult','mechanicCategory','mechanicName','mechanicMetric','mechanicSet','mechanicMin','removalView','compareGroup','combatCategory','combatMetric','measureUnit','defenceUnit','cardType','cardMetric','abilityMetric','abilityCategory','abilityOffensiveMetric','abilityDefensiveMetric','abilityUltimateMetric','abilityMin','profileAbilityMin','diceKind','diceMetric','cpKind','cpMetric','achievementMetric'].includes(key)){
+   state[key]=input.value;state.browseLimit=10;if(key==='abilityCategory')state.detailKey='';if(['eventView','eventGame','eventOwner','eventKind'].includes(key))state.eventPage='0';
    if(key==='headSet')state.headOpponent='';
    if(key==='set')state.rankIds=heroes.filter(h=>!state.set||h.setId===state.set).map(h=>h.id);
   }else{

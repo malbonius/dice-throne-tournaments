@@ -195,6 +195,20 @@
     return d;
   }
   function decodeDefences(d,heroes){validateDefences(d,heroes);return {names:[...d.names],rows:unpackDetailRows(d.rows,3+defenceMetrics.length,256)};}
+  // Optional counts of settled defences with positive marginal prevention.
+  // Rows reference the existing validated defence dictionary and identity.
+  function validateDefenceFrequency(packet,defences,heroes){
+    if(!packet||typeof packet!=='object'||Array.isArray(packet)||packet.v!==1||Object.keys(packet).length!==2)throw Error('Invalid defence frequency telemetry.');
+    const d=decodeDefences(defences,heroes),rows=unpackDetailRows(packet.rows,4,256),seen=new Set();
+    for(const [seat,form,name,count] of rows){
+      const key=[seat,form,name].join(':'),base=d.rows.find(r=>r[0]===seat&&r[1]===form&&r[2]===name);
+      if(!base||!count||count>base[5]||count>base[8]||seen.has(key))throw Error('Invalid defence prevention frequency.');
+      seen.add(key);
+    }
+    if(d.rows.some(r=>r[8]>0&&!seen.has(r.slice(0,3).join(':'))))throw Error('Missing positive defence prevention frequency.');
+    return packet;
+  }
+  function decodeDefenceFrequency(packet,defences,heroes){validateDefenceFrequency(packet,defences,heroes);return unpackDetailRows(packet.rows,4,256);}
   function validateResult(r) {
     if (!validId(r.resultId) || !Array.isArray(r.heroes) || r.heroes.length!==2 || r.heroes[0]===r.heroes[1] || !r.heroes.every(id=>ids.includes(id))) throw Error('Invalid result characters or ID.');
     if (r.link!==null) { validate(r.link,'launch'); if (!r.heroes.every((id,i)=>id===r.link.heroes[i])) throw Error('Result characters do not match the launch.'); }
@@ -213,6 +227,7 @@
     if(r.telemetryCardRolls!==undefined){if(!r.telemetryDetail||!r.telemetry||r.testUsed)throw Error('Card rolls require detailed non-Test telemetry.');validateCardRolls(r.telemetryCardRolls);}
     if(r.telemetryRemovals!==undefined){if(!r.telemetryMechanics||!r.telemetryDetail||!r.telemetry||r.testUsed)throw Error('Removal telemetry requires detailed non-Test mechanic telemetry.');validateRemovals(r.telemetryRemovals);}
     if(r.telemetryReductions!==undefined){if(!r.telemetryMechanics||!r.telemetryDetail||!r.telemetry||r.testUsed)throw Error('Damage reduction telemetry requires detailed non-Test mechanic telemetry.');validateReductions(r.telemetryReductions);}
+    if(r.telemetryDefenceFrequency!==undefined){if(!r.telemetryDefences||r.testUsed)throw Error('Defence frequency requires non-Test defence telemetry.');validateDefenceFrequency(r.telemetryDefenceFrequency,r.telemetryDefences,r.heroes);}
     if(r.telemetryDefences!==undefined){if(!r.telemetryMechanics||!r.telemetryDetail||!r.telemetry||r.testUsed)throw Error('Defence telemetry requires detailed non-Test mechanic telemetry.');validateDefences(r.telemetryDefences,r.heroes);}
     if(r.telemetryForms!==undefined){if(!r.telemetryMechanics||!r.telemetryDetail||!r.telemetry||r.testUsed)throw Error('Board form telemetry requires detailed non-Test mechanic telemetry.');validateForms(r.telemetryForms,r.heroes);}
     if (r.outcome==='draw' ? r.health.some(h=>h!==0) : r.health[1-r.heroes.indexOf(r.outcome)]!==0) throw Error('Result does not agree with final health.');
@@ -233,5 +248,5 @@
     if (box.pending.some(r=>r.resultId===id)) {box.pending=box.pending.filter(r=>r.resultId!==id);if(!box.handled.includes(id))box.handled.push(id);storage.setItem(outboxKey,JSON.stringify(box));} return box;
   }
   function receipt(resultId) {return validate({v:1,type:'ack',resultId},'ack');}
-  root.DTBridge = Object.freeze({validateCardRolls,decodeCardRolls,validateDefences,decodeDefences,defenceMetrics,validateForms,decodeForms,boardFormNames,formMetrics,validateReductions,decodeReductions,reductionKinds,validateRemovals,decodeRemovals,removalReasons,validateMechanics,decodeMechanics,mechanicCategories,mechanicMetrics,validateTelemetry,telemetryFields,packDetailRows,unpackDetailRows,validateDetail,decodeDetail,detailDiceKinds,detailCardKinds,detailDamageKinds,detailCPKinds,GAME_URL,MANAGER_URL,ids,validate,url,read,eligibility,makeTicket,returnTicket,matchesTicket,remember,verifyReturn,readOutbox,queueResult,handleResult,receipt});
+  root.DTBridge = Object.freeze({validateDefenceFrequency,decodeDefenceFrequency,validateCardRolls,decodeCardRolls,validateDefences,decodeDefences,defenceMetrics,validateForms,decodeForms,boardFormNames,formMetrics,validateReductions,decodeReductions,reductionKinds,validateRemovals,decodeRemovals,removalReasons,validateMechanics,decodeMechanics,mechanicCategories,mechanicMetrics,validateTelemetry,telemetryFields,packDetailRows,unpackDetailRows,validateDetail,decodeDetail,detailDiceKinds,detailCardKinds,detailDamageKinds,detailCPKinds,GAME_URL,MANAGER_URL,ids,validate,url,read,eligibility,makeTicket,returnTicket,matchesTicket,remember,verifyReturn,readOutbox,queueResult,handleResult,receipt});
 })(globalThis);

@@ -30,7 +30,7 @@ function fixtureData(){
 }
 const stats=d=>[...calculateStatistics(d.matches).rows.values()].map(x=>[x.id,x.played,x.wins,x.losses,x.rating]);
 test('release metadata agrees and all precache entries exist',()=>{
- assert.equal(JSON.parse(read('package.json')).version,VERSION);assert.equal(SCHEMA,8);const sw=read('sw.js');assert.ok(sw.includes(`const CACHE='dt-tournament-${VERSION}'`));const assets=sw.match(/const ASSETS=(\[[\s\S]*?\]);/)[1].match(/'([^']+)'/g).map(s=>s.slice(1,-1));assert.equal(new Set(assets).size,assets.length);for(const path of assets)assert.ok(fs.existsSync(new URL('../'+path,import.meta.url)),path);assert.equal(assets.length,89+heroes.length);
+ assert.equal(JSON.parse(read('package.json')).version,VERSION);assert.equal(SCHEMA,8);const sw=read('sw.js');assert.ok(sw.includes(`const CACHE='dt-tournament-${VERSION}'`));const assets=sw.match(/const ASSETS=(\[[\s\S]*?\]);/)[1].match(/'([^']+)'/g).map(s=>s.slice(1,-1));assert.equal(new Set(assets).size,assets.length);for(const path of assets)assert.ok(fs.existsSync(new URL('../'+path,import.meta.url)),path);assert.equal(assets.length,91+heroes.length);
  assert.ok(assets.includes('./src/backup-merge.js'));
  for(const module of ['backup-settings','backup-sync','drive-backup'])assert.ok(assets.includes(`./src/${module}.js`));
  for(const {id,artwork,cardBack} of heroes){
@@ -57,7 +57,7 @@ test('JSON backup, individual tournament and recovery filenames retain UTC time 
  const src=read('src/app.js');assert.ok(src.includes("download(data,jsonExportFilename('dt-tournaments-backup'))"));assert.ok(src.includes("download(raw,jsonExportFilename('dt-raw-recovery'))"));assert.ok(src.includes('jsonExportFilename(`dt-tournament-${slug}-${file.tournament.id.slice(0,8)}`,new Date(file.exportedAt))'));
 });
 test('stable release settings identify current integrated functionality',()=>{
- assert.equal(VERSION,'1.0.30');const src=read('src/app.js');assert.ok(src.includes('Version ${VERSION}') && src.includes('Open Dice Throne Offline'));assert.ok(!src.includes('eligible for future Elo'));
+ assert.equal(VERSION,'1.0.31');const src=read('src/app.js');assert.ok(src.includes('Version ${VERSION}') && src.includes('Open Dice Throne Offline'));assert.ok(!src.includes('eligible for future Elo'));
 });
 
 test('scoring explains the active tiebreakers and bye option in their configured order',()=>{

@@ -4,9 +4,9 @@
 
 | Field | Value |
 |---|---|
-| Document status | Manager 1.0.30 Card effectiveness |
-| Document revision | 1.60 |
-| Application version | 1.0.30 |
+| Document status | Manager 1.0.31 Ability performance comparisons |
+| Document revision | 1.61 |
+| Application version | 1.0.31 |
 | Date | 15 December 2026 |
 | Target platforms | Android and Windows; mobile-first progressive web app (PWA) |
 | Deployment | GitHub Pages; offline after initial installation and asset caching |
@@ -1066,3 +1066,15 @@ from filtered histories without mutating records. Shared card identity requires
 the exact shared ID/name. Global and hero profile cards use expandable detail
 sections; global character comparisons are separate and retain appropriate
 coverage. Nominal modifiers and settled outcomes are not interchangeable.
+
+## 1.0.31 — Ability performance comparisons
+
+The derived ability-performance ledger associates each completed game's exact
+declarations with source-matched primary event and mechanic outcomes before
+aggregation. Named Ultimates and upgrade aliases are derived from the Offline
+roster; ambiguous legacy shared labels are not proportionally split. Summary
+rates and outcome-specific denominators remain separate. Global and character
+views use the same metric/sample ranking logic and separate defensive/Ultimate
+views, retaining ability-specific drilldowns. Optional defence frequency is
+validated against the existing defence packet and separately covered; imports,
+backup/revision/Drive/CSV preserve it with schema 8 unchanged.
