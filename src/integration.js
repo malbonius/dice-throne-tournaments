@@ -113,6 +113,15 @@
   }
   function decodeMechanics(m){validateMechanics(m);return {names:m.names,rows:unpackDetailRows(m.rows,6,20000)};}
   const removalReasons=Object.freeze(['Spent','Natural resolution','Natural expiry','Deliberate removal','Transferred','Unclassified decrease','Infliction cancelled','Converted']);
+  // Each row is one resolved card roll: seat, card ID, rerolls, changes,
+  // followed by counts of effective faces 1–6 and other effective values.
+  function validateCardRolls(m){
+    if(!m||typeof m!=='object'||Array.isArray(m)||m.v!==1||Object.keys(m).length!==2)throw Error('Invalid card roll telemetry.');
+    const rows=unpackDetailRows(m.rows,11,10000);
+    for(const [seat,id,rerolls,changes,...faces] of rows){const n=faces.reduce((a,b)=>a+b,0);if(seat>1||id<1||id>100||n<1||n>100||rerolls>10000||changes>10000)throw Error('Invalid card roll result.');}
+    return m;
+  }
+  function decodeCardRolls(m){validateCardRolls(m);return unpackDetailRows(m.rows,11,10000);}
   function validateRemovals(m){
     if(!m||typeof m!=='object'||Array.isArray(m)||m.v!==1||Object.keys(m).length!==3||!Array.isArray(m.names)||m.names.length>512||m.names.some(n=>typeof n!=='string'||!n.length||n.length>80)||new Set(m.names).size!==m.names.length)throw Error('Invalid removal telemetry.');
     const rows=unpackDetailRows(m.rows,7,20000),seen=new Set();
@@ -201,6 +210,7 @@
     if(r.telemetry!==undefined){validateTelemetry(r.telemetry);if(r.testUsed)throw Error('Test-mode results must not contain gameplay telemetry.');}
     if(r.telemetryDetail!==undefined){if(!r.telemetry||r.testUsed)throw Error('Detailed telemetry requires a non-Test game and base telemetry.');validateDetail(r.telemetryDetail);}
     if(r.telemetryMechanics!==undefined){if(!r.telemetryDetail||!r.telemetry||r.testUsed)throw Error('Mechanic telemetry requires detailed non-Test telemetry.');validateMechanics(r.telemetryMechanics);}
+    if(r.telemetryCardRolls!==undefined){if(!r.telemetryDetail||!r.telemetry||r.testUsed)throw Error('Card rolls require detailed non-Test telemetry.');validateCardRolls(r.telemetryCardRolls);}
     if(r.telemetryRemovals!==undefined){if(!r.telemetryMechanics||!r.telemetryDetail||!r.telemetry||r.testUsed)throw Error('Removal telemetry requires detailed non-Test mechanic telemetry.');validateRemovals(r.telemetryRemovals);}
     if(r.telemetryReductions!==undefined){if(!r.telemetryMechanics||!r.telemetryDetail||!r.telemetry||r.testUsed)throw Error('Damage reduction telemetry requires detailed non-Test mechanic telemetry.');validateReductions(r.telemetryReductions);}
     if(r.telemetryDefences!==undefined){if(!r.telemetryMechanics||!r.telemetryDetail||!r.telemetry||r.testUsed)throw Error('Defence telemetry requires detailed non-Test mechanic telemetry.');validateDefences(r.telemetryDefences,r.heroes);}
@@ -223,5 +233,5 @@
     if (box.pending.some(r=>r.resultId===id)) {box.pending=box.pending.filter(r=>r.resultId!==id);if(!box.handled.includes(id))box.handled.push(id);storage.setItem(outboxKey,JSON.stringify(box));} return box;
   }
   function receipt(resultId) {return validate({v:1,type:'ack',resultId},'ack');}
-  root.DTBridge = Object.freeze({validateDefences,decodeDefences,defenceMetrics,validateForms,decodeForms,boardFormNames,formMetrics,validateReductions,decodeReductions,reductionKinds,validateRemovals,decodeRemovals,removalReasons,validateMechanics,decodeMechanics,mechanicCategories,mechanicMetrics,validateTelemetry,telemetryFields,packDetailRows,unpackDetailRows,validateDetail,decodeDetail,detailDiceKinds,detailCardKinds,detailDamageKinds,detailCPKinds,GAME_URL,MANAGER_URL,ids,validate,url,read,eligibility,makeTicket,returnTicket,matchesTicket,remember,verifyReturn,readOutbox,queueResult,handleResult,receipt});
+  root.DTBridge = Object.freeze({validateCardRolls,decodeCardRolls,validateDefences,decodeDefences,defenceMetrics,validateForms,decodeForms,boardFormNames,formMetrics,validateReductions,decodeReductions,reductionKinds,validateRemovals,decodeRemovals,removalReasons,validateMechanics,decodeMechanics,mechanicCategories,mechanicMetrics,validateTelemetry,telemetryFields,packDetailRows,unpackDetailRows,validateDetail,decodeDetail,detailDiceKinds,detailCardKinds,detailDamageKinds,detailCPKinds,GAME_URL,MANAGER_URL,ids,validate,url,read,eligibility,makeTicket,returnTicket,matchesTicket,remember,verifyReturn,readOutbox,queueResult,handleResult,receipt});
 })(globalThis);

@@ -4,10 +4,10 @@
 
 | Field | Value |
 |---|---|
-| Document status | Manager 1.0.29 Token removal source comparisons |
-| Document revision | 1.59 |
-| Application version | 1.0.29 |
-| Date | 14 December 2026 |
+| Document status | Manager 1.0.30 Card effectiveness |
+| Document revision | 1.60 |
+| Application version | 1.0.30 |
+| Date | 15 December 2026 |
 | Target platforms | Android and Windows; mobile-first progressive web app (PWA) |
 | Deployment | GitHub Pages; offline after initial installation and asset caching |
 
@@ -1055,3 +1055,14 @@ unconfirmed metrics. A real synthetic Offline result was captured by the
 app's architecture test and imported as the Manager regression fixture.
 The existing schema/bridge, historical records and Drive behaviour
 are unchanged.
+
+## 1.0.30 — Card effectiveness
+
+The optional telemetryCardRolls v1 packet is validated and retained on each
+imported game without a schema migration. Final-face and card-roll modification
+metrics use only games with the new packet. The card-statistics module derives
+actor-scoped dice, CP, movement, mechanic and reason-specific removal views
+from filtered histories without mutating records. Shared card identity requires
+the exact shared ID/name. Global and hero profile cards use expandable detail
+sections; global character comparisons are separate and retain appropriate
+coverage. Nominal modifiers and settled outcomes are not interchangeable.

@@ -1,4 +1,4 @@
-# Dice Throne Tournament Manager — 1.0.29
+# Dice Throne Tournament Manager — 1.0.30
 
 **Stable release:** RC1 accepted by the user; Dice Throne Offline 0.53.57 remains the compatible accepted game release. See `system.md` and `1.0-readiness-review.md` for the verification scope.
 
@@ -16,33 +16,30 @@ For updates from 0.7.2 onwards, release ZIPs are **changed-files-only patches**.
 
 Do not open `index.html` by double-clicking; the browser needs an HTTP(S) origin for ES modules, IndexedDB and service workers. For local testing, run `python -m http.server 8000` in the extracted directory and visit `http://localhost:8000`.
 
-## Latest update — 1.0.29 (Token removal reason and source comparisons)
+## Latest update — 1.0.30 (Card effectiveness)
 
-Apply over 1.0.28. Dice Throne Offline 0.53.132 fixes receipt tracking
-for deferred and immediately resolved transfers; earlier results remain
-compatible.
+Apply over 1.0.29; pair with Dice Throne Offline 0.53.133 for final
+card-roll data.
 
-- Known transfer-caused losses whose receipt was recorded as unconfirmed
-  are shown separately from generic unexplained decreases and successful
-  transfers. The holder sees the transfer source and actor; the actor
-  sees the affected token and card/effect in Removal actions. This
-  also applies to older results already containing such source rows.
-  Confirmed receipts cannot be reconstructed from aggregate historic
-  token balances, so they are never invented.
-- General Statistics → Status effects → Removal actions now includes a
-  sorted token breakdown when viewing a card/effect and a sorted source
-  breakdown when viewing an affected token. These are totals across the
-  selected character and result filters, covering both successful and
-  unconfirmed transfers and explicit removals without double-counting
-  holder/actor perspectives. Longer lists collapse after ten rows.
-- Card detail and general card comparisons include unconfirmed receipt
-  activity. Existing reason-specific coverage is still used; games
-  without the removal packet remain missing, not zero.
-- Verified with a completed result captured by Offline, including
-  Support transferred by Transference!, Battle Plan removed by Buh,
-  Bye! and Burn removed by Cleanse. Backup, merge, CSV and Drive
-  round-trips preserve the original data. No history, storage schema,
-  bridge or synchronisation changes.
+- General Statistics → Cards now ranks observed movements and opens
+  a compact card summary with separate collapsible movements,
+  attributed effectiveness/CP, dice outcomes, tokens affected and
+  character comparison sections. Shared cards are aggregated across
+  characters; hero-specific cards remain distinct.
+- Character profile → Cards uses the same breakdowns for that character.
+  Only recorded criteria are offered. Character comparisons retain
+  covered-game/turn/total units and offer per-play CP and reroll-rate
+  metrics when supported.
+- Shows actual CP gained, base cost, healing, cards drawn, attributed
+  damage/prevention, nominal modifiers, natural dice face frequencies,
+  final effective faces, dice rerolled/changed by the card, and the
+  share of resolved card rolls rerolled. Deliberate token removals and
+  confirmed/unconfirmed transfers are broken down by affected token.
+- Existing event, mechanic and removal records contribute historically
+  where available. Final card-roll measurements require new optional
+  telemetry; ambiguous effects remain unassigned. No historical data
+  are rewritten. Imports, backups, revisions, merge, Drive and raw game
+  CSV preserve the optional packet with no storage schema change.
 
 ## Optional Google Drive backup
 
@@ -63,6 +60,7 @@ For detailed statistics changes and interpretation, see [STATISTICS-OVERHAUL.md]
 
 | Version | Summary |
 |---|---|
+| 1.0.29 | Added source-specific token removal comparisons and historical unconfirmed transfer receipt reporting, with compact token/source lists. |
 | 1.0.28 | Streamlined tournament setup, consolidated allocation, responsive navigation and five Swiss opening-pairing choices with explicit Elo seeding. |
 | 1.0.27 | Separated confirmation of the automatic entry pool from format and allocation; preserved previews and added contextual rule descriptions. |
 | 1.0.26 | Added automatic entry pools with ordered quotas, locks, eligibility, selection explanations in previews, and Swiss/round-robin group or knockout seeding algorithms. |

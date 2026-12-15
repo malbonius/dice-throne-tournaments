@@ -148,6 +148,7 @@ export function statsController({root,getData,refresh,isActive}){
   characterSetOpen:{},headSet:'',headOpponent:'',sort:'elo',hero:null,pair:null};
  const matrixPickerSelector=axis=>`[data-matrix-picker="${axis}"]`;
  const rememberDisclosures=()=>{
+  state.cardSections??={};for(const group of root.querySelectorAll?.('[data-card-section]')??[])state.cardSections[group.dataset.cardSection]=group.open;
   if(!String(state.browseQuery??'').trim())for(const group of root.querySelectorAll?.('[data-stats-character-set]')??[])state.characterSetOpen[group.dataset.statsCharacterSet]=group.open;
   state.rankOpen=root.querySelector('.ranking-selection')?.open??state.rankOpen;
   for(const axis of matrixAxes){
@@ -189,6 +190,7 @@ export function statsController({root,getData,refresh,isActive}){
  const enter=(patch,push=true)=>{
   const prior=saveRoute(),next={...prior,...patch};
   if(push&&routeKey(prior)!==routeKey(next))stack.push(prior);
+  if(routeKey(prior)!==routeKey(next))state.cardSections={};
   Object.assign(state,next);
   const remembered=routeMemory.get(routeKey(next));state.browseQuery=remembered?.query??'';state.browseLimit=remembered?.limit??10;state.picker=null;
   refresh();globalThis.window?.scrollTo(0,remembered?.scroll??0);

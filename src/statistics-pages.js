@@ -1,3 +1,4 @@
+import {cardEffectiveness,combineCardEffects,cardEffectValue,cardOutcomeMetrics,cardDiceMetrics,movementUses} from './card-statistics.js';
 import {defenceMetrics,defenceResult,defenceKey,defenceFormName,defenceFormRows,sumDefences,defenceRate,defenceCombined} from './defence-statistics.js';
 import {boardFormNames,formResult,formEntries,formTransitions,formKey,formComparisonKey,formMetricOrder,formValue} from './form-statistics.js';
 import {removalMetrics,removalResult} from './removal-statistics.js';
@@ -255,7 +256,6 @@ const cardSort=state=>state.cardMetric??'Played normally';
 const movementSort=state=>CARD_KINDS.includes(cardSort(state))?cardSort(state):'Played normally';
 const cardLabel=v=>({special:'Special deck',shared:'Shared card',upgrade:'Upgrade',hero:'Hero card'})[cardType(v)];
 const cardTypeOptions=[['all','All cards'],['shared','Shared'],['hero','Hero-specific'],['upgrade','Upgrades'],['special','Special deck']];
-function cardControls(state){return `<div class="two">${select('cardType','Card type',cardTypeOptions,state.cardType??'all')}${select('cardMetric','Rank by',CARD_KINDS.map(k=>[k,k]),movementSort(state))}</div>`;}
 function profileCardControls(moves,state){
  const types=cardTypeOptions.filter(([k])=>k==='all'||moves.some(v=>cardType(v)===k));
  const type=chosen(types,state.cardType??'all','all'),filtered=moves.filter(x=>type==='all'||cardType(x)===type);
@@ -265,13 +265,40 @@ function profileCardControls(moves,state){
   controls:moves.length?`<div class="two">${relevantSelect('cardType','Card type',types,type)}${relevantSelect('cardMetric','Rank by',metrics,metric)}</div>`:''};
 }
 
+const cardSection=(state,key,title,body,open=false)=>`<details class="stats-notes" data-card-section="${key}" ${(state.cardSections?.[key]??open)?'open':''}><summary>${esc(title)}</summary>${body}</details>`;
+const cardFaceTotal=a=>a.reduce((n,x)=>n+x,0);
+function cardFaces(title,a){
+ const total=cardFaceTotal(a);if(!total)return '';
+ return `<h4>${esc(title)} · ${total} dice</h4>`+lines(a.map((n,i)=>[i===6?'Other effective value':'Face '+(i+1),fmt(n)+' · '+pct(n/total)]).filter((x,i)=>i!==6||a[i]>0));
+}
+function cardSections(a,state,{profileRemoval=''}={}){
+ const played=movementUses(a),gain=a.outcomes['CP gained'],hasDice=cardFaceTotal(a.initial)||a.rerolls||a.changes||a.rollsResolved;
+ const metrics=Object.entries(a.outcomes).filter(([k])=>cardOutcomeMetrics.includes(k)||k==='Damage received'||k==='Self damage');
+ const overview=[...(Object.hasOwn(a.counts,'Played normally')?[['Played',played]]:[]),...[['Drawn','Drawn from deck'],['Sold','Sold'],['Spell casts','Spell cast'],['Rejects used','Reject used']].filter(([,k])=>Object.hasOwn(a.counts,k)).map(([l,k])=>[l,fmt(a.counts[k])])];
+ const top=[...metrics.slice(0,4).map(([k,n])=>[k,fmt(n)]),...(a.basePayments?[['Recorded base CP cost',fmt(a.baseCP)]]:[])];
+ const outcomes=metrics.length||a.basePayments?lines([...metrics.map(([k,n])=>[k,fmt(n)]),...(a.basePayments?[['Recorded base CP cost',fmt(a.baseCP),a.basePayments+' payments']]:[]),...(gain!==undefined&&a.mechanicPlays?[['CP gained per covered play',fmt(gain/a.mechanicPlays),a.mechanicPlays+' normal plays in mechanic-covered games']]:[])]):empty('No separately attributed Phase 5 outcomes for this card.');
+ const dice=hasDice?`${cardFaces('Attributed initial natural faces',a.initial)}${a.rerolls||a.changes?lines([...(a.rerolls?[['Dice rerolled by card',fmt(a.rerolls)],['Own dice rerolled',fmt(a.ownDiceRerolls)],['Opponent dice rerolled',fmt(a.opponentDiceRerolls)],...(played?[['Rerolls caused per recorded play',fmt(a.rerolls/played)]]:[])]:[]),...(a.changes?[['Dice changed by card',fmt(a.changes)]]:[])])+cardFaces('Natural reroll faces caused by card',a.rerollFaces):''}${a.rollsResolved?lines([['Card rolls resolved',fmt(a.rollsResolved)],['Card rolls rerolled',fmt(a.rollsModified)+' · '+pct(a.rollsModified/a.rollsResolved)],['Rerolls on card roll',fmt(a.receivedRerolls)],['Changes on card roll',fmt(a.receivedChanges)]])+cardFaces('Final effective faces at resolution',a.final):empty('Final faces and roll-level modification counts are unavailable in older games.')}`:empty('No separately attributed card dice activity in this selection.');
+ const tokens=[...a.tokens].sort((a,b)=>b[1][0]-a[1][0]||a[0].localeCompare(b[0])).map(([key,[n,count]])=>{const [metric,name]=JSON.parse(key);return [name+' · '+metric,fmt(n),count+' events'];});
+ const tokenBody=profileRemoval+lines(Object.entries(a.removals).map(([k,n])=>[k,fmt(n)]))+lines(tokens.slice(0,10))+(tokens.length>10?cardSection(state,'more-tokens','Show remaining '+(tokens.length-10)+' breakdowns',lines(tokens.slice(10))):'');
+ return mini([...overview,...top].slice(0,6))+
+  cardSection(state,'movement','Card movements',lines(Object.entries(a.counts).map(([k,n])=>[k,fmt(n)])))+
+  (metrics.length||a.basePayments?cardSection(state,'outcomes','Phase 5 outcomes · effectiveness & CP',`<p class="stats-coverage">${a.mechanicPlays} normal plays in mechanic-covered games. Base payments use detailed event records.</p>`+(Object.keys(a.outcomes).length&&a.auditGames?`<p class="muted">Audited token outcomes: ${a.auditGames} covered games. Historical named totals remain visible; affected rates use only audit-covered games.</p>`:'')+outcomes):'')+
+  (hasDice?cardSection(state,'dice','Dice outcomes & rerolls',dice+`<p class="stats-coverage">${a.rollCoveredPlays} normal plays in games with final-roll telemetry.</p><p class="muted">Initial and reroll faces are natural values; final effective faces include modifications. Each die is counted separately; the modified-roll percentage uses resolved card rolls, not individual dice. Only attributed dice events are counted.</p>`):'')+
+  (tokens.length||profileRemoval?cardSection(state,'tokens','Tokens affected ('+tokens.length+' breakdowns)',tokenBody+`<p class="stats-coverage">${a.removalPlays} normal plays in removal-covered games. Actor totals only; confirmed transfers and unconfirmed receipts are separate.</p>`):'')+
+  '<p class="muted">Recorded outcomes only. CP, healing and prevention use attributed amounts; nominal bonuses are not settled damage. Earlier games may lack specific outcomes or dice attribution.</p>';
+}
+
 export function cardsProfile(r,state){
  state=profileContext(r,state,'cards');
  const moves=cardRows(r,state),selected=moves.find(x=>x.key===state.detailKey),out=mechanicResult(r.mechanics,state.mechanicResult);
  const extra=[...out.rows.values()].filter(x=>x.category==='Card');
  const isolated=extra.find(x=>rowKey(x.category,x.name)===state.detailKey);
  if(isolated)return '<h2>'+esc(isolated.name)+'</h2>'+pageCoverage(out)+detailMetrics(isolated,out);
- if(selected){const removal=removalResult(r.removals,state.mechanicResult),cardRemoval=removal.sourceRows.get(statusKey('removed-source',selected.label)),matches=extra.filter(x=>x.name===selected.label),payments=cpRows(r,state).filter(x=>x.kind===1&&x.label===selected.label);return `<h2>${esc(selected.label)}</h2><p class="stats-coverage">${esc(cardLabel(selected))} · ${selected.games.size} games with recorded movement · ${eventCount(r,state)} covered games.</p>${mini([['Played','Played normally'],['Drawn','Drawn from deck'],['Sold','Sold']].filter(([,k])=>Object.hasOwn(selected.counts,k)).map(([l,k])=>[l,fmt(selected.counts[k])]))}<h3>Card movements</h3>${lines(Object.entries(selected.counts).map(([k,v])=>[k,fmt(v)]))}${payments.length?lines([['Recorded base CP cost',fmt(payments.reduce((n,x)=>n+x.amount,0))]]):''}${matches.length?`<h3>Phase 5 outcomes</h3>${pageCoverage(out)}${matches.map(x=>detailMetrics(x,out)).join('')}`:empty('No separately attributed Phase 5 outcomes for this card.')}${cardRemoval?removalDetail(cardRemoval,removal,{label:Object.hasOwn(cardRemoval.totals,'Opponent tokens transferred')||Object.hasOwn(cardRemoval.totals,'Own tokens transferred')?'Transfers performed':Object.hasOwn(cardRemoval.totals,'Opponent token transfers unconfirmed')||Object.hasOwn(cardRemoval.totals,'Own token transfers unconfirmed')?'Transfer receipt unconfirmed':'Deliberate removals performed',sources:true}):''}`;}
+ if(selected){
+  const removal=removalResult(r.removals,state.mechanicResult),cardRemoval=removal.sourceRows.get(statusKey('removed-source',selected.label)),a=cardEffectiveness(r,state,selected);
+  const profileRemoval=cardRemoval?'<h3>'+ (Object.hasOwn(cardRemoval.totals,'Opponent tokens transferred')||Object.hasOwn(cardRemoval.totals,'Own tokens transferred')?'Transfers performed':Object.hasOwn(cardRemoval.totals,'Opponent token transfers unconfirmed')||Object.hasOwn(cardRemoval.totals,'Own token transfers unconfirmed')?'Transfer receipt unconfirmed':'Deliberate removals performed')+'</h3>'+removalCoverage(removal):'';
+  return `<h2>${esc(selected.label)}</h2><p class="stats-coverage">${esc(cardLabel(selected))} · ${selected.games.size} games with recorded movement · ${eventCount(r,state)} covered games.</p>${resultControl(state)}${cardSections(a,state,{profileRemoval})}`;
+ }
  const view=profileCardControls(moves,state),isolatedRows=view.type==='all'?extra.filter(x=>!moves.some(v=>v.label===x.name)):[]; 
  return `<h2>Cards</h2><p class="stats-coverage">${eventCount(r,state)} Phase 4 games · ${phase5Coverage(r)}.</p>${resultControl(state)}${phases(r,[['drawn','Cards drawn'],['played','Cards played'],['sold','Cards sold'],['cardCP','CP spent on standard cards'],['upgrades','Upgrades played']],state)}${view.controls}${moves.length?list(view.rows.map(v=>({key:v.key,label:v.label,sub:cardLabel(v)+' · '+v.games.size+' games',value:fmt(v.counts[view.metric])})),state,{label:'Cards'}):empty('No recorded card movements in this selection.')}${isolatedRows.length?`<h3>Cards with separate outcomes only</h3>${list(isolatedRows.map(v=>({key:rowKey(v.category,v.name),label:v.name,...metricSummary(v)})),state,{label:'Card outcomes',searchable:!moves.length})}`:''}<details class="stats-notes"><summary>Card movements and attribution</summary><p>Each ranking shows only cards with the selected recorded movement. Different movements of one card are separate events; installations are not additional plays. Cards without movement records may appear in Combat source outcomes. Upgrade types use exact names from the card catalogue or recorded installations.</p></details>`;
 
@@ -359,7 +386,7 @@ function characterSelection(state){return `<div class="two">${select('mechanicSe
 const entriesFor=(stats,state)=>[...stats.rows.values()].filter(r=>state.mechanicSet==='custom'?(state.customHeroIds??[]).includes(r.id):!state.mechanicSet||heroById.get(r.id)?.setId===state.mechanicSet);
 function ranking(entries,state,unit=units(state)){
  const found=entries.filter(x=>Number.isFinite(x.value)&&x.games>=Number(state.mechanicMin??1)).sort((a,b)=>b.value-a.value||b.games-a.games||a.label.localeCompare(b.label));
- return `<p class="stats-coverage">${found.length} characters · ${esc((unit==='rate'?'Success / activation rate (%)':unitLabel(unit)))}</p>${found.length?bars(found.slice(0,limit(state)).map(x=>({...x,note:`${x.games} covered games${x.note?' · '+x.note:''}`}))):empty('No characters with matching recorded data.')}${found.length>limit(state)?button('more','Show '+Math.min(10,found.length-limit(state))+' more','','stats-more'):''}`;
+ return `<p class="stats-coverage">${found.length} characters · ${esc((unit==='rate'?'Success / activation rate (%)':unit==='card-rate'?'Resolved card rolls rerolled (%)':unit==='card-per-play'?'CP gained per covered play':unitLabel(unit)))}</p>${found.length?bars(found.slice(0,limit(state)).map(x=>({...x,note:`${x.games} covered games${x.note?' · '+x.note:''}`}))):empty('No characters with matching recorded data.')}${found.length>limit(state)?button('more','Show '+Math.min(10,found.length-limit(state))+' more','','stats-more'):''}`;
 }
 const rankRow=(r,out,value,note='')=>({id:r.id,label:name(r.id),games:out.games,value,note});
 export function globalCombat(stats,state){
@@ -379,14 +406,40 @@ export function globalEffects(stats,state,isStatus){
  const rows=entries.map(({r,out})=>{const a=heroMechanicEntries(out).get(selected.key),raw=rate?mechanicUtilisation(a):metricVal(a?.totals,metric),c=mechanicMetricCoverage(out,a,metric);return rankRow(r,c,rate?(raw===null?null:100*raw):unitValue(raw,c.games,c.turns,units(state)),a?`${mechanicMetricGames(a,metric)} games with effect${rate?' · '+a.totals['Roll attempts']+' attempts':''}`:'');});
  return `<h2>${esc(selected.label)}</h2><p class="stats-coverage">${esc(isStatus?statusDirectionLabel(direction):'Hero mechanic')}${rate?' · roll success %':''}</p>${select('mechanicMetric','Compare metric',options.map(k=>[k,armourMetricLabel(selected.label,k)]),metric)}${!rate?unitControl(state):''}${resultControl(state)}${characterSelection(state)}${ranking(rows,state,rate?'rate':units(state))}${button(isStatus?'export-status':'export-mechanics','Export CSV')}`;
 }
+function globalCards(stats,state){
+ const rs=entriesFor(stats,state),items=new Map();
+ for(const r of rs)for(const v of cardRows(r,state).filter(x=>cardTypeFilter(x,state))){
+  const key=cardType(v)==='shared'?v.key:JSON.stringify([r.id,v.key]),item=items.get(key)??{key,label:v.label,sub:cardType(v)==='shared'?'Shared card':name(r.id)+' · '+cardLabel(v),entries:[],counts:{},users:0};
+  item.entries.push({r,v});for(const [k,n] of Object.entries(v.counts))item.counts[k]=(item.counts[k]??0)+n;
+  if(movementUses(v)||(v.counts['Spell cast']??0)||(v.counts['Reject used']??0))item.users++;
+  items.set(key,item);
+ }
+ const selected=items.get(state.detailKey),rows=[...items.values()];
+ if(!selected){
+  const metrics=CARD_KINDS.filter(k=>rows.some(v=>v.counts[k]>0)).map(k=>[k,k]),metric=chosen(metrics,movementSort(state),'Played normally');
+  return `<h2>Cards</h2><p class="muted">Select a card for outcomes, dice, affected tokens and character comparisons.</p>${resultControl(state)}${characterSelection(state)}<div class="two">${select('cardType','Card type',cardTypeOptions,state.cardType??'all')}${relevantSelect('cardMetric','Rank by',metrics,metric)}</div>${list(rows.filter(x=>x.counts[metric]>0).sort((a,b)=>b.counts[metric]-a.counts[metric]||a.label.localeCompare(b.label)).map(x=>({...x,sub:x.sub+' · '+x.users+' characters used',value:fmt(x.counts[metric])})),state,{label:'Cards'})}`;
+ }
+ const entries=selected.entries.map(({r,v})=>({r,v,a:cardEffectiveness(r,state,v)})),a=combineCardEffects(entries.map(x=>x.a));
+ const metrics=[...CARD_KINDS,'Base CP cost',...cardOutcomeMetrics,'CP gained per covered play',...cardDiceMetrics,...Object.keys(a.removals)].filter((k,i,all)=>all.indexOf(k)===i&&entries.some(x=>cardEffectValue(x.a,k)!==null));
+ const metric=chosen(metrics.map(k=>[k,k]),state.cardMetric,'Played normally'),direct=metric?.endsWith('(%)')||metric==='CP gained per covered play',unit=units(state);
+ const byCharacter=entries.map(({r,v,a})=>{
+  let raw=cardEffectValue(a,metric),games=eventCount(r,state),turns=eventTurns(r,state);
+  if(cardOutcomeMetrics.includes(metric)){const out=mechanicResult(r.mechanics,state.mechanicResult);games=out.games;turns=out.turns;if(unit!=='total'&&auditedTokenMetric(v.label,metric)){games=out.tokenAudit.games;turns=out.tokenAudit.turns;raw=mechanicMetricAmount(out.rows.get(rowKey('Card',v.label)),metric,unit);}}
+  if(Object.hasOwn(a.removals,metric)){const out=removalResult(r.removals,state.mechanicResult);games=out.games;turns=out.turns;}
+  if(['Card rolls resolved','Rerolls on card roll','Changes on card roll','Card rolls rerolled (%)'].includes(metric)){games=a.rollGames;turns=hist(r,state).filter(h=>h.cardRolls!=null).reduce((n,h)=>n+(h.turns??0),0);}
+  return {id:r.id,label:name(r.id),games,value:direct?raw:unitValue(raw,games,turns,unit),note:movementUses(v)+' normal plays'};
+ });
+ const characterBody=metrics.length?`${select('cardMetric','Compare metric',metrics.map(k=>[k,k]),metric)}${!direct?unitControl(state):''}${ranking(byCharacter,state,direct?(metric.endsWith('(%)')?'card-rate':'card-per-play'):unit)}`:empty();
+ return `<h2>${esc(selected.label)}</h2><p class="stats-coverage">${esc(selected.sub)} · ${a.users} characters used · ${a.games.size} distinct games with movements.</p>${resultControl(state)}${characterSelection(state)}${cardSections(a,state)}${cardSection(state,'characters','Character comparison ('+selected.entries.length+' with movements)',characterBody)}`;
+}
 function globalItemComparison(stats,state,type){
- const isCards=type==='cards',rs=entriesFor(stats,state),items=new Map(),byHero=new Map();
- for(const r of rs){let rows=isCards?cardRows(r,state).filter(x=>cardTypeFilter(x,state)):abilityRows(r,state);for(const v of rows){const key=isCards?(cardType(v)==='shared'?v.key:JSON.stringify([r.id,v.key])):v.key;const x=items.get(key)??{key,label:v.label,sub:isCards?(cardType(v)==='shared'?'Shared card':name(r.id)+' · '+cardLabel(v)):'',heroes:0};x.heroes++;items.set(key,x);byHero.set(JSON.stringify([r.id,key]),v);}}
+ if(type==='cards')return globalCards(stats,state);
+ const rs=entriesFor(stats,state),items=new Map(),byHero=new Map();
+ for(const r of rs)for(const v of abilityRows(r,state)){const x=items.get(v.key)??{key:v.key,label:v.label,heroes:0};x.heroes++;items.set(v.key,x);byHero.set(JSON.stringify([r.id,v.key]),v);}
  const selected=items.get(state.detailKey);
- if(!selected)return `<h2>${isCards?'Cards':'Abilities'}</h2>${resultControl(state)}${characterSelection(state)}${isCards?cardControls(state):''}${list([...items.values()].sort((a,b)=>a.label.localeCompare(b.label)).map(x=>({...x,sub:[x.sub,x.heroes+' recorded characters'].filter(Boolean).join(' · ')})),state,{label:isCards?'Cards':'Abilities'})}`;
- const cardOutcomes=['Damage dealt','Health restored','Damage prevented','Bonus damage (nominal)','Own tokens removed','Opponent tokens removed','Own tokens transferred','Opponent tokens transferred','Own token transfers unconfirmed','Opponent token transfers unconfirmed'];
- const metrics=isCards?[...CARD_KINDS,...cardOutcomes]:['Declared','Resolution started','Failed','Activation rate','Failure rate'],metric=isCards?cardSort(state):state.abilityMetric??'Declared',rate=metric.endsWith('rate'),cardOutcome=isCards&&cardOutcomes.includes(metric),removalOutcome=isCards&&['Own tokens removed','Opponent tokens removed','Own tokens transferred','Opponent tokens transferred','Own token transfers unconfirmed','Opponent token transfers unconfirmed'].includes(metric),turn=units(state),rows=rs.map(r=>{const v=byHero.get(JSON.stringify([r.id,selected.key])),out=mechanicResult(r.mechanics,state.mechanicResult),rem=removalResult(r.removals,state.mechanicResult);let games=removalOutcome?rem.games:cardOutcome?out.games:isCards?eventCount(r,state):summaryCount(r,state);let raw=null;if(v&&cardOutcome&&!removalOutcome&&turn!=='total'&&auditedTokenMetric(v.label,metric))games=out.tokenAudit.games;if(v){raw=removalOutcome?metricVal(rem.sourceRows.get(statusKey('removed-source',v.label))?.totals,metric):cardOutcome?mechanicMetricAmount(out.rows.get(rowKey('Card',v.label)),metric,turn):isCards?metricVal(v.counts,metric):rate?(v.counts[0]?100*v.counts[metric==='Activation rate'?1:2]/v.counts[0]:null):v.counts[metrics.indexOf(metric)];}return {id:r.id,label:name(r.id),games,value:rate?raw:unitValue(raw,games,removalOutcome?rem.turns:cardOutcome?(turn!=='total'&&auditedTokenMetric(v?.label,metric)?out.tokenAudit.turns:out.turns):isCards?eventTurns(r,state):ownTurns(r,state),turn),note:rate&&v?v.counts[0]+' declarations':''};});
- return `<h2>${esc(selected.label)}</h2>${select(isCards?'cardMetric':'abilityMetric','Compare metric',metrics.map(k=>[k,k]),metric)}${!rate?unitControl(state):''}${resultControl(state)}${characterSelection(state)}${ranking(rows,state,rate?'rate':turn)}`;
+ if(!selected)return `<h2>Abilities</h2>${resultControl(state)}${characterSelection(state)}${list([...items.values()].sort((a,b)=>a.label.localeCompare(b.label)).map(x=>({...x,sub:x.heroes+' recorded characters'})),state,{label:'Abilities'})}`;
+ const metrics=['Declared','Resolution started','Failed','Activation rate','Failure rate'],metric=state.abilityMetric??'Declared',rate=metric.endsWith('rate'),turn=units(state),rows=rs.map(r=>{const v=byHero.get(JSON.stringify([r.id,selected.key])),games=summaryCount(r,state),raw=v?(rate?(v.counts[0]?100*v.counts[metric==='Activation rate'?1:2]/v.counts[0]:null):v.counts[metrics.indexOf(metric)]):null;return {id:r.id,label:name(r.id),games,value:rate?raw:unitValue(raw,games,ownTurns(r,state),turn),note:rate&&v?v.counts[0]+' declarations':''};});
+ return `<h2>${esc(selected.label)}</h2>${select('abilityMetric','Compare metric',metrics.map(k=>[k,k]),metric)}${!rate?unitControl(state):''}${resultControl(state)}${characterSelection(state)}${ranking(rows,state,rate?'rate':turn)}`;
 }
 function globalResource(stats,state,type){
  const dice=type==='dice',metrics=dice?diceSummary:[['cpGained','CP gained'],['cpLost','CP lost'],['cpSpent','CP paid voluntarily'],['cardCP','Base card cost'],['effectCP','Additional effect CP'],['diceCP','Direct dice/roll CP'],['forcedCP','Forced CP lost']];
