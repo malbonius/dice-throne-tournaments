@@ -252,3 +252,21 @@ body:has(.stats-overlay){overflow:hidden}
 .stats-ability-row .hero-portrait-small{flex:none}
 .stats-ability-row .stats-list-main{min-width:0;overflow-wrap:anywhere}
 .stats-ability-row .stats-list-value{flex-basis:25%}
+
+.tournament-heading{margin-bottom:1rem}
+.tournament-heading h1{margin:.65rem 0 .2rem;overflow-wrap:anywhere}
+.tournament-heading p,.tournament-progress p{margin:.3rem 0 0}
+.tournament-progress progress{display:block;width:100%;margin:.5rem 0}
+.fixture-shortcuts h2,.tournament-groups h2{margin:0}
+.fixture-shortcut-buttons,.fixture-group-choice{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+.fixture-shortcut-buttons{margin-top:.65rem}
+.fixture-group-choice{align-items:end;border-top:1px solid var(--line);padding-top:.6rem}
+.fixture-group-choice label,.fixture-group-choice select{min-width:0;margin-bottom:0}
+.fixture-next-match{margin:.5rem 0;overflow-wrap:anywhere}
+.tournament-group-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:.5rem;margin-top:.65rem}
+.tournament-group-button{display:flex;justify-content:space-between;align-items:center;text-align:left;gap:.5rem;width:100%;overflow-wrap:anywhere}
+.tournament-group-button small{display:block;color:var(--muted)}
+.tournament-group-arrow{font-size:1.35rem}
+.tournament-options[open]>.row,.tournament-stages[open]>.row{margin-top:.65rem}
+.stats-streaks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:.75rem}
+.stats-streaks h3{margin:.45rem 0 0}

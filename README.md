@@ -1,4 +1,4 @@
-# Dice Throne Tournament Manager — 1.0.32
+# Dice Throne Tournament Manager — 1.0.33
 
 **Stable release:** RC1 accepted by the user; Dice Throne Offline 0.53.57 remains the compatible accepted game release. See `system.md` and `1.0-readiness-review.md` for the verification scope.
 
@@ -16,32 +16,21 @@ For updates from 0.7.2 onwards, release ZIPs are **changed-files-only patches**.
 
 Do not open `index.html` by double-clicking; the browser needs an HTTP(S) origin for ES modules, IndexedDB and service workers. For local testing, run `python -m http.server 8000` in the extracted directory and visit `http://localhost:8000`.
 
-## Latest update — 1.0.32 (Match-up sorting and hero mechanic performance)
+## Latest update — 1.0.33 (Fixture shortcuts and recent form)
 
-Apply over 1.0.31. Dice Throne Offline 0.53.134 remains compatible;
-no game-side update is required.
+Apply over 1.0.32.
 
-- Character profiles → Match-ups can now sort opponents by name,
-  matches played, wins, losses, draws or win percentage, ascending
-  or descending. Numeric choices default to highest first; ties
-  use alphabetical opponent order. Set/opponent filters and the
-  alphabetical opponent selector remain independent of the sort.
-- General Statistics → Hero mechanics now ranks individual mechanics
-  by comparable recorded outcomes (damage, prevention, healing, CP,
-  cards drawn and other available effects). Each row identifies the
-  character and exact mechanic, includes metric-specific sample
-  coverage, and opens its existing character-specific detail.
-- Nominal modifiers and resource/roll activity are separate measures;
-  unlike resource balances are not presented as equivalent impact.
-  Roll success rankings offer a minimum number of attempts. Retains
-  totals/per-covered-game/per-own-turn units, game-result and
-  character filters, search and ten-row pagination.
-- Rates use the relevant audited/armour or mechanic-covered
-  denominators, with absent measurements excluded. Identically
-  named mechanics on different heroes are not combined.
-- Character-specific mechanics, current game records, bridge schema,
-  historical statistics, backups and Drive synchronisation remain
-  unchanged. Updated the offline cache version.
+- **Tournament overview → Play fixtures** opens the next scheduled fixture,
+  a random ready fixture or the next fixture in a selected group. Shortcuts
+  use the selected stage’s confirmed fixtures that can be played now.
+  A compact group list and collapsible tournament options make room for
+  these actions on mobile.
+- **Statistics → Recent form** shows up to three current win and loss
+  streaks from the match selection. Streak length comes first. Average
+  pre-match opponent Elo breaks ties, favouring stronger opposition for
+  wins and weaker opposition for losses. Draws reset the streak.
+- **Settings → Transfers and CSV exports → Import Offline game result**
+  uses the same styled button as other imports.
 
 ## Optional Google Drive backup
 
@@ -62,6 +51,7 @@ For detailed statistics changes and interpretation, see [STATISTICS-OVERHAUL.md]
 
 | Version | Summary |
 |---|---|
+| 1.0.32 | Added sortable character match-ups and general hero mechanic outcome rankings. |
 | 1.0.31 | Added general and character ability performance rankings, exact named outcome coverage and optional defence prevention frequency. |
 | 1.0.30 | Added card effectiveness, dice and CP outcomes, affected-token breakdowns, collapsible comparisons and optional final card-roll telemetry. |
 | 1.0.29 | Added source-specific token removal comparisons and historical unconfirmed transfer receipt reporting, with compact token/source lists. |

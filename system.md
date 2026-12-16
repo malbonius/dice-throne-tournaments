@@ -4,14 +4,31 @@
 
 | Field | Value |
 |---|---|
-| Document status | Manager 1.0.32 Match-up sorting and hero mechanic performance |
-| Document revision | 1.62 |
-| Application version | 1.0.32 |
-| Date | 15 December 2026 |
+| Document status | Manager 1.0.33 Fixture shortcuts and recent form |
+| Document revision | 1.63 |
+| Application version | 1.0.33 |
+| Date | 16 December 2026 |
 | Target platforms | Android and Windows; mobile-first progressive web app (PWA) |
 | Deployment | GitHub Pages; offline after initial installation and asset caching |
 
 This document is the living technical and functional reference for the project. Update it as features are implemented, decisions change, defects are discovered and releases are prepared. Planned functionality must not be described as implemented until it has been built and tested.
+
+## 1.0.33 fixture shortcuts and recent form
+
+The selected stage’s overview offers the next ready fixture, a uniform
+random pick, or the next ready fixture in a specified group. The queue
+uses confirmed editable rounds, prioritises the earliest round and then
+in-progress fixtures, and deduplicates shared cross-group fixtures.
+Postponed fixtures remain accessible in the group. Shortcuts open the
+existing match screen and return to the stage overview. Tournament
+options and the stage switcher use compact disclosures on the overview.
+
+General Statistics ranks current consecutive series wins and losses
+within the active filter. Average opponent Elo immediately before each
+series uses all rated history and breaks ties in opposite directions for
+win and loss streaks. Draws reset the streak. The existing offline result
+import uses a labelled button to open the file picker. These features
+require no change to the stored records or data schema.
 
 ## 1.0.11 normalised group finish
 
