@@ -1,6 +1,27 @@
 import './integration.js';
 import {fixtureEditable,groupComplete,roundComplete} from './swiss.js';
 import {stageComplete,stageLocked} from './stages.js';
+
+export function fixtureQueue(t,stage,matches){
+ const groups=new Map();
+ if(t?.status!=='active'||!stage||stage.configurationPending||stageLocked(t,stage))return {all:[],groups};
+ const editable=new Map(matches.filter(m=>m.context?.tournamentId===t.id&&m.context.stageId===stage.id&&
+  ['unplayed','inProgress'].includes(m.status)&&fixtureEditable([t],m)).map(m=>[m.id,m]));
+ const order=(a,b)=>a.round-b.round||Number(b.match.status==='inProgress')-Number(a.match.status==='inProgress');
+ const entries=[];
+ for(const g of stage.groups){
+  const round=g.rounds.at(-1);
+  if(!round)continue;
+  const ready=round.matchIds.filter(id=>editable.has(id)).map(id=>({match:editable.get(id),round:round.number})).sort(order);
+  if(ready.length)groups.set(g.id,ready.map(item=>item.match));
+  entries.push(...ready);
+ }
+ entries.sort(order);
+ // Coordinated Swiss rounds reference the same shared fixture from both groups.
+ const all=[...new Map(entries.map(({match})=>[match.id,match])).values()];
+ return {all,groups};
+}
+
 export function nextAction(data,m){
  if(!m)return {kind:'none'};
  const eligible=x=>!DTBridge.eligibility(x,fixtureEditable(data.tournaments,x));

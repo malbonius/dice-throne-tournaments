@@ -6,7 +6,7 @@ import {removalMetrics,removalResult} from './removal-statistics.js';
 // Mobile-first, derived statistics views. Only the active route is rendered.
 import {heroes,heroById,sets} from './catalogue.js';
 import {portrait} from './portraits.js';
-import {average,winRate} from './statistics.js';
+import {average,winRate,recentStreaks} from './statistics.js';
 import {CARD_KINDS,CP_KINDS,DICE_KINDS,DETAIL_FIELDS} from './event-statistics.js';
 import {mechanicPerformanceMetrics,mechanicPerformanceRows,mechanicPerformanceKey,mechanicCategories,mechanicMetrics,mechanicResult,sourceComparison,mechanicUtilisation,rowKey,mechanicMetricCoverage,mechanicMetricGames,heroMechanicEntries,auditedTokenMetric,mechanicMetricAmount,reductionMetric,reductionEffect} from './mechanic-statistics.js';
 import {statusDirections,statusDirectionLabel,knownReceivedMetric,statusKey,isArmourEffect,armourNames} from './status-statistics.js';
@@ -71,7 +71,7 @@ function list(items,state,{label='Items',action='detail',searchable=true}={}){
 const dashboardEntry=(key,label,desc,icon)=>({key,label,desc,icon});
 export const globalSections=[
  dashboardEntry('overview','Overview','Records, coverage and trends','◫'),dashboardEntry('characters','Character profiles','Browse all 45 heroes','▤'),
- dashboardEntry('rankings','Rankings & Elo','Performance rankings','▥'),dashboardEntry('compare','Compare characters','Up to four heroes','⇄'),
+ dashboardEntry('rankings','Rankings & Elo','Performance rankings','▥'),dashboardEntry('recent','Recent form','Current winning and losing streaks','↻'),dashboardEntry('compare','Compare characters','Up to four heroes','⇄'),
  dashboardEntry('matrix','Match-up matrix','Head-to-head records','▦'),dashboardEntry('combat','Combat & sources','Damage, healing, prevention','+'),
  dashboardEntry('status','Status effects','Own, inflicted and received','◈'),dashboardEntry('abilities','Ability performance','Compare offensive, defensive and Ultimate abilities','◇'),
  dashboardEntry('cards','Cards','Card usage and outcomes','▧'),dashboardEntry('dice','Dice','Natural rolls and changes','⚄'),
@@ -476,8 +476,20 @@ function globalResource(stats,state,type){
  const rows=entriesFor(stats,state).map(r=>{const m=isEvent?(r.events.byResult[state.mechanicResult]??r.events.metrics)[key]:(r.telemetryByResult[state.mechanicResult]??r.telemetry)[key];const games=m?.count??0;return {id:r.id,label:name(r.id),games,value:unitValue(games?m.sum:null,games,isEvent?eventTurns(r,state):ownTurns(r,state),unit)};});
  return `<h2>${dice?'Dice':'Combat Points'}</h2>${select(dice?'diceMetric':'cpMetric','Compare metric',metrics,key)}${unitControl(state)}${resultControl(state)}${characterSelection(state)}${ranking(rows,state,unit)}`;
 }
+function recentForm(stats){
+ const {wins,losses}=recentStreaks(stats.rows);
+ const section=(rows,side)=>`<section><h3>${side==='win'?'Top 3 · win streaks':'Bottom 3 · loss streaks'}</h3>
+   ${rows.length?`<div class="stats-ranking">${rows.map((r,i)=>`<button type="button" class="stats-ranking-card" data-stats-action="hero" data-id="${esc(r.id)}">
+     <span class="stats-rank-position">${i+1}</span>${portrait(r.id,'medium')}
+     <span class="stats-list-main"><strong>${esc(name(r.id))}</strong><small>Avg opponent Elo ${fmt(r.opponentElo)}</small></span>
+     <span class="stats-ranking-result"><strong>${r.length}</strong><small>${side}${r.length===1?'':'s'}</small></span>
+   </button>`).join('')}</div>`:empty(`No current ${side} streaks in this selection.`)}</section>`;
+ return `<h2>Recent form</h2><p class="muted">Current streaks in the selected completed matches. A draw ends a streak. Ties favour wins against stronger opponents and losses against weaker opponents, using average pre-match Elo.</p>
+   <div class="stats-streaks">${section(wins,'win')}${section(losses,'loss')}</div>`;
+}
 export function globalSubject(stats,ach,state){
  if(state.tab==='characters'||state.tab==='history')return `<h2>${state.tab==='history'?'Choose a character for game history':'Character profiles'}</h2>${characterList(stats,state,state.tab==='history')}`;
+ if(state.tab==='recent')return recentForm(stats);
  if(state.tab==='combat')return globalCombat(stats,state);
  if(state.tab==='status'||state.tab==='mechanics')return globalEffects(stats,state,state.tab==='status');
  if(state.tab==='cards')return globalCards(stats,state);

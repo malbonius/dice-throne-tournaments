@@ -29,23 +29,42 @@ const resultFor=(outcome,id)=>outcome==='draw'?'draws':outcome===id?'wins':'loss
 function bucket(map,id){if(!map.has(id))map.set(id,record());return map.get(id);}
 // Expectations always use the rating immediately before the historical series,
  // even when the displayed match selection excludes earlier rated series.
-export function historicalExpectations(matches){
- const ratings=new Map(heroes.map(h=>[h.id,ELO_START])), expectations=new Map();
+function historicalElo(matches){
+ const ratings=new Map(heroes.map(h=>[h.id,ELO_START])), history=new Map();
  for(const m of completedMatches(matches)){
-  const [a,b]=m.entrantIds, p=1/(1+10**((ratings.get(b)-ratings.get(a))/400));
-  expectations.set(m.id,[p,1-p]);
-  if(m.rated){const outcome=seriesResult(m).outcome,delta=ELO_K*((outcome==='draw'?.5:outcome===a?1:0)-p);ratings.set(a,ratings.get(a)+delta);ratings.set(b,ratings.get(b)-delta);}
+  const [a,b]=m.entrantIds, before=[ratings.get(a),ratings.get(b)];
+  const p=1/(1+10**((before[1]-before[0])/400));
+  history.set(m.id,{before,expected:[p,1-p]});
+  if(m.rated){const outcome=seriesResult(m).outcome,delta=ELO_K*((outcome==='draw'?.5:outcome===a?1:0)-p);ratings.set(a,before[0]+delta);ratings.set(b,before[1]-delta);}
  }
- return expectations;
+ return history;
+}
+export function historicalExpectations(matches){
+ return new Map([...historicalElo(matches)].map(([id,row])=>[id,row.expected]));
 }
 export const coverage=r=>r.byOpponent.size/(heroes.length-1);
 export const initiativeGap=r=>r.first.played&&r.second.played?winRate(r.first)-winRate(r.second):null;
 export function rollingForm(r,n=10){return r.recent.map((e,i)=>{const slice=r.recent.slice(Math.max(0,i-n+1),i+1);return {...e,count:slice.length,winRate:slice.filter(d=>d.result==='wins').length/slice.length};});}
+export function recentStreaks(rows){
+ const wins=[],losses=[];
+ for(const r of rows.values()){
+  if(!r.streak)continue;
+  const length=Math.abs(r.streak), streak=r.recent.slice(-length);
+  const opponentElo=streak.reduce((sum,m)=>sum+m.opponentElo,0)/length;
+  (r.streak>0?wins:losses).push({id:r.id,length,opponentElo});
+ }
+ const byLength=(a,b)=>b.length-a.length;
+ const byName=(a,b)=>heroById.get(a.id).name.localeCompare(heroById.get(b.id).name);
+ return {
+  wins:wins.sort((a,b)=>byLength(a,b)||b.opponentElo-a.opponentElo||byName(a,b)).slice(0,3),
+  losses:losses.sort((a,b)=>byLength(a,b)||a.opponentElo-b.opponentElo||byName(a,b)).slice(0,3),
+ };
+}
 export function calculateStatistics(matches,filters={},tournaments=[]){
  const rows=new Map(heroes.map(h=>[h.id,fresh(h.id)])), selected=completedMatches(matches,filters);
- const decoded=new WeakMap(),decodedMechanics=new WeakMap(),decodedRemovals=new WeakMap(),decodedForms=new WeakMap(),decodedDefences=new WeakMap(),decodedCardRolls=new WeakMap(),expectations=historicalExpectations(matches),formats=new Map(tournaments.flatMap(t=>t.stages.map(s=>[s.id,s.format])));
- for(const m of selected){const [a,b]=m.entrantIds.map(id=>rows.get(id)),outcome=seriesResult(m).outcome,date=completionDate(m);const expected=1/(1+10**((b.rating-a.rating)/400));const delta=ELO_K*((outcome==='draw'?.5:outcome===a.id?1:0)-expected);const ratings=[a.rating,b.rating];
-  for(const [i,r] of [a,b].entries()){const other=i?a:b,res=resultFor(outcome,r.id);count(r,res);count(bucket(r.byOpponent,other.id),res);count(bucket(r.bySet,heroById.get(other.id).setId),res);count(bucket(r.byFormat,m.context?(formats.get(m.context.stageId)??'Unknown tournament format'):'Standalone'),res);if(m.rated){add(r.expectedScore,expectations.get(m.id)[i]);add(r.actualScore,res==='wins'?1:res==='draws'?.5:0);}r.recent.push({matchId:m.id,opponentId:other.id,result:res,date,scope:m.context?'tournament':'standalone',rated:m.rated});r.streak=res==='wins'?Math.max(0,r.streak)+1:res==='losses'?Math.min(0,r.streak)-1:0;r.longestWinStreak=Math.max(r.longestWinStreak,r.streak);
+ const decoded=new WeakMap(),decodedMechanics=new WeakMap(),decodedRemovals=new WeakMap(),decodedForms=new WeakMap(),decodedDefences=new WeakMap(),decodedCardRolls=new WeakMap(),eloHistory=historicalElo(matches),formats=new Map(tournaments.flatMap(t=>t.stages.map(s=>[s.id,s.format])));
+ for(const m of selected){const [a,b]=m.entrantIds.map(id=>rows.get(id)),outcome=seriesResult(m).outcome,date=completionDate(m);const expected=1/(1+10**((b.rating-a.rating)/400));const delta=ELO_K*((outcome==='draw'?.5:outcome===a.id?1:0)-expected);const ratings=[a.rating,b.rating], history=eloHistory.get(m.id);
+  for(const [i,r] of [a,b].entries()){const other=i?a:b,res=resultFor(outcome,r.id);count(r,res);count(bucket(r.byOpponent,other.id),res);count(bucket(r.bySet,heroById.get(other.id).setId),res);count(bucket(r.byFormat,m.context?(formats.get(m.context.stageId)??'Unknown tournament format'):'Standalone'),res);if(m.rated){add(r.expectedScore,history.expected[i]);add(r.actualScore,res==='wins'?1:res==='draws'?.5:0);}r.recent.push({matchId:m.id,opponentId:other.id,opponentElo:history.before[1-i],result:res,date,scope:m.context?'tournament':'standalone',rated:m.rated});r.streak=res==='wins'?Math.max(0,r.streak)+1:res==='losses'?Math.min(0,r.streak)-1:0;r.longestWinStreak=Math.max(r.longestWinStreak,r.streak);
    if(m.rated){add(r.opponentRating,ratings[1-i]);r.rating+=i?-delta:delta;r.ratedPlayed++;r.ratingHistory.push({matchId:m.id,date,opponentId:other.id,rating:r.rating,change:i?-delta:delta});}
    for(const [gameIndex,g] of m.games.entries()){
     const gr=resultFor(g.outcome,r.id);
