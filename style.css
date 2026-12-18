@@ -36,7 +36,7 @@ details>summary{list-style:none;gap:10px;justify-content:space-between}details>s
 }
 .catalogue-entry {
   display: flex;
-  flex: 1 1 10rem;
+  flex: 0 1 10rem;
   align-items: center;
   gap: 8px;
   padding: 10px;

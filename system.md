@@ -4,20 +4,21 @@
 
 | Field | Value |
 |---|---|
-| Document status | Manager 1.0.35 Character names on mobile |
-| Document revision | 1.65 |
-| Application version | 1.0.35 |
+| Document status | Manager 1.0.36 Character tile widths |
+| Document revision | 1.66 |
+| Application version | 1.0.36 |
 | Date | 18 December 2026 |
 | Target platforms | Android and Windows; mobile-first progressive web app (PWA) |
 | Deployment | GitHub Pages; offline after initial installation and asset caching |
 
 This document is the living technical and functional reference for the project. Update it as features are implemented, decisions change, defects are discovered and releases are prepared. Planned functionality must not be described as implemented until it has been built and tested.
 
-## 1.0.35 character names on mobile
+## 1.0.36 character tile widths
 
-The Characters list wraps tiles using their intrinsic minimum width. Names
-can wrap between words, with an emergency break when a single word exceeds a
-full-width tile. Compact portraits leave more space for labels on phones.
+The Characters list wraps tiles using their intrinsic minimum width. Each tile
+uses the same sizing rules regardless of how many tiles share its row. Names
+can wrap between words, and compact portraits leave more space for labels on
+phones.
 
 ## 1.0.34 head-to-head game performance
 
