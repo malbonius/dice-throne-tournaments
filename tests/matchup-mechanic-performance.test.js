@@ -32,6 +32,77 @@ test('character opponents sort by all six columns in both directions, with stabl
 const player=()=>({...Object.fromEntries(b.telemetryFields.map(k=>[k,0])),turnsTaken:3,lowestHp:0,abilities:[],activationAttempts:[0,0,0,0],defensiveFaces:[0,0,0,0,0,0],offensiveFaces:[0,0,0,0,0,0]});
 const base={v:1,type:'result',resultId:'mechanic-performance-a',link:null,heroes:['rogue','storm'],outcome:'rogue',starterId:'rogue',playedAt:'2026-12-15T07:00:00Z',health:[10,0],startingHealth:[50,50],cp:[1,2],turns:6,minutes:15,ultimates:[0,0],testUsed:false,promo:true,gameVersion:'0.53.134',telemetry:{v:1,players:[player(),player()],maxDeficit:[0,0],timeline:[[0,50,50],[6,10,0]],truncated:false},telemetryDetail:{v:1,sources:[],dice:'',damage:'',components:'',cards:'',cp:''}};
 const packet=(names,rows)=>({v:1,names,rows:b.packDetailRows(rows,6)});
+
+function matchupFixture(){
+ const data=empty(),ids=['rogue','storm'];
+ const game=(day,fields={})=>({...blankGame(),outcome:'rogue',playedAt:`2026-12-${day}T12:00:00Z`,...fields});
+ const telemetry=(players)=>({...base.telemetry,players:players.map(fields=>({...player(),...fields}))});
+ const detailed=game('10',{
+  telemetry:telemetry([{primaryDealt:30,prevented:8,hpLost:20,hpGained:4},{primaryDealt:10,prevented:2,hpLost:50}]),
+  telemetryDetail:{...base.telemetryDetail,sources:['Attack','Return','Unknown','Steal'],damage:b.packDetailRows([
+   [1,0,0,0,34,30,30,1],[1,0,1,1,4,4,4,1],[0,1,0,0,10,10,10,1],[1,2,2,2,12,12,12,1],[1,0,4,3,3,3,3,1]
+  ],8)},
+  telemetryMechanics:packet(['Poison','Hex','Targeted'],[[0,0,0,16,3,2],[1,0,1,16,1,1],[0,0,2,2,6,6]]),
+  telemetryRemovals:{v:1,names:['Hex','Poison','Shame','Cleanse','Buh, Bye!','Natural','Transference'],rows:b.packDetailRows([
+   [0,0,3,0,3,2,1],[1,0,3,1,4,1,1],[0,1,3,2,4,1,1],[1,2,2,1,5,1,1],[1,0,4,1,6,1,1]
+  ],7)}
+ });
+ const excluded={...detailed,playedAt:'2026-12-11T12:00:00Z',telemetryExcluded:true};
+ const legacy=game('12',{telemetry:telemetry([{primaryDealt:28,prevented:6},{primaryDealt:20}])});
+ data.matches.push(
+  withGames(newMatch({entrantIds:ids,bestOf:3,rated:true}),[detailed,excluded]),
+  withGames(newMatch({entrantIds:[...ids].reverse(),bestOf:3,rated:false}),[legacy,game('13')]),
+  withGames(newMatch({entrantIds:ids,bestOf:3}),[detailed]),
+  withGames(newMatch({entrantIds:['rogue','monk']}),[detailed]),
+  withGames(newMatch({entrantIds:['rogue','paladin']}),[game('13')])
+ );
+ return validateBackup(data);
+}
+
+test('pair performance uses individual games with per-metric coverage and keeps actor and holder distinct',()=>{
+ const data=matchupFixture();
+ const opponents=filters=>calculateStatistics(data.matches,filters).rows;
+ const rows=opponents({}),rogue=rows.get('rogue').byOpponentGames.get('storm'),storm=rows.get('storm').byOpponentGames.get('rogue');
+ assert.equal(rogue.games.played,4);
+ assert.deepEqual(rogue.combat.opponentDealt,{sum:34,count:1});
+ assert.deepEqual(storm.combat.opponentDealt,{sum:10,count:1});
+ assert.deepEqual(rogue.combat.primaryDealt,{sum:50,count:2});
+ assert.deepEqual(storm.combat.primaryDealt,{sum:38,count:2});
+ assert.deepEqual(rogue.combat.prevented,{sum:8,count:2});
+ assert.deepEqual(storm.combat.hpGained,{sum:0,count:2});
+ assert.deepEqual(rogue.inflictions,{games:1,tokens:new Map([['Poison',3]])});
+ assert.deepEqual(storm.inflictions,{games:1,tokens:new Map([['Hex',1]])});
+ assert.deepEqual(rogue.removals,{games:1,own:new Map([['Hex',2]]),opponent:new Map([['Poison',1]])});
+ assert.deepEqual(storm.removals,{games:1,own:new Map(),opponent:new Map([['Shame',1]])});
+ const casual=opponents({rating:'casual'}).get('rogue').byOpponentGames.get('storm');
+ assert.deepEqual(casual.combat.primaryDealt,{sum:20,count:1});
+ assert.equal(casual.combat.opponentDealt,undefined);
+ assert.equal(casual.inflictions,undefined);
+ assert.equal(casual.removals,undefined);
+});
+
+test('matrix and character match-ups show pair-specific numbers and keep the existing record for manual games',()=>{
+ const u=controller(matchupFixture());
+ u.click('global-page','matrix');u.click('pair','rogue|storm');
+ assert.match(u.html(),/Rogue vs Storm: 2 wins, 0 losses, 0 draws/);
+ assert.match(u.html(),/Rogue vs Storm · game performance/);
+ assert.match(u.html(),/Attributed damage dealt<\/th><td>34\.0<small>n=1<\/small><\/td><td>10\.0/);
+ assert.match(u.html(),/Primary damage dealt<\/th><td>25\.0<small>n=2<\/small><\/td><td>19\.0/);
+ assert.match(u.html(),/Known status stacks inflicted<\/th><td>3\.0<small>3 total · n=1/);
+ assert.match(u.html(),/Own status stacks removed<\/th><td>2\.0<small>2 total · n=1<\/small><\/td><td>0\.0/);
+ assert.match(u.html(),/Breakdown by status · totals/);
+ u.ctl.open('storm');u.click('profile-tab','matchups');u.change('headOpponent','rogue');
+ assert.match(u.html(),/Storm vs Rogue · game performance/);
+ assert.match(u.html(),/Primary damage dealt<\/th><td>19\.0<small>n=2<\/small><\/td><td>25\.0/);
+ u.ctl.open('rogue');u.click('profile-tab','matchups');u.change('headOpponent','paladin');
+ assert.match(u.html(),/No combat or status tracking is available/);
+ assert.match(u.html(),/data-id="paladin"[^>]*>.*Paladin<\/button><\/th><td>1<\/td><td>1<\/td>/);
+ assert.doesNotMatch(u.html(),/Known status stacks inflicted|Damage prevented/);
+ u.change('rating','casual');u.change('headOpponent','storm');
+ assert.match(u.html(),/Primary damage dealt<\/th><td>20\.0<small>n=1<\/small><\/td><td>28\.0/);
+ assert.doesNotMatch(u.html(),/Attributed damage dealt<\/th>|Status activity/);
+});
+
 function mechanicsFixture(){
  const data=empty();
  const first={...base,telemetryMechanics:packet(['Skyward','Same-name mechanic','Stock only','Recorded roll','Coverage: token outcome audit v1','Poison'],[[0,1,0,12,6,1],[0,1,1,12,4,1],[1,1,1,12,8,1],[0,1,2,0,1,1],[0,1,3,7,4,4],[0,1,3,8,3,3],[0,0,5,12,12,1],[1,1,1,21,3,1]])};

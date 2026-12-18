@@ -1,4 +1,4 @@
-# Dice Throne Tournament Manager — 1.0.33
+# Dice Throne Tournament Manager — 1.0.34
 
 **Stable release:** RC1 accepted by the user; Dice Throne Offline 0.53.57 remains the compatible accepted game release. See `system.md` and `1.0-readiness-review.md` for the verification scope.
 
@@ -16,21 +16,16 @@ For updates from 0.7.2 onwards, release ZIPs are **changed-files-only patches**.
 
 Do not open `index.html` by double-clicking; the browser needs an HTTP(S) origin for ES modules, IndexedDB and service workers. For local testing, run `python -m http.server 8000` in the extracted directory and visit `http://localhost:8000`.
 
-## Latest update — 1.0.33 (Fixture shortcuts and recent form)
+## Latest update — 1.0.34 (Head-to-head game performance)
 
-Apply over 1.0.32.
+Apply over 1.0.33.
 
-- **Tournament overview → Play fixtures** opens the next scheduled fixture,
-  a random ready fixture or the next fixture in a selected group. Shortcuts
-  use the selected stage’s confirmed fixtures that can be played now.
-  A compact group list and collapsible tournament options make room for
-  these actions on mobile.
-- **Statistics → Recent form** shows up to three current win and loss
-  streaks from the match selection. Streak length comes first. Average
-  pre-match opponent Elo breaks ties, favouring stronger opposition for
-  wins and weaker opposition for losses. Draws reset the streak.
-- **Settings → Transfers and CSV exports → Import Offline game result**
-  uses the same styled button as other imports.
+- Select a matrix cell or choose an opponent on a character’s **Match-ups**
+  page to compare per-game damage, prevention, Health changes and status
+  activity alongside the existing record.
+- Known inflictions and deliberate removals have their own sample sizes and
+  a breakdown by status. The comparison uses recorded telemetry in the
+  current match selection.
 
 ## Optional Google Drive backup
 
@@ -51,6 +46,7 @@ For detailed statistics changes and interpretation, see [STATISTICS-OVERHAUL.md]
 
 | Version | Summary |
 |---|---|
+| 1.0.33 | Added tournament fixture shortcuts, a compact mobile overview, current streak rankings and a styled Offline result import button. |
 | 1.0.32 | Added sortable character match-ups and general hero mechanic outcome rankings. |
 | 1.0.31 | Added general and character ability performance rankings, exact named outcome coverage and optional defence prevention frequency. |
 | 1.0.30 | Added card effectiveness, dice and CP outcomes, affected-token breakdowns, collapsible comparisons and optional final card-roll telemetry. |

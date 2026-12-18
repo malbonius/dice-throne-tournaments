@@ -69,7 +69,7 @@ export function statisticsView(data,state,derived){
  const top=`<div class="stats-route-buttons">${canBack?button('back','← Back'):''}${canBack?button('home','Statistics home'):''}${button('filters-open','Filters'+active)}</div><div class="stats-route-head"><div class="stats-title">${selected?portrait(selected.id,'large'):''}<div><h1 tabindex="-1">${esc(selected?name(selected.id):'Statistics')}</h1><p class="muted">${esc(selected?groupName(heroById.get(selected.id).setId)+' · '+sub:sub)} · ${stats.selected.length} matches</p></div></div></div>`;
  const sheets=filterSheet(data,state)+pickerSheet(stats,state);
  const shell=body=>`<div class="stats-workspace">${top}<div class="stats-route-content" ${state.filtersOpen||state.picker?'inert':''}>${body}</div>${sheets}</div>`;
- if(selected)return shell(profile(selected,global.rows.get(selected.id),ach.get(selected.id),state));
+ if(selected)return shell(profile(selected,global.rows.get(selected.id),ach.get(selected.id),state,stats.rows));
  if(tab==='dashboard')return shell(globalDashboard(stats));
  if(tab==='matrix')return shell(`<section class="panel">${matrixView(stats,state)}${button('export-csv','Export head-to-head CSV')}</section>`);
  if(tab==='overview')return shell(`<section class="panel">${overview(stats,global,ach,state)}</section>`);
@@ -96,7 +96,50 @@ function matrixView(stats,state){
  ${pair?pairDetail(stats,pair):''}${hasMatrix?matrix(rows,cols,state.matrixMetric):'<p class="notice">Choose at least one character for each axis to show the matrix.</p>'}`;
 }
 function matrixValue(key,r,pair){if(key==='played')return {text:r.played,n:r.played};if(key==='difference')return {text:r.wins-r.losses,n:r.played};if(key==='rate'||key==='score')return {text:Math.round((key==='score'?scoreRate(r):winRate(r))*100)+'%',n:r.played};if(key==='initiative'){const v=pair?initiativeGap(pair):null;return {text:pct(v),n:(pair?.first.played??0)+(pair?.second.played??0)};}const m=pair?.[key==='ultimate'?'ultimateGames':key];return {text:m?.count?(key==='ultimate'?pct(average(m)):average(m).toFixed(1)):'—',n:m?.count??0};}
-function pairDetail(stats,[a,b]){const hero=stats.rows.get(a),r=hero?.byOpponent.get(b);return `<p class="notice">${esc(name(a))} vs ${esc(name(b))}: ${r?`${r.wins} wins, ${r.losses} losses, ${r.draws} draws (${percent(r)} wins)`:'No matches recorded.'}</p>${r?table(['Date','Result','Source'],hero.recent.filter(e=>e.opponentId===b).slice(-12).reverse().map(e=>`<tr>${cells([day(e.date),e.result==='wins'?'Win':e.result==='losses'?'Loss':'Draw',e.scope])}</tr>`).join('')):''}`;}
+function pairDetail(stats,[a,b]){
+ const hero=stats.rows.get(a),r=hero?.byOpponent.get(b);
+ const record=`<p class="notice">${esc(name(a))} vs ${esc(name(b))}: ${r?`${r.wins} wins, ${r.losses} losses, ${r.draws} draws (${percent(r)} wins)`:'No matches recorded.'}</p>`;
+ if(!r)return record;
+ const recent=table(['Date','Result','Source'],hero.recent.filter(e=>e.opponentId===b).slice(-12).reverse().map(e=>`<tr>${cells([day(e.date),e.result==='wins'?'Win':e.result==='losses'?'Loss':'Draw',e.scope])}</tr>`).join(''));
+ return `<section class="stats-pair-detail" tabindex="-1" aria-label="${esc(name(a)+' vs '+name(b))}">
+  ${record}${matchupPerformance(stats.rows,a,b)}${recent}</section>`;
+}
+
+const matchupCombatRows=[['opponentDealt','Attributed damage dealt'],['primaryDealt','Primary damage dealt'],
+ ['prevented','Damage prevented'],['hpLost','Health lost'],['hpGained','Health gained (incl. revival)']];
+
+function matchupPerformance(rows,a,b){
+ const pairs=[rows.get(a).byOpponentGames.get(b),rows.get(b).byOpponentGames.get(a)];
+ const heads=['Metric',name(a),name(b)];
+ const combat=matchupCombatRows.map(([key,label])=>[label,pairs.map(p=>p?.combat?.[key])]);
+ const activity=[
+  ['Known status stacks inflicted',pairs.map(p=>[p?.inflictions?.tokens,p?.inflictions?.games??0])],
+  ['Own status stacks removed',pairs.map(p=>[p?.removals?.own,p?.removals?.games??0])],
+  ['Opponent status stacks removed',pairs.map(p=>[p?.removals?.opponent,p?.removals?.games??0])]
+ ];
+ const status=activity.map(([label,entries])=>[label,entries.map(([tokens,count])=>({sum:[...(tokens?.values()??[])].reduce((n,v)=>n+v,0),count}))]);
+ const summary=(metrics,showTotal=false)=>metrics.filter(([,values])=>values.some(v=>v?.count)).map(([label,values])=>
+  `<tr><th scope="row">${esc(label)}</th>${values.map(v=>v?.count
+   ?`<td>${average(v).toFixed(1)}<small>${showTotal?`${fmt(v.sum)} total · `:''}n=${v.count}</small></td>`:'<td>—</td>').join('')}</tr>`).join('');
+ const combatRows=summary(combat),statusRows=summary(status,true);
+ const breakdown=activity.map(([label,entries])=>{
+  const tokens=[...new Set(entries.flatMap(([byToken])=>[...(byToken?.keys()??[])]))].sort((a,b)=>a.localeCompare(b,'en-GB'));
+  if(!tokens.length)return '';
+  return `<h4>${esc(label)}</h4>${table(['Status',...heads.slice(1)],tokens.map(token=>
+   `<tr><th scope="row">${esc(token)}</th>${cells(entries.map(([counts,n])=>n?fmt(counts?.get(token)??0):'—'))}</tr>`).join(''),'stats-matchup-table')}`;
+ }).join('');
+ const heading=`<h3>${esc(name(a))} vs ${esc(name(b))} · game performance</h3>`;
+ if(!combatRows&&!statusRows)return `<section class="stats-matchup-performance">${heading}<p class="muted">No combat or status tracking is available for these games.</p></section>`;
+ return `<section class="stats-matchup-performance">${heading}
+  <p class="muted">Averages per game. Each sample size (n) is out of ${pairs[0].games.played} games in this match-up.</p>
+  ${combatRows?table(heads,combatRows,'stats-matchup-table'):''}
+  ${statusRows?`<h4>Status activity</h4>${table(heads,statusRows,'stats-matchup-table')}`:''}
+  ${breakdown?`<details class="stats-notes"><summary>Breakdown by status · totals</summary>${breakdown}</details>`:''}
+  <details class="stats-notes"><summary>How these figures are counted</summary>
+    <p>Attributed damage sums resolved damage with this character as the known source, including primary, return and other damage. Health lost and Health gained measure actual changes.</p>
+    <p>Status inflictions count recorded grants to opponents. Removals count deliberate removals credited to the acting character.</p>
+  </details></section>`;
+}
 function matrix(rows,cols,metric='rate'){return `<div class="matrix-scroll" tabindex="0" aria-label="Scrollable match-up matrix"><table class="matrix-table"><thead><tr><th scope="col">Character</th>${cols.map(h=>`<th scope="col">${esc(h.name)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr><th scope="row">${button('hero',name(r.id),r.id)}</th>${cols.map(h=>{if(r.id===h.id)return '<td class="matrix-self">—</td>';const rec=r.byOpponent.get(h.id);if(!rec)return '<td class="muted">—</td>';const p=winRate(rec),strength=scoreRate(rec),pair=r.byOpponentGames.get(h.id),value=matrixValue(metric,rec,pair);return `<td><button class="matrix-cell ${['rate','score','difference'].includes(metric)?(strength>.5?'matrix-good':strength<.5?'matrix-bad':''):''}" data-stats-action="pair" data-id="${r.id}|${h.id}" aria-label="${esc(name(r.id)+' against '+h.name+': '+value.text+', '+value.n+' samples')}">${esc(value.text)}<small>n=${value.n}</small></button></td>`;}).join('')}</tr>`).join('')}</tbody></table></div>`;}
 const averageModes=[['combined','Combined'],['wins','Wins'],['losses','Losses']];
 function gameAverages(r,mode='combined'){
@@ -114,7 +157,7 @@ function gameAverages(r,mode='combined'){
 }
 
 const validProfileTabs=new Set(['summary','telemetry','events','damage-audit','components-audit','dice-audit','defences','ultimates',...mobileProfileSections.map(x=>x.key)]);
-function profile(r,g,a,state){
+function profile(r,g,a,state,rows){
  const tab=state.profileTab??'summary';
  if(tab==='summary')return profileDashboard(r,g);
  let body='';
@@ -122,7 +165,7 @@ function profile(r,g,a,state){
  case'games':body=`<h2>Match performance</h2><div class="grid">${tile(r.played,'Matches')}${tile(r.wins,'Wins')}${tile(r.losses,'Losses')}${tile(r.draws,'Draws')}${tile(percent(r),'Match win rate')}${tile(r.streak===0?'—':Math.abs(r.streak)+(r.streak>0?' W':' L'),'Current streak')}${tile(r.longestWinStreak,'Longest win streak')}</div><h2>Game statistics</h2>${table(['Record','P','W','L','D','Win %'],[['All games',r.games],['Starts first',r.first],['Starts second',r.second]].filter(([,v])=>v.played>0).map(([n,s])=>`<tr><th scope="row">${n}</th>${recordCells(s)}</tr>`).join(''))}<p class="muted">Games from completed series only. Starter records use known starters. Combined includes draws. Averages show sample size in brackets and exclude missing values.</p>${gameAverages(r,state.averageMode)}${advancedProfile(r,state)}`;break;
  case'elo':body=`<h2>Elo · all time</h2><div class="grid">${tile(g.ratedPlayed?fmt(g.rating):'Unrated','Rating')}${tile(g.ratedPlayed,'Rated matches')}${tile(avg(g.opponentRating),'Average opponent rating')}</div>${trend(g.ratingHistory)}${g.ratingHistory.length?table(['Date','Opponent','Change','Rating'],g.ratingHistory.slice(-10).reverse().map(e=>`<tr>${cells([day(e.date),name(e.opponentId),(e.change>=0?'+':'')+e.change.toFixed(1),fmt(e.rating)])}</tr>`).join('')):'<p class="muted">No rated completed matches.</p>'}`;break;
  case'achievements':body=`<h2>Tournament achievements · all time</h2><div class="grid">${tile(a.entered,'Entered')}${tile(a.completed,'Completed')}${tile(a.qualifications,'Advancements')}${tile(a.groupWins,'Group/stage wins')}${tile(a.titles,'Unambiguous titles')}${tile(avg(a.placement,'%'),'Average group finish')}${tile(a.groupsCompleted?pct(a.groupWins/a.groupsCompleted):'—','Group win rate')}${tile(a.groupsCompleted,'Groups completed')}</div><p class="muted">Average group finish is normalised by group size: 100% for first, 0% for an outright last place; shared ranks receive the same score. Each completed group counts once; brackets show the number of groups. A title requires one completed terminal stage with one group and one outright winner. Parallel branches and tied winners are not inferred as overall champions.</p>`;break;
- case'matchups':body=`<h2>By opponent set</h2>${table(['Set','P','W','L','D','Win %'],sets.filter(s=>r.bySet.get(s.id)?.played>0).map(s=>`<tr><th scope="row">${esc(s.name)}</th>${recordCells(r.bySet.get(s.id))}</tr>`).join(''))}<h2>Head-to-head</h2>${headToHead(r,state)}`;break;
+ case'matchups':body=`<h2>By opponent set</h2>${table(['Set','P','W','L','D','Win %'],sets.filter(s=>r.bySet.get(s.id)?.played>0).map(s=>`<tr><th scope="row">${esc(s.name)}</th>${recordCells(r.bySet.get(s.id))}</tr>`).join(''))}<h2>Head-to-head</h2>${headToHead(r,state,rows)}`;break;
  case'recent':body=`<h2>Recent form · last 10 matches</h2>${r.recent.length?table(['Date','Opponent','Result','Source'],r.recent.slice(-10).reverse().map(e=>`<tr>${cells([day(e.date),name(e.opponentId),e.result==='wins'?'Win':e.result==='losses'?'Loss':'Draw',e.scope+(e.rated?' · Rated':' · Casual')])}</tr>`).join('')):'<p class="muted">No results in selection.</p>'}`;break;
  case'telemetry':body=telemetryProfile(r,state);break;
  case'events':body=eventsProfile(r,state);break;
@@ -136,7 +179,7 @@ function profile(r,g,a,state){
 
 // The opponent selector stays alphabetical, independently of the ranked table.
 const headSortOptions=[['name','Opponent name'],['played','Matches played (P)'],['wins','Wins (W)'],['losses','Losses (L)'],['draws','Draws (D)'],['winRate','Win percentage']];
-function headToHead(r,state){
+function headToHead(r,state,rows){
  if(!r.byOpponent.size)return '<p class="muted">No recorded opponents in this selection.</p>';
  const validSets=setOptions.filter(([id])=>!id||[...r.byOpponent.keys()].some(h=>inSet(h,id))),set=validSets.some(([id])=>id===state.headSet)?state.headSet:'';
  const available=[...r.byOpponent].filter(([id])=>inSet(id,set)).sort((a,b)=>name(a[0]).localeCompare(name(b[0]))),opponent=available.some(([id])=>id===state.headOpponent)?state.headOpponent:'';
@@ -146,7 +189,7 @@ function headToHead(r,state){
   const cmp=sort==='name'?name(a[0]).localeCompare(name(b[0])):(val(a[1])??0)-(val(b[1])??0);
   return sign*cmp||name(a[0]).localeCompare(name(b[0]));
  });
- return `<div class="two"><label>Opponent set<select data-stats-field="headSet">${options(validSets,set)}</select></label><label>Opponent<select data-stats-field="headOpponent">${options([['','All opponents'],...available.map(([id])=>[id,name(id)])],opponent)}</select></label></div><div class="two"><label>Sort opponents by<select data-stats-field="headSort">${options(headSortOptions,sort)}</select></label><label>Sort order<select data-stats-field="headOrder">${options(sort==='name'?[['asc','A–Z'],['desc','Z–A']]:[['desc','Highest first'],['asc','Lowest first']],order)}</select></label></div>${button('head-reset','Clear opponent filters')}<p class="muted">${shown.length} of ${r.byOpponent.size} recorded opponents in the current match selection.</p>${table(['Opponent','P','W','L','D','Win %'],shown.map(([id,s])=>`<tr><th scope="row">${button('hero',name(id),id)}</th>${recordCells(s)}</tr>`).join(''))}`;
+ return `<div class="two"><label>Opponent set<select data-stats-field="headSet">${options(validSets,set)}</select></label><label>Opponent<select data-stats-field="headOpponent">${options([['','All opponents'],...available.map(([id])=>[id,name(id)])],opponent)}</select></label></div><div class="two"><label>Sort opponents by<select data-stats-field="headSort">${options(headSortOptions,sort)}</select></label><label>Sort order<select data-stats-field="headOrder">${options(sort==='name'?[['asc','A–Z'],['desc','Z–A']]:[['desc','Highest first'],['asc','Lowest first']],order)}</select></label></div>${button('head-reset','Clear opponent filters')}<p class="muted">${shown.length} of ${r.byOpponent.size} recorded opponents in the current match selection.</p>${table(['Opponent','P','W','L','D','Win %'],shown.map(([id,s])=>`<tr><th scope="row">${button('hero',name(id),id)}</th>${recordCells(s)}</tr>`).join(''))}${opponent?matchupPerformance(rows,r.id,opponent):'<p class="muted">Choose an opponent to see game performance for that match-up.</p>'}`;
 }
 
 function trend(history){if(!history.length)return '';const vals=[1500,...history.map(e=>e.rating)],lo=vals.reduce((a,b)=>Math.min(a,b),1500)-10,hi=vals.reduce((a,b)=>Math.max(a,b),1500)+10,x=i=>12+296*i/(vals.length-1),y=v=>86-70*(v-lo)/(hi-lo);return `<svg class="elo-trend" viewBox="0 0 320 100" role="img" aria-label="Elo trend from 1500 to ${fmt(vals.at(-1))}"><line x1="12" x2="308" y1="${y(1500)}" y2="${y(1500)}" stroke="currentColor" opacity=".4" stroke-dasharray="4 4"/><polyline points="${vals.map((v,i)=>`${x(i)},${y(v)}`).join(' ')}" fill="none" stroke="var(--gold)" stroke-width="2"/><circle cx="308" cy="${y(vals.at(-1))}" r="3" fill="var(--gold)"/></svg><p class="muted">Rating trend · ${history.length} rated matches · dashed line = 1500</p>`;}
@@ -255,6 +298,7 @@ export function statsController({root,getData,refresh,isActive}){
     refreshMatrix();
     const next=root.querySelector('.matrix-scroll');
     if(next){next.scrollLeft=left;next.scrollTop=top;}
+    root.querySelector('.stats-pair-detail')?.focus?.();
     return;
    }
    case'matrix-same':

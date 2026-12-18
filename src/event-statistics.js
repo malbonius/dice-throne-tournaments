@@ -38,5 +38,6 @@ export function accumulateEventStats(out,d,seat,meta){
  for(const [owner,kind,source,amount,count] of d.cp)if(owner===seat){group(out.cp,JSON.stringify([CP_KINDS[kind],d.sources[source]]),[amount,count]);if(kind===2)values.diceCP+=amount;if(kind===4)values.forcedCP+=amount;}
  for(const [key,value] of Object.entries(values)){out.metrics[key].sum+=value;out.metrics[key].count++;out.byResult[meta.outcome][key].sum+=value;out.byResult[meta.outcome][key].count++;}
  out.histories.push({...meta,seat,detail:d});
+ return values;
 }
 export function decodeEventDetail(detail){return bridge.decodeDetail(detail);}

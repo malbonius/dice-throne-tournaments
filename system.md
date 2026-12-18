@@ -4,14 +4,25 @@
 
 | Field | Value |
 |---|---|
-| Document status | Manager 1.0.33 Fixture shortcuts and recent form |
-| Document revision | 1.63 |
-| Application version | 1.0.33 |
-| Date | 16 December 2026 |
+| Document status | Manager 1.0.34 Head-to-head game performance |
+| Document revision | 1.64 |
+| Application version | 1.0.34 |
+| Date | 18 December 2026 |
 | Target platforms | Android and Windows; mobile-first progressive web app (PWA) |
 | Deployment | GitHub Pages; offline after initial installation and asset caching |
 
 This document is the living technical and functional reference for the project. Update it as features are implemented, decisions change, defects are discovered and releases are prepared. Planned functionality must not be described as implemented until it has been built and tested.
+
+## 1.0.34 head-to-head game performance
+
+Matrix cells and selected opponents in character profiles show side-by-side
+game averages within the active match filters. Base telemetry supplies primary
+damage, prevention and Health changes. Detailed telemetry supplies total
+attributed damage to the opponent. Status data uses known grant records and
+reason-specific deliberate removals, split by the holder of the status. Each
+metric uses its own covered-game count, including recorded zeroes. Excluded
+telemetry and games without a packet contribute to the record only. Comparisons
+are derived from stored games in completed matches.
 
 ## 1.0.33 fixture shortcuts and recent form
 

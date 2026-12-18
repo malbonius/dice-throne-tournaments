@@ -175,6 +175,18 @@ header{border-bottom-color:#795035;padding-top:8px;padding-bottom:8px;min-height
 .stats-subpage label,.stats-route-content>section>label{margin-top:9px}
 .stats-notes{margin-top:12px;border-top:1px solid var(--line);color:var(--muted);font-size:.83rem}
 .stats-notes summary{font-size:.85rem}
+.stats-matchup-performance {
+  margin: 14px 0;
+  padding: 12px 0;
+  border-block: 1px solid var(--line);
+}
+.stats-matchup-performance h3 { margin: 0 0 5px; }
+.stats-matchup-performance h4 { margin: 14px 0 5px; }
+.stats-matchup-table { table-layout: fixed; white-space: normal; }
+.stats-matchup-table th:first-child { width: 46%; text-align: left; }
+.stats-matchup-table th, .stats-matchup-table td { padding-inline: 5px; overflow-wrap: break-word; }
+.stats-matchup-table td { font-variant-numeric: tabular-nums; }
+.stats-matchup-table small { color: var(--muted); }
 .stats-ranking{display:grid;gap:8px;margin:10px 0}
 .stats-rank-row{border-bottom:1px solid var(--line);padding:6px 0 10px;min-width:0}
 .stats-rank-head{display:flex;align-items:center;gap:7px;margin-bottom:5px;font-variant-numeric:tabular-nums}
