@@ -20,7 +20,20 @@ export const average=m=>m.count?m.sum/m.count:null;
 export const winRate=r=>r.played?r.wins/r.played:null;
 export const scoreRate=r=>r.played?(r.wins+r.draws/2)/r.played:null;
 function count(r,result){r.played++;r[result]++;}
-function fresh(id){return {id,...record(),games:record(),first:record(),second:record(),byOpponent:new Map(),byOpponentGames:new Map(),bySet:new Map(),byFormat:new Map(),expectedScore:metric(),actualScore:metric(),healthSamples:[],gameSamples:[],telemetry:telemetryMetrics(),telemetryGames:0,events:newEventStats(),mechanics:newMechanicStats(),forms:newFormStats(),defences:newDefenceStats(),removals:newRemovalStats(),diceFaces:[0,0,0,0,0,0],defensiveFaces:[0,0,0,0,0,0],activationAttempts:[0,0,0,0],telemetryByResult:{wins:telemetryMetrics(),losses:telemetryMetrics(),draws:telemetryMetrics()},healthTrajectories:[],abilityPerformance:newAbilityStats(),abilityBreakdown:new Map(),abilityBreakdownByResult:{wins:new Map(),losses:new Map(),draws:new Map()},winningHealth:metric(),...gameMetrics(),gameMetricsByResult:{wins:gameMetrics(),losses:gameMetrics()},opponentRating:metric(),recent:[],streak:0,longestWinStreak:0,rating:ELO_START,ratedPlayed:0,ratingHistory:[]};}
+const newStreaks=()=>({streak:0,drawStreak:0,unbeatenStreak:0,winlessStreak:0,longestWinStreak:0});
+function updateStreaks(streaks,result){
+ streaks.streak=result==='wins'?Math.max(0,streaks.streak)+1:result==='losses'?Math.min(0,streaks.streak)-1:0;
+ streaks.drawStreak=result==='draws'?streaks.drawStreak+1:0;
+ streaks.unbeatenStreak=result==='losses'?0:streaks.unbeatenStreak+1;
+ streaks.winlessStreak=result==='wins'?0:streaks.winlessStreak+1;
+ streaks.longestWinStreak=Math.max(streaks.longestWinStreak,streaks.streak);
+}
+export function streakLabel({streak,drawStreak}){
+ if(drawStreak)return `${drawStreak}D`;
+ if(streak)return `${Math.abs(streak)}${streak>0?'W':'L'}`;
+ return '—';
+}
+function fresh(id){return {id,...record(),games:record(),first:record(),second:record(),byOpponent:new Map(),byOpponentGames:new Map(),bySet:new Map(),byFormat:new Map(),expectedScore:metric(),actualScore:metric(),healthSamples:[],gameSamples:[],telemetry:telemetryMetrics(),telemetryGames:0,events:newEventStats(),mechanics:newMechanicStats(),forms:newFormStats(),defences:newDefenceStats(),removals:newRemovalStats(),diceFaces:[0,0,0,0,0,0],defensiveFaces:[0,0,0,0,0,0],activationAttempts:[0,0,0,0],telemetryByResult:{wins:telemetryMetrics(),losses:telemetryMetrics(),draws:telemetryMetrics()},healthTrajectories:[],abilityPerformance:newAbilityStats(),abilityBreakdown:new Map(),abilityBreakdownByResult:{wins:new Map(),losses:new Map(),draws:new Map()},winningHealth:metric(),...gameMetrics(),gameMetricsByResult:{wins:gameMetrics(),losses:gameMetrics()},opponentRating:metric(),recent:[],...newStreaks(),gameStreaks:newStreaks(),rating:ELO_START,ratedPlayed:0,ratingHistory:[]};}
 export function completionDate(m){return m.games.reduce((max,g)=>Math.max(max,Date.parse(g.playedAt)), -Infinity);}
 // Calendar filters use local dates; the end date is inclusive.
 export function localDay(timestamp){const d=new Date(timestamp);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
@@ -46,19 +59,14 @@ export const coverage=r=>r.byOpponent.size/(heroes.length-1);
 export const initiativeGap=r=>r.first.played&&r.second.played?winRate(r.first)-winRate(r.second):null;
 export function rollingForm(r,n=10){return r.recent.map((e,i)=>{const slice=r.recent.slice(Math.max(0,i-n+1),i+1);return {...e,count:slice.length,winRate:slice.filter(d=>d.result==='wins').length/slice.length};});}
 export function recentStreaks(rows){
- const wins=[],losses=[];
- for(const r of rows.values()){
-  if(!r.streak)continue;
-  const length=Math.abs(r.streak), streak=r.recent.slice(-length);
-  const opponentElo=streak.reduce((sum,m)=>sum+m.opponentElo,0)/length;
-  (r.streak>0?wins:losses).push({id:r.id,length,opponentElo});
- }
- const byLength=(a,b)=>b.length-a.length;
- const byName=(a,b)=>heroById.get(a.id).name.localeCompare(heroById.get(b.id).name);
- return {
-  wins:wins.sort((a,b)=>byLength(a,b)||b.opponentElo-a.opponentElo||byName(a,b)).slice(0,3),
-  losses:losses.sort((a,b)=>byLength(a,b)||a.opponentElo-b.opponentElo||byName(a,b)).slice(0,3),
- };
+ const rank=(lengthOf,eloOrder=1)=>[...rows.values()].flatMap(r=>{
+  const length=lengthOf(r);
+  if(length<=0)return [];
+  const opponentElo=r.recent.slice(-length).reduce((sum,m)=>sum+m.opponentElo,0)/length;
+  return [{id:r.id,length,opponentElo}];
+ }).sort((a,b)=>b.length-a.length||eloOrder*(b.opponentElo-a.opponentElo)||heroById.get(a.id).name.localeCompare(heroById.get(b.id).name)).slice(0,3);
+ return {wins:rank(r=>r.streak),losses:rank(r=>-r.streak,-1),draws:rank(r=>r.drawStreak),
+  unbeaten:rank(r=>r.unbeatenStreak),winless:rank(r=>r.winlessStreak,-1)};
 }
 
 const matchupSummaryFields=['primaryDealt','prevented','hpLost','hpGained'];
@@ -87,7 +95,7 @@ export function calculateStatistics(matches,filters={},tournaments=[]){
  const rows=new Map(heroes.map(h=>[h.id,fresh(h.id)])), selected=completedMatches(matches,filters);
  const decoded=new WeakMap(),decodedMechanics=new WeakMap(),decodedRemovals=new WeakMap(),decodedForms=new WeakMap(),decodedDefences=new WeakMap(),decodedCardRolls=new WeakMap(),eloHistory=historicalElo(matches),formats=new Map(tournaments.flatMap(t=>t.stages.map(s=>[s.id,s.format])));
  for(const m of selected){const [a,b]=m.entrantIds.map(id=>rows.get(id)),outcome=seriesResult(m).outcome,date=completionDate(m);const expected=1/(1+10**((b.rating-a.rating)/400));const delta=ELO_K*((outcome==='draw'?.5:outcome===a.id?1:0)-expected);const ratings=[a.rating,b.rating], history=eloHistory.get(m.id);
-  for(const [i,r] of [a,b].entries()){const other=i?a:b,res=resultFor(outcome,r.id);count(r,res);count(bucket(r.byOpponent,other.id),res);count(bucket(r.bySet,heroById.get(other.id).setId),res);count(bucket(r.byFormat,m.context?(formats.get(m.context.stageId)??'Unknown tournament format'):'Standalone'),res);if(m.rated){add(r.expectedScore,history.expected[i]);add(r.actualScore,res==='wins'?1:res==='draws'?.5:0);}r.recent.push({matchId:m.id,opponentId:other.id,opponentElo:history.before[1-i],result:res,date,scope:m.context?'tournament':'standalone',rated:m.rated});r.streak=res==='wins'?Math.max(0,r.streak)+1:res==='losses'?Math.min(0,r.streak)-1:0;r.longestWinStreak=Math.max(r.longestWinStreak,r.streak);
+  for(const [i,r] of [a,b].entries()){const other=i?a:b,res=resultFor(outcome,r.id);count(r,res);count(bucket(r.byOpponent,other.id),res);count(bucket(r.bySet,heroById.get(other.id).setId),res);count(bucket(r.byFormat,m.context?(formats.get(m.context.stageId)??'Unknown tournament format'):'Standalone'),res);if(m.rated){add(r.expectedScore,history.expected[i]);add(r.actualScore,res==='wins'?1:res==='draws'?.5:0);}r.recent.push({matchId:m.id,opponentId:other.id,opponentElo:history.before[1-i],result:res,date,scope:m.context?'tournament':'standalone',rated:m.rated});updateStreaks(r,res);
    if(m.rated){add(r.opponentRating,ratings[1-i]);r.rating+=i?-delta:delta;r.ratedPlayed++;r.ratingHistory.push({matchId:m.id,date,opponentId:other.id,rating:r.rating,change:i?-delta:delta});}
    for(const [gameIndex,g] of m.games.entries()){
     const gr=resultFor(g.outcome,r.id);
@@ -143,6 +151,10 @@ export function calculateStatistics(matches,filters={},tournaments=[]){
     }
    }
   }
+ }
+ // Games from overlapping series can interleave by date even when the series finish in order.
+ for(const r of rows.values()){
+  for(const game of [...r.gameSamples].sort((a,b)=>a.date-b.date))updateStreaks(r.gameStreaks,game.result);
  }
  return {rows,selected};
 }

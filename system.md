@@ -4,14 +4,29 @@
 
 | Field | Value |
 |---|---|
-| Document status | Manager 1.0.37 Statistics table alignment |
-| Document revision | 1.67 |
-| Application version | 1.0.37 |
+| Document status | Manager 1.0.38 Match-up initiative and streaks |
+| Document revision | 1.68 |
+| Application version | 1.0.38 |
 | Date | 19 December 2026 |
 | Target platforms | Android and Windows; mobile-first progressive web app (PWA) |
 | Deployment | GitHub Pages; offline after initial installation and asset caching |
 
 This document is the living technical and functional reference for the project. Update it as features are implemented, decisions change, defects are discovered and releases are prepared. Planned functionality must not be described as implemented until it has been built and tested.
+
+## 1.0.38 match-up initiative and streaks
+
+Matrix initiative cells show the row character’s first-versus-second win-rate
+gap in percentage points when both positions are represented. A single known
+position supplies its own labelled win rate. Initiative cell details show the
+starter-specific records and coverage. Full game performance is available from
+character Match-ups and from the head-to-head subject in Compare characters.
+
+Current match streaks distinguish consecutive wins, losses and draws. An
+unbeaten run counts wins and draws and a winless run counts losses and draws.
+Recent form ranks these match streaks using historical opponent Elo for ties.
+Profiles also show streaks for individual games ordered by play time within the
+selected completed matches. CSV exports include the starter groups and the
+expanded match and game streak figures.
 
 ## 1.0.37 statistics table alignment
 

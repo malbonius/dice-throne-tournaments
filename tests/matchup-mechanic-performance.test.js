@@ -5,6 +5,7 @@ import {newMatch,blankGame,withGames} from '../src/matches.js';
 import {commitResult} from '../src/result-import.js';
 import {calculateStatistics} from '../src/statistics.js';
 import {statsController} from '../src/statistics-ui.js';
+import {exportCSV} from '../src/csv.js';
 import {mechanicPerformanceRows,mechanicPerformanceKey,mechanicResult,rowKey} from '../src/mechanic-statistics.js';
 import {sameRecords} from '../src/storage.js';
 const b=globalThis.DTBridge,storage={getItem:()=>null};
@@ -81,16 +82,22 @@ test('pair performance uses individual games with per-metric coverage and keeps 
  assert.equal(casual.removals,undefined);
 });
 
-test('matrix and character match-ups show pair-specific numbers and keep the existing record for manual games',()=>{
+test('matrix opens the exact record and links to game performance in character match-ups and comparison',()=>{
  const u=controller(matchupFixture());
  u.click('global-page','matrix');u.click('pair','rogue|storm');
  assert.match(u.html(),/Rogue vs Storm: 2 wins, 0 losses, 0 draws/);
+ assert.doesNotMatch(u.html(),/class="stats-matchup-performance"/);
+ assert.match(u.html(),/data-stats-action="pair-profile" data-id="rogue\|storm"/);
+ u.click('pair-profile','rogue|storm');
+ assert.match(u.html(),/X-Men · Match-ups/);
+ assert.match(u.html(),/<option value="storm" selected>Storm<\/option>/);
  assert.match(u.html(),/Rogue vs Storm · game performance/);
  assert.match(u.html(),/Attributed damage dealt<\/th><td>34\.0<small>n=1<\/small><\/td><td>10\.0/);
  assert.match(u.html(),/Primary damage dealt<\/th><td>25\.0<small>n=2<\/small><\/td><td>19\.0/);
  assert.match(u.html(),/Known status stacks inflicted<\/th><td>3\.0<small>3 total · n=1/);
  assert.match(u.html(),/Own status stacks removed<\/th><td>2\.0<small>2 total · n=1<\/small><\/td><td>0\.0/);
  assert.match(u.html(),/Breakdown by status · totals/);
+ u.click('back');assert.match(u.html(),/Rogue vs Storm: 2 wins/);assert.doesNotMatch(u.html(),/class="stats-matchup-performance"/);
  u.ctl.open('storm');u.click('profile-tab','matchups');u.change('headOpponent','rogue');
  assert.match(u.html(),/Storm vs Rogue · game performance/);
  assert.match(u.html(),/Primary damage dealt<\/th><td>19\.0<small>n=2<\/small><\/td><td>25\.0/);
@@ -101,6 +108,48 @@ test('matrix and character match-ups show pair-specific numbers and keep the exi
  u.change('rating','casual');u.change('headOpponent','storm');
  assert.match(u.html(),/Primary damage dealt<\/th><td>20\.0<small>n=1<\/small><\/td><td>28\.0/);
  assert.doesNotMatch(u.html(),/Attributed damage dealt<\/th>|Status activity/);
+ u.click('global-page','compare');u.change('compare0','rogue');u.change('compare1','storm');
+ u.change('compareGroup','matchups');
+ assert.match(u.html(),/Rogue vs Storm · game performance/);
+ assert.match(u.html(),/Primary damage dealt<\/th><td>20\.0<small>n=1<\/small><\/td><td>28\.0/);
+ assert.doesNotMatch(u.html(),/data-stats-field="comparePair"/);
+ u.change('compare2','paladin');u.change('comparePair','rogue|paladin');
+ assert.match(u.html(),/data-stats-field="comparePair"/);
+ assert.match(u.html(),/Rogue vs Paladin · game performance/);
+ assert.match(u.html(),/No completed games between these characters/);
+ u.change('rating','all');assert.match(u.html(),/No combat or status tracking is available/);
+ u.change('compare0','storm');u.change('compare2','');
+ assert.match(u.html(),/Choose two distinct characters/);
+});
+
+test('matrix initiative distinguishes a gap, a single observed position and missing starters',()=>{
+ const data=empty(),hero='rogue';
+ function record(opponent,starterId,outcome){
+  data.matches.push(withGames(newMatch({entrantIds:[hero,opponent],allowDraw:true}),[
+   {...blankGame(starterId),outcome,playedAt:'2026-12-15T12:00:00Z'}
+  ]));
+ }
+ record('storm',hero,hero);
+ record('storm','storm','draw');
+ record('storm',null,hero);
+ record('monk',hero,'monk');
+ record('paladin',null,hero);
+ record('thor',hero,hero);
+ record('thor','thor',hero);
+ const u=controller(data);u.click('global-page','matrix');u.change('matrixMetric','initiative');
+ const cell=(a,b)=>u.html().match(new RegExp(`data-id="${a}\\|${b}" aria-label="[^"]+">([^<]+)<small>([^<]+)<`))?.slice(1);
+ assert.deepEqual(cell(hero,'storm'),['+100.0 pp','n=2']);
+ assert.deepEqual(cell('storm',hero),['0.0 pp','n=2']);
+ assert.deepEqual(cell(hero,'monk'),['0.0%','Starts first · n=1']);
+ assert.deepEqual(cell('monk',hero),['100.0%','Starts second · n=1']);
+ assert.deepEqual(cell(hero,'paladin'),['—','Starter unknown · n=0']);
+ assert.deepEqual(cell(hero,'thor'),['0.0 pp','n=2']);
+ u.click('pair','rogue|storm');
+ assert.match(u.html(),/First − second win rate: \+100\.0 pp\. 2 of 3 games have a recorded starter/);
+ assert.match(u.html(),/Starts second<\/th><td>1<\/td><td>0<\/td><td>0<\/td><td>1<\/td><td>0\.0%/);
+ assert.doesNotMatch(u.html(),/class="stats-matchup-performance"/);
+ const [,row]=exportCSV(data,'matchups',{heroIds:[hero],opponentIds:['storm']}).trim().split('\r\n');
+ assert.deepEqual(row.split(',').slice(-5),['1','100','1','0','1']);
 });
 
 function mechanicsFixture(){

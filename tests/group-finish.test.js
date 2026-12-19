@@ -64,10 +64,12 @@ test('normalised group finish is retroactive, equally weighted, and ignores unfi
  controller.open(ids.at(-1));achievements();
  assert.match(controller.render(),/—<\/div><small>Average group finish<\/small>/);
  const [header,row,missing]=exportCSV(loaded,'statistics',{heroIds:[third,ids.at(-1)]}).trim().split('\r\n').map(line=>line.split(','));
- assert.deepEqual(header.slice(-2),['All-time average group finish (%)','All-time completed group samples']);
- close(Number(row.at(-2)),expected);
- assert.equal(row.at(-1),'2');
- assert.deepEqual(missing.slice(-2),['','0']);
+ const finishColumn=header.indexOf('All-time average group finish (%)')-header.length;
+ const sampleColumn=header.indexOf('All-time completed group samples')-header.length;
+ close(Number(row.at(finishColumn)),expected);
+ assert.equal(row.at(sampleColumn),'2');
+ assert.equal(missing.at(finishColumn),'');
+ assert.equal(missing.at(sampleColumn),'0');
  assert.deepEqual(loaded,before);
 });
 test('normalised group finish respects existing shared ranks, including knockout stages',()=>{

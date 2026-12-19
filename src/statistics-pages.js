@@ -71,7 +71,7 @@ function list(items,state,{label='Items',action='detail',searchable=true}={}){
 const dashboardEntry=(key,label,desc,icon)=>({key,label,desc,icon});
 export const globalSections=[
  dashboardEntry('overview','Overview','Records, coverage and trends','◫'),dashboardEntry('characters','Character profiles','Browse all 45 heroes','▤'),
- dashboardEntry('rankings','Rankings & Elo','Performance rankings','▥'),dashboardEntry('recent','Recent form','Current winning and losing streaks','↻'),dashboardEntry('compare','Compare characters','Up to four heroes','⇄'),
+ dashboardEntry('rankings','Rankings & Elo','Performance rankings','▥'),dashboardEntry('recent','Recent form','Current match streaks','↻'),dashboardEntry('compare','Compare characters','Up to four heroes','⇄'),
  dashboardEntry('matrix','Match-up matrix','Head-to-head records','▦'),dashboardEntry('combat','Combat & sources','Damage, healing, prevention','+'),
  dashboardEntry('status','Status effects','Own, inflicted and received','◈'),dashboardEntry('abilities','Ability performance','Compare offensive, defensive and Ultimate abilities','◇'),
  dashboardEntry('cards','Cards','Card usage and outcomes','▧'),dashboardEntry('dice','Dice','Natural rolls and changes','⚄'),
@@ -477,15 +477,17 @@ function globalResource(stats,state,type){
  return `<h2>${dice?'Dice':'Combat Points'}</h2>${select(dice?'diceMetric':'cpMetric','Compare metric',metrics,key)}${unitControl(state)}${resultControl(state)}${characterSelection(state)}${ranking(rows,state,unit)}`;
 }
 function recentForm(stats){
- const {wins,losses}=recentStreaks(stats.rows);
- const section=(rows,side)=>`<section><h3>${side==='win'?'Top 3 · win streaks':'Bottom 3 · loss streaks'}</h3>
+ const {wins,losses,draws,unbeaten,winless}=recentStreaks(stats.rows);
+ const section=(rows,heading,emptyMessage,suffix='')=>`<section><h3>${heading}</h3>
    ${rows.length?`<div class="stats-ranking">${rows.map((r,i)=>`<button type="button" class="stats-ranking-card" data-stats-action="hero" data-id="${esc(r.id)}">
      <span class="stats-rank-position">${i+1}</span>${portrait(r.id,'medium')}
      <span class="stats-list-main"><strong>${esc(name(r.id))}</strong><small>Avg opponent Elo ${fmt(r.opponentElo)}</small></span>
-     <span class="stats-ranking-result"><strong>${r.length}</strong><small>${side}${r.length===1?'':'s'}</small></span>
-   </button>`).join('')}</div>`:empty(`No current ${side} streaks in this selection.`)}</section>`;
- return `<h2>Recent form</h2><p class="muted">Current streaks in the selected completed matches. A draw ends a streak. Ties favour wins against stronger opponents and losses against weaker opponents, using average pre-match Elo.</p>
-   <div class="stats-streaks">${section(wins,'win')}${section(losses,'loss')}</div>`;
+     <span class="stats-ranking-result"><strong>${r.length}${suffix}</strong>${suffix?'':`<small>${r.length===1?'match':'matches'}</small>`}</span>
+   </button>`).join('')}</div>`:empty(emptyMessage)}</section>`;
+ return `<h2>Recent form</h2><p class="muted">Current streaks in the selected completed matches. Ties favour stronger opposition for win, draw and unbeaten runs, and weaker opposition for loss and winless runs, using average pre-match Elo.</p>
+   <div class="stats-streaks">${section(wins,'Top 3 · win streaks','No current win streaks.','W')}${section(losses,'Bottom 3 · loss streaks','No current loss streaks.','L')}${section(draws,'Top 3 · draw streaks','No current draw streaks.','D')}</div>
+   <details class="stats-notes"><summary>Unbeaten and winless runs</summary><p class="muted">Unbeaten runs count wins and draws. Winless runs count losses and draws.</p>
+   <div class="stats-streaks">${section(unbeaten,'Top 3 · unbeaten runs','No current unbeaten runs.')}${section(winless,'Top 3 · winless runs','No current winless runs.')}</div></details>`;
 }
 export function globalSubject(stats,ach,state){
  if(state.tab==='characters'||state.tab==='history')return `<h2>${state.tab==='history'?'Choose a character for game history':'Character profiles'}</h2>${characterList(stats,state,state.tab==='history')}`;
