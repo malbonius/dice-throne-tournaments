@@ -4,14 +4,19 @@
 
 | Field | Value |
 |---|---|
-| Document status | Manager 1.0.36 Character tile widths |
-| Document revision | 1.66 |
-| Application version | 1.0.36 |
-| Date | 18 December 2026 |
+| Document status | Manager 1.0.37 Statistics table alignment |
+| Document revision | 1.67 |
+| Application version | 1.0.37 |
+| Date | 19 December 2026 |
 | Target platforms | Android and Windows; mobile-first progressive web app (PWA) |
 | Deployment | GitHub Pages; offline after initial installation and asset caching |
 
 This document is the living technical and functional reference for the project. Update it as features are implemented, decisions change, defects are discovered and releases are prepared. Planned functionality must not be described as implemented until it has been built and tested.
+
+## 1.0.37 statistics table alignment
+
+Statistics tables and the match-up matrix left-align the first column heading
+and row labels. Buttons in the first column sit flush with the cell’s text inset.
 
 ## 1.0.36 character tile widths
 
