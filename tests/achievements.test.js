@@ -6,8 +6,10 @@ import {commitResult} from '../src/result-import.js';
 import {calculateStatistics} from '../src/statistics.js';
 import {calculateAchievements} from '../src/achievements.js';
 import {statsController} from '../src/statistics-ui.js';
+import {achievementsView} from '../src/statistics-pages.js';
 
 const hero='barbarian';
+const holder=(records,key,id=hero)=>records.get(key)?.holders.get(id);
 const bridge=globalThis.DTBridge;
 const player=(drawn=0,cpGained=0)=>({
  ...Object.fromEntries(bridge.telemetryFields.map(key=>[key,0])),drawn,cpGained,
@@ -45,17 +47,17 @@ test('career records honour filters, completed series and best/worst match-up ti
  const value=key=>records.get(key)?.value;
  assert.deepEqual(['wins','losses','unbeaten','winless'].map(value),[2,2,3,3]);
  assert.deepEqual(['winningHealth','losingHealth','fastestWin','fastestLoss','longestGame','longestMatch'].map(value),[34,35,4,3,10,13]);
- assert.equal(records.get('losingHealth').opponentId,'moon-elf');
+ assert.equal(holder(records,'losingHealth').opponentId,'moon-elf');
  assert.deepEqual(['drawn','cpGained','turnDamage','prevention','returned'].map(value),[14,16,18,7,4]);
- assert.equal(records.get('turnDamage').matchId,series.id);
- assert.equal(records.get('turnDamage').turn,3);
- assert.equal(records.get('turnDamage').gameNumber,1);
- assert.equal(records.get('bestOpponent').opponentId,'ninja');
+ assert.equal(holder(records,'turnDamage').matchId,series.id);
+ assert.equal(holder(records,'turnDamage').turn,3);
+ assert.equal(holder(records,'turnDamage').gameNumber,1);
+ assert.deepEqual([...records.get('bestOpponent').holders.keys()],['barbarian:ninja']);
  const rated=calculateAchievements(calculateStatistics(data.matches,{rating:'rated'}),hero);
- assert.equal(rated.get('worstOpponent').opponentId,'moon-elf');
+ assert.deepEqual([...rated.get('worstOpponent').holders.keys()],['barbarian:moon-elf']);
  assert.equal(rated.get('fastestLoss').value,4);
  const global=calculateAchievements(stats);
- assert.equal(global.get('winningHealth').heroId,'moon-elf');
+ assert.deepEqual([...global.get('winningHealth').holders.keys()],['moon-elf']);
  assert.equal(global.get('winningHealth').value,35);
  assert.equal(global.get('bestOpponent').value,2);
  assert.equal(global.has('losingHealth'),false);
@@ -91,14 +93,14 @@ test('healing and status records combine tracked games and omit missing, exclude
  const records=calculateAchievements(stats,hero);
  for(const [key,value] of [['tokensInflicted',3],['tokensGained',3],['healing',11],['turnHealing',4]]){
   assert.equal(records.get(key)?.value,value,key);
-  assert.equal(records.get(key)?.matchId,series.id,key);
+  assert.equal(holder(records,key)?.matchId,series.id,key);
  }
- assert.equal(records.get('turnHealing').gameNumber,1);
- assert.equal(records.get('turnHealing').turn,3);
+ assert.equal(holder(records,'turnHealing').gameNumber,1);
+ assert.equal(holder(records,'turnHealing').turn,3);
  assert.equal(records.has('drawn'),false);
  assert.equal(records.has('cpGained'),false);
  const overall=calculateAchievements(stats);
- assert.equal(overall.get('tokensGained').heroId,'monk');
+ assert.deepEqual([...overall.get('tokensGained').holders.keys()],['monk']);
  assert.equal(overall.get('tokensGained').value,4);
  assert.equal(overall.get('healing').value,11);
  const opponent=calculateAchievements(stats,'monk');
@@ -113,10 +115,46 @@ test('opponent Health in a loss follows the winner in either seat and skips unre
  add(data,'monk',[game('monk',19,{health:[2,12]})]);
  const loss=withGames(newMatch({entrantIds:['ninja',hero]}),[game('ninja',20,{health:[42,null]})]);
  data.matches.push(loss);
- const record=calculateAchievements(calculateStatistics(data.matches),hero).get('losingHealth');
- assert.equal(record.value,42);
- assert.equal(record.opponentId,'ninja');
- assert.equal(record.matchId,loss.id);
+ const records=calculateAchievements(calculateStatistics(data.matches),hero);
+ assert.equal(records.get('losingHealth').value,42);
+ assert.equal(holder(records,'losingHealth').opponentId,'ninja');
+ assert.equal(holder(records,'losingHealth').matchId,loss.id);
+});
+
+test('equal game records share one score and show the latest source for each character',()=>{
+ const data=empty();
+ const tracked=(turns,second=peaks.players[1].turnDamage)=>({turns,telemetry:summary(0,0),
+  telemetryAchievementPeaks:{...peaks,players:[peaks.players[0],{...peaks.players[1],turnDamage:second}]}});
+ add(data,'monk',[game(hero,9,tracked(8))]);
+ const tied=add(data,'ninja',[game('ninja',10,tracked(7,[18,5]))]);
+ const latest=add(data,'moon-elf',[game(hero,11,tracked(6))]);
+ const stats=calculateStatistics(validateBackup(data).matches);
+ const records=calculateAchievements(stats);
+ assert.equal(records.get('turnDamage').value,18);
+ assert.deepEqual([...records.get('turnDamage').holders.keys()].sort(),[hero,'ninja']);
+ assert.equal(holder(records,'turnDamage').matchId,latest.id);
+ assert.equal(holder(records,'turnDamage','ninja').matchId,tied.id);
+ assert.equal(holder(records,'turnDamage','ninja').turn,5);
+ assert.deepEqual([...records.get('longestGame').holders.keys()].sort(),[hero,'monk']);
+ const row=achievementsView(stats).match(/<div><dt>Most damage in one turn<\/dt>([\s\S]*?)<\/div>/)[1];
+ assert.match(row,/18 damage[^]*Shared record[^]*Barbarian vs Moon Elf[^]*Turn 3[^]*Ninja vs Barbarian[^]*Turn 5/);
+ assert.deepEqual([...row.matchAll(/data-stats-action="open-match" data-id="([^"]+)"/g)].map(([,id])=>id),[latest.id,tied.id]);
+ assert.equal(calculateAchievements(stats,'ninja').get('turnDamage').holders.size,1);
+
+ add(data,'monk',[game('monk',12,tracked(7,[19,4]))]);
+ const improved=calculateAchievements(calculateStatistics(data.matches)).get('turnDamage');
+ assert.equal(improved.value,19);
+ assert.deepEqual([...improved.holders.keys()],['monk']);
+});
+
+test('match-ups share a record when wins and Health differential both tie',()=>{
+ const data=empty();
+ add(data,'monk',[game(hero,10,{health:[25,0]})]);
+ add(data,'ninja',[game(hero,11,{health:[25,0]})]);
+ add(data,'moon-elf',[game(hero,12,{health:[20,0]})]);
+ const record=calculateAchievements(calculateStatistics(data.matches),hero).get('bestOpponent');
+ assert.equal(record.value,1);
+ assert.deepEqual([...record.holders.values()].map(item=>item.opponentId),['monk','ninja']);
 });
 
 test('bridge import and backup preserve peaks, records link to the match, and Performance has one streak block',()=>{
