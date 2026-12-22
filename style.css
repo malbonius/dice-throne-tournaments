@@ -309,3 +309,30 @@ body:has(.stats-overlay){overflow:hidden}
 .tournament-options[open]>.row,.tournament-stages[open]>.row{margin-top:.65rem}
 .stats-streaks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:.75rem}
 .stats-streaks h3{margin:.45rem 0 0}
+
+.stats-achievement-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 12px;
+  align-items: start;
+}
+.stats-achievement-group { min-width: 0; }
+.stats-achievement-list { margin: 0; }
+.stats-achievement-list > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  gap: 4px 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.stats-achievement-list > div:last-child { border-bottom: 0; }
+.stats-achievement-list dd { margin: 0; }
+.stats-achievement-list .stats-achievement-value {
+  color: var(--gold);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.stats-achievement-source { grid-column: 1 / -1; }
+.stats-achievement-source small { display: block; overflow-wrap: anywhere; }
+.stats-achievement-source button { margin-top: 6px; }

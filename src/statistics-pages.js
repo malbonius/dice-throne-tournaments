@@ -7,6 +7,7 @@ import {removalMetrics,removalResult} from './removal-statistics.js';
 import {heroes,heroById,sets} from './catalogue.js';
 import {portrait} from './portraits.js';
 import {average,winRate,recentStreaks} from './statistics.js';
+import {achievementGroups,calculateAchievements} from './achievements.js';
 import {CARD_KINDS,CP_KINDS,DICE_KINDS,DETAIL_FIELDS} from './event-statistics.js';
 import {mechanicPerformanceMetrics,mechanicPerformanceRows,mechanicPerformanceKey,mechanicCategories,mechanicMetrics,mechanicResult,sourceComparison,mechanicUtilisation,rowKey,mechanicMetricCoverage,mechanicMetricGames,heroMechanicEntries,auditedTokenMetric,mechanicMetricAmount,reductionMetric,reductionEffect} from './mechanic-statistics.js';
 import {statusDirections,statusDirectionLabel,knownReceivedMetric,statusKey,isArmourEffect,armourNames} from './status-statistics.js';
@@ -71,7 +72,7 @@ function list(items,state,{label='Items',action='detail',searchable=true}={}){
 const dashboardEntry=(key,label,desc,icon)=>({key,label,desc,icon});
 export const globalSections=[
  dashboardEntry('overview','Overview','Records, coverage and trends','◫'),dashboardEntry('characters','Character profiles','Browse all 45 heroes','▤'),
- dashboardEntry('rankings','Rankings & Elo','Performance rankings','▥'),dashboardEntry('recent','Recent form','Current match streaks','↻'),dashboardEntry('compare','Compare characters','Up to four heroes','⇄'),
+ dashboardEntry('rankings','Rankings & Elo','Performance rankings','▥'),dashboardEntry('recent','Recent form','Current match streaks','↻'),dashboardEntry('records','Achievements','Match and game records','☆'),dashboardEntry('compare','Compare characters','Up to four heroes','⇄'),
  dashboardEntry('matrix','Match-up matrix','Head-to-head records','▦'),dashboardEntry('combat','Combat & sources','Damage, healing, prevention','+'),
  dashboardEntry('status','Status effects','Own, inflicted and received','◈'),dashboardEntry('abilities','Ability performance','Compare offensive, defensive and Ultimate abilities','◇'),
  dashboardEntry('cards','Cards','Card usage and outcomes','▧'),dashboardEntry('dice','Dice','Natural rolls and changes','⚄'),
@@ -79,7 +80,7 @@ export const globalSections=[
  dashboardEntry('achievements','Tournaments','Achievements and placements','☆'),dashboardEntry('history','Game history','Individual game records','≡')
 ];
 export const profileSections=[
- dashboardEntry('games','Performance','Results, averages and trends','◫'),dashboardEntry('elo','Elo','Rating history','▥'),
+ dashboardEntry('games','Performance','Results, averages and trends','◫'),dashboardEntry('records','Achievements','Personal bests and streaks','☆'),dashboardEntry('elo','Elo','Rating history','▥'),
  dashboardEntry('abilities','Abilities','Offensive and defensive effectiveness','◇'),dashboardEntry('combat','Combat','Damage, healing, prevention','+'),
  dashboardEntry('status','Status effects','Own and opponent effects','◈'),dashboardEntry('cards','Cards','Usage and outcomes','▧'),
  dashboardEntry('dice','Dice','Rolls and manipulation','⚄'),dashboardEntry('cp','Combat Points','Income and expenditure','CP'),
@@ -489,9 +490,37 @@ function recentForm(stats){
    <details class="stats-notes"><summary>Unbeaten and winless runs</summary><p class="muted">Unbeaten runs count wins and draws. Winless runs count losses and draws.</p>
    <div class="stats-streaks">${section(unbeaten,'Top 3 · unbeaten runs','No current unbeaten runs.')}${section(winless,'Top 3 · winless runs','No current winless runs.')}</div></details>`;
 }
+export function achievementsView(stats,heroId){
+ const records=calculateAchievements(stats,heroId);
+ const groupRows=definitions=>definitions.map(([key,label,unit])=>{
+  const record=records.get(key);
+  if(!record)return `<div><dt>${esc(label)}</dt><dd class="muted" aria-label="No recorded result">—</dd></div>`;
+  const {heroId:holder,opponentId,matchId,date,startDate,gameNumber,turn,value,record:matchup,differential}=record;
+  const subject=opponentId?(heroId?`vs ${name(opponentId)}`:`${name(holder)} vs ${name(opponentId)}`):heroId?'':name(holder);
+  const period=startDate!=null&&day(startDate)!==day(date)?`${day(startDate)} – ${day(date)}`:date!=null?day(date):'';
+  const source=[subject,period,gameNumber?`Game ${gameNumber}`:'',turn?`Turn ${turn}`:''].filter(Boolean).join(' · ');
+  const matchupRecord=matchup?`${matchup.wins} W / ${matchup.losses} L / ${matchup.draws} D${differential===null?'':` · ${differential>0?'+':''}${fmt(differential)} avg Health differential`}`:'';
+  const units=value===1?({matches:'match',turns:'turn',cards:'card',wins:'win',losses:'loss'}[unit]??unit):unit;
+  const sourceBlock=source||matchupRecord||matchId?`<dd class="stats-achievement-source">
+   ${source?`<small class="muted">${esc(source)}</small>`:''}${matchupRecord?`<small>${esc(matchupRecord)}</small>`:''}
+   ${matchId?button('open-match','View match record',matchId):''}</dd>`:'';
+  return `<div><dt>${esc(label)}</dt><dd class="stats-achievement-value">${fmt(value)} ${units}</dd>${sourceBlock}</div>`;
+ }).join('');
+ return `<h2>Achievements</h2>${records.size?`<div class="stats-achievement-groups">${achievementGroups.map(([title,items])=>
+  `<section class="stats-comparison-card stats-achievement-group"><h3>${esc(title)}</h3><dl class="stats-achievement-list">${groupRows(items)}</dl></section>`).join('')}</div>`:
+  empty('No completed matches in this selection.')}
+  <details class="stats-notes"><summary>How records are counted</summary>
+   <p>Streaks use consecutive completed matches in this selection. Draws count towards runs without a loss or without a win.</p>
+   <p>Final Health and fastest results come from individual games. Match totals add every game of the series where that measure is recorded.</p>
+   <p>Best and worst match-ups rank by wins and losses respectively, then by average final Health differential across games with both values recorded.</p>
+   <p>Single-turn damage, prevention and return records use peak tracking from newly started tracked games. Damage records use resolved, credited damage against the opponent. A dash means no qualifying record is available.</p>
+  </details>`;
+}
+
 export function globalSubject(stats,ach,state){
  if(state.tab==='characters'||state.tab==='history')return `<h2>${state.tab==='history'?'Choose a character for game history':'Character profiles'}</h2>${characterList(stats,state,state.tab==='history')}`;
  if(state.tab==='recent')return recentForm(stats);
+ if(state.tab==='records')return achievementsView(stats);
  if(state.tab==='combat')return globalCombat(stats,state);
  if(state.tab==='status'||state.tab==='mechanics')return globalEffects(stats,state,state.tab==='status');
  if(state.tab==='cards')return globalCards(stats,state);

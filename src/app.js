@@ -38,7 +38,7 @@ const selectedTournamentIds=new Set();
 const clearTournamentSelection=()=>{manageTournaments=false;selectedTournamentIds.clear();};
 let csvMode="all",csvTournament="",csvType="matches",transferTournament="";
 const toggleId=(ids,id)=>ids.includes(id)?ids.filter(x=>x!==id):[...ids,id];
-let selectedGroup=null,preview=null,returnTournament=null,manageTournaments=false;
+let selectedGroup=null,preview=null,matchReturn=null,manageTournaments=false;
 let data=empty(),view='tournaments',selected=null,step=0,busy=false,ready=false,storageFailed=false,storageError='',pending=Promise.resolve();
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const btn=(action,text,cls='',attrs='')=>`<button data-action="${action}" class="${cls}" ${attrs}>${text}</button>`;
@@ -130,8 +130,26 @@ async function mergeBackupFile(file, includeCompleted){
  if(saved)alert(`Backup merged.\n\nStandalone matches added: ${report.standaloneMatches}\nCompleted tournaments added: ${report.tournaments}`);
 }
 
-const matchUI=matchController({root,getData:()=>data,getLatestData:async()=>{await pending;return load();},commit:(fn,options)=>change(fn,false,options),refresh:render,isActive:()=>view==='matches',onReturn:()=>{if(!returnTournament)return false;view='tournaments';selected=returnTournament.t;selectedGroup=returnTournament.g;selectedStage=returnTournament.s;returnTournament=null;render();return true;}});
-const statsUI=statsController({root,getData:()=>data,refresh:render,isActive:()=>view==='statistics'});
+function returnFromMatch(){
+ const origin=matchReturn;
+ if(!origin)return false;
+ matchReturn=null;
+ if(origin.statisticsScroll!==undefined){
+  view='statistics';
+  render();
+  window.scrollTo(0,origin.statisticsScroll);
+ }else{
+  view='tournaments';
+  selected=origin.t;
+  selectedGroup=origin.g;
+  selectedStage=origin.s;
+  render();
+ }
+ return true;
+}
+const matchUI=matchController({root,getData:()=>data,getLatestData:async()=>{await pending;return load();},commit:(fn,options)=>change(fn,false,options),refresh:render,isActive:()=>view==='matches',onReturn:returnFromMatch});
+const statsUI=statsController({root,getData:()=>data,refresh:render,isActive:()=>view==='statistics',
+ openMatch:id=>{const match=data.matches.find(m=>m.id===id);if(match)openFixture(match,{statisticsScroll:window.scrollY});}});
 bindTournamentPicker(root,picker=>picker==='statistics'?statsUI.tournaments():data.tournaments,(picker,id)=>{if(view==='settings'&&picker==='csv'){csvTournament=id;render();}else if(view==='settings'&&picker==='transfer'){transferTournament=id;render();}else if(view==='statistics'&&picker==='statistics'){statsUI.chooseTournament(id);render();}});
 const edit=(fn,redraw=true)=>{const id=selected;return change(d=>{const t=d.tournaments.find(x=>x.id===id);if(!t||!inSetup(t))throw Error('Only drafts can be edited.');const before=JSON.stringify([shownStage(t).format,shownStage(t).groups.map(g=>[g.id,g.entrantIds])]);if(t.status==='draft'){fn(t);syncFormat(t.stages[0]);}else{const s=shownStage(t),p=stageView(t,s);fn(p);syncFormat(p.stages[0]);t.stages[t.stages.findIndex(x=>x.id===s.id)]=p.stages[0];}const after=shownStage(t);if(before!==JSON.stringify([after.format,after.groups.map(g=>[g.id,g.entrantIds])]))delete after.advancePlan;t.updatedAt=now();},redraw);};
 const poolUI=entryPoolController({root,getData:()=>data,getTournament:current,refresh:render,
@@ -316,12 +334,12 @@ root.addEventListener('change',async e=>{const el=e.target;if(el.dataset.entryPo
   return;
  }
  const scroll=window.scrollY;await edit(t=>{const gs=t.stages[0].groups,r=t.stages[0].rules;if(el.id==='stage-format'){t.stages[0].autoGroups=false;setFormat(t.stages[0],value);if(value==='knockout'){const stage=t.stages[0];configureBracket(stage,t.entrantIds);if(['points','bonus'].includes(stage.qualification?.carry?.mode)){stage.qualification.carry={mode:'reset',bonus:0};delete stage.rules.startingPoints;}}}else if(el.id==='t-name')t.name=value;else if(el.dataset.hero)setEntrants(t,checked?[...t.entrantIds,el.dataset.hero]:t.entrantIds.filter(id=>id!==el.dataset.hero));else if(el.dataset.groupName){t.stages[0].autoGroups=false;gs.find(g=>g.id===el.dataset.groupName).name=value;}else if(el.dataset.rounds){const n=Number(value);if(!Number.isInteger(n)||n<1||n>45)throw Error('Enter 1–45 whole rounds.');t.stages[0].autoGroups=false;gs.find(g=>g.id===el.dataset.rounds).roundCount=n;}else if(el.dataset.assign)move(t,el.dataset.assign,value);else if(el.dataset.points){if(!value.trim()||!Number.isFinite(Number(value)))throw Error('Enter valid points.');r[el.dataset.points]=Number(value);}else if(el.id==='allow-draw')r.allowDraw=checked;else if(el.id==='stage-rated')r.rated=checked;else if(el.id==='bye-allocation')r.byeAllocation=value;else if(el.id==='cross-group')r.crossGroup=checked;else if(el.id==='series-format')r.bestOf=Number(value);else if(el.id==='opening-policy')setOpeningChoice(r,value);else if(el.id==='repeat-policy')r.repeat=value;else if(el.id==='tie-add'&&value&&!r.tiebreakers.includes(value))r.tiebreakers.push(value);},Boolean(el.dataset.hero||el.dataset.assign||['tie-add','repeat-policy','stage-format','opening-policy','cross-group','bye-allocation'].includes(el.id)));window.scrollTo(0,scroll);});
-document.querySelector('nav').addEventListener('click',async e=>{const b=e.target.closest('[data-nav]');if(!b)return;if(view==='matches'&&!matchUI.canLeave())return;await pending;if(view==='matches')matchUI.reset({resetList:true});view=b.dataset.nav;if(view==='statistics')statsUI.reset();selectedStage=null;resetQualification();clearTournamentSelection();tournamentLimit=RECORD_PAGE_SIZE;selected=null;selectedGroup=null;preview=null;returnTournament=null;render();window.scrollTo(0,0);});
+document.querySelector('nav').addEventListener('click',async e=>{const b=e.target.closest('[data-nav]');if(!b)return;if(view==='matches'&&!matchUI.canLeave())return;await pending;if(view==='matches')matchUI.reset({resetList:true});view=b.dataset.nav;if(view==='statistics')statsUI.reset();selectedStage=null;resetQualification();clearTournamentSelection();tournamentLimit=RECORD_PAGE_SIZE;selected=null;selectedGroup=null;preview=null;matchReturn=null;render();window.scrollTo(0,0);});
 try{data=await load();status.textContent='Saved locally';}catch(e){storageFailed=true;storageError=e.message||'Unable to read local data.';status.textContent='Storage error';console.error(e);}ready=true;
 const inbox=document.querySelector('#bridge-inbox');
 let incomingBusy=false;
 function clearBridgeHash(){history.replaceState(history.state,'',location.pathname+location.search);}
-function openFixture(m,origin=m.context?{t:m.context.tournamentId,g:m.context.groupId,s:m.context.stageId}:null){returnTournament=origin;view='matches';matchUI.open(m.id);render();window.scrollTo(0,0);}
+function openFixture(m,origin=m.context?{t:m.context.tournamentId,g:m.context.groupId,s:m.context.stageId}:null){matchReturn=origin;view='matches';matchUI.open(m.id,origin?.statisticsScroll!==undefined?'← Statistics':null);render();window.scrollTo(0,0);}
 function showReceipt(r,matchId,duplicate){
  const m=data.matches.find(x=>x.id===matchId);if(m)openFixture(m);
  const next=nextAction(data,m);
@@ -329,7 +347,7 @@ function showReceipt(r,matchId,duplicate){
  const label=id=>heroById.get(id)?.name??id;
  inbox.hidden=false;inbox.innerHTML=`<h2>${duplicate?'Result already processed':'Result recorded'}</h2><p>${duplicate?'No additional game or points were recorded.':'The result has been saved. Standings and statistics reflect the existing match rules.'}</p>${next.match?`<p>${esc(next.match.entrantIds.map(label).join(' vs '))}</p><button class="primary" data-next>${labels[next.kind]}</button>`:next.kind==='standalone'?`<a href="${esc(DTBridge.url(DTBridge.receipt(r.resultId),'ack'))}">Return to game to start another match</a>`:m?.context?`<button class="primary" data-overview>${labels[next.kind]??'View tournament'}</button>`:''}${m?.context&&next.match?'<button data-overview>Choose another fixture</button>':''}<p><a href="${esc(DTBridge.url(DTBridge.receipt(r.resultId),'ack'))}">Return to Dice Throne Offline and acknowledge result</a></p><button type="button" data-dismiss>Stay in Tournament Manager</button>`;
  const nextButton=inbox.querySelector('[data-next]');if(nextButton)nextButton.onclick=async()=>{if(incomingBusy)return;incomingBusy=true;nextButton.disabled=true;try{await pending;const fresh=await load();const target=fresh.matches.find(x=>x.id===next.match.id);const reason=DTBridge.eligibility(target,!!target&&fixtureEditable(fresh.tournaments,target));if(reason||JSON.stringify(target)!==JSON.stringify(next.match))throw Error('The next fixture has changed. Open it again from the tournament.');const ticket=DTBridge.makeTicket(target,crypto.randomUUID());ticket.ackResultId=r.resultId;DTBridge.remember(localStorage,ticket);location.assign(DTBridge.url(ticket,'launch'));}catch(e){alert(e.message);nextButton.disabled=false;}finally{incomingBusy=false;}};
- const overview=inbox.querySelector('[data-overview]');if(overview)overview.onclick=()=>{inbox.hidden=true;view='tournaments';selected=m.context.tournamentId;selectedStage=m.context.stageId;selectedGroup=['round','group'].includes(next.kind)?m.context.groupId:null;returnTournament=null;preview=null;resetQualification();render();window.scrollTo(0,0);};
+ const overview=inbox.querySelector('[data-overview]');if(overview)overview.onclick=()=>{inbox.hidden=true;view='tournaments';selected=m.context.tournamentId;selectedStage=m.context.stageId;selectedGroup=['round','group'].includes(next.kind)?m.context.groupId:null;matchReturn=null;preview=null;resetQualification();render();window.scrollTo(0,0);};
  inbox.querySelector('[data-dismiss]').onclick=()=>{inbox.hidden=true;};clearBridgeHash();
 }
 async function openBridgeReturn(filePacket=null){

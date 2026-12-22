@@ -1,4 +1,4 @@
-# Dice Throne Tournament Manager — 1.0.38
+# Dice Throne Tournament Manager — 1.0.39
 
 **Stable release:** RC1 accepted by the user; Dice Throne Offline 0.53.57 remains the compatible accepted game release. See `system.md` and `1.0-readiness-review.md` for the verification scope.
 
@@ -16,13 +16,17 @@ For updates from 0.7.2 onwards, release ZIPs are **changed-files-only patches**.
 
 Do not open `index.html` by double-clicking; the browser needs an HTTP(S) origin for ES modules, IndexedDB and service workers. For local testing, run `python -m http.server 8000` in the extracted directory and visit `http://localhost:8000`.
 
-## Latest update — 1.0.38 (Match-up initiative and streaks)
+## Latest update — 1.0.39 (Achievements and character comparison)
 
-Apply over 1.0.37.
+Apply over 1.0.38.
 
-- The match-up matrix shows the first-versus-second win-rate gap when both positions are recorded. With a single position, it shows the recorded win rate and position.
-- Open a match-up’s game comparison in a character profile or through **Compare characters → Head-to-head game performance**.
-- Recent form includes draw streaks and unbeaten and winless runs. Character profiles show these for matches and individual games.
+- Statistics and character profiles have an Achievements page with one record
+  per measure for the selected matches. Match-specific records link to the
+  original match.
+- Character Performance shows one block of current match streaks. The
+  head-to-head comparison uses the common side-by-side character cards.
+- Exact damage peaks are available for newly tracked games from Dice Throne
+  Offline 0.53.144. Historical results supply the other measures where recorded.
 
 ## Optional Google Drive backup
 
@@ -43,6 +47,7 @@ For detailed statistics changes and interpretation, see [STATISTICS-OVERHAUL.md]
 
 | Version | Summary |
 |---|---|
+| 1.0.38 | Added initiative gaps to the match-up matrix, pair performance views and expanded recent form. |
 | 1.0.37 | Left-aligned first-column headings and labels throughout Statistics. |
 | 1.0.36 | Kept character tile widths consistent on incomplete rows. |
 | 1.0.35 | Improved wrapping for long character names and used compact catalogue portraits on narrow screens. |

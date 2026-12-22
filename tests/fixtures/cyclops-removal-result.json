@@ -1,0 +1,203 @@
+{
+  "v": 1,
+  "type": "result",
+  "resultId": "removal-transfer-e2e",
+  "link": null,
+  "heroes": [
+    "barbarian",
+    "cyclops"
+  ],
+  "outcome": "barbarian",
+  "starterId": "barbarian",
+  "playedAt": "2026-12-14T23:21:41.728Z",
+  "startingHealth": [
+    50,
+    50
+  ],
+  "minutes": null,
+  "ultimates": [
+    0,
+    0
+  ],
+  "health": [
+    50,
+    0
+  ],
+  "cp": [
+    6,
+    10
+  ],
+  "turns": 1,
+  "testUsed": false,
+  "promo": false,
+  "gameVersion": "0.53.132",
+  "telemetry": {
+    "v": 1,
+    "players": [
+      {
+        "hpLost": 0,
+        "hpGained": 0,
+        "lowestHp": 50,
+        "prevented": 0,
+        "primaryDealt": 0,
+        "primaryReceived": 0,
+        "returnReceived": 0,
+        "sideReceived": 0,
+        "upkeepReceived": 0,
+        "drawn": 0,
+        "played": 2,
+        "sold": 0,
+        "cardCP": 4,
+        "cpGained": 0,
+        "cpLost": 4,
+        "cpSpent": 4,
+        "effectCP": 0,
+        "upgrades": 0,
+        "activationAttempts": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "defensiveFaces": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "turnsTaken": 1,
+        "defenceAttempts": 0,
+        "activated": 0,
+        "failed": 0,
+        "abilities": [],
+        "offensiveAttempts": 0,
+        "offensiveRerolls": 0,
+        "offensiveFaces": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "declared": 0,
+        "emptyRolls": 0
+      },
+      {
+        "hpLost": 50,
+        "hpGained": 0,
+        "lowestHp": 0,
+        "prevented": 0,
+        "primaryDealt": 0,
+        "primaryReceived": 0,
+        "returnReceived": 0,
+        "sideReceived": 0,
+        "upkeepReceived": 0,
+        "drawn": 0,
+        "played": 0,
+        "sold": 0,
+        "cardCP": 0,
+        "cpGained": 0,
+        "cpLost": 0,
+        "cpSpent": 0,
+        "effectCP": 0,
+        "upgrades": 0,
+        "activationAttempts": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "defensiveFaces": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "turnsTaken": 0,
+        "defenceAttempts": 0,
+        "activated": 0,
+        "failed": 0,
+        "abilities": [],
+        "offensiveAttempts": 0,
+        "offensiveRerolls": 0,
+        "offensiveFaces": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "declared": 0,
+        "emptyRolls": 0
+      }
+    ],
+    "maxDeficit": [
+      0,
+      0
+    ],
+    "timeline": [
+      [
+        0,
+        50,
+        50
+      ],
+      [
+        1,
+        50,
+        0
+      ]
+    ],
+    "truncated": false
+  },
+  "telemetryDetail": {
+    "v": 1,
+    "sources": [
+      "Transference!",
+      "Buh, Bye!"
+    ],
+    "cp": "ABACBABBCB",
+    "dice": "",
+    "damage": "",
+    "components": "",
+    "cards": "ABBBAABHBB"
+  },
+  "telemetryMechanics": {
+    "v": 1,
+    "names": [
+      "Coverage: Wind Shear prevention v1",
+      "Coverage: token outcome audit v1",
+      "Support",
+      "Battle Plan",
+      "Cleanse",
+      "Burn"
+    ],
+    "rows": "AACEBBAACCBBAACAABAACBBBBACEBBBADEBBBAEEBBBAFEBBBACFBBBACDBBBADFBBBADDBBBAEFBBBAFFBBBAFDBBBAEDBBBAEGBBBAEUBBBACAABBACBABBADAABBADBABBAFAABBAFBABBAEAABBAEBABAAFQBB"
+  },
+  "telemetryRemovals": {
+    "v": 1,
+    "names": [
+      "Support",
+      "Transference!",
+      "Battle Plan",
+      "Buh, Bye!",
+      "Cleanse",
+      "Burn"
+    ],
+    "rows": "BAEABBBBADCDBBBBAEEBBBBDFEBB"
+  },
+  "telemetryDefences": {
+    "v": 1,
+    "names": [],
+    "rows": ""
+  },
+  "telemetryReductions": {
+    "v": 1,
+    "rows": ""
+  }
+}

@@ -4,14 +4,27 @@
 
 | Field | Value |
 |---|---|
-| Document status | Manager 1.0.38 Match-up initiative and streaks |
+| Document status | Manager 1.0.39 Achievements and character comparison |
 | Document revision | 1.68 |
-| Application version | 1.0.38 |
+| Application version | 1.0.39 |
 | Date | 19 December 2026 |
 | Target platforms | Android and Windows; mobile-first progressive web app (PWA) |
 | Deployment | GitHub Pages; offline after initial installation and asset caching |
 
 This document is the living technical and functional reference for the project. Update it as features are implemented, decisions change, defects are discovered and releases are prepared. Planned functionality must not be described as implemented until it has been built and tested.
+
+## 1.0.39 Achievements and character comparison
+
+Match records are derived from the completed matches selected by Statistics
+filters. Streaks and opponent records use match outcomes. Final Health,
+fastest finishes and damage peaks use individual games. Match totals require
+the corresponding value for every game of the series. Match-up ties use
+average signed final Health differential across games with both values known.
+
+Optional v1 achievement peaks pass through result import, saved records and
+backups. They record three exact peaks per participant and their turn numbers.
+Historical results supply any other metrics they cover. Opening a match from
+Achievements preserves the current statistics view for the return action.
 
 ## 1.0.38 match-up initiative and streaks
 

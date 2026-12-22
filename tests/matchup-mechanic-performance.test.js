@@ -111,7 +111,10 @@ test('matrix opens the exact record and links to game performance in character m
  u.click('global-page','compare');u.change('compare0','rogue');u.change('compare1','storm');
  u.change('compareGroup','matchups');
  assert.match(u.html(),/Rogue vs Storm · game performance/);
- assert.match(u.html(),/Primary damage dealt<\/th><td>20\.0<small>n=1<\/small><\/td><td>28\.0/);
+ assert.equal((u.html().match(/class="stats-comparison-card"/g)??[]).length,2);
+ assert.match(u.html(),/<dt>Primary damage dealt<\/dt><dd>20\.0 \(n=1\)<\/dd>/);
+ assert.match(u.html(),/<dt>Primary damage dealt<\/dt><dd>28\.0 \(n=1\)<\/dd>/);
+ assert.doesNotMatch(u.html(),/Primary damage dealt<\/th>/);
  assert.doesNotMatch(u.html(),/data-stats-field="comparePair"/);
  u.change('compare2','paladin');u.change('comparePair','rogue|paladin');
  assert.match(u.html(),/data-stats-field="comparePair"/);

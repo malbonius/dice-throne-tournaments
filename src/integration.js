@@ -209,6 +209,14 @@
     return packet;
   }
   function decodeDefenceFrequency(packet,defences,heroes){validateDefenceFrequency(packet,defences,heroes);return unpackDetailRows(packet.rows,4,256);}
+  function validateAchievementPeaks(packet) {
+    const count=n=>Number.isSafeInteger(n)&&n>=0&&n<=10000000;
+    const validPeak=row=>Array.isArray(row)&&row.length===2&&row.every(count)&&(row[0]===0)===(row[1]===0);
+    if(packet?.v!==1||!Array.isArray(packet.players)||packet.players.length!==2||
+       !packet.players.every(p=>p&&['turnDamage','prevention','returned'].every(key=>validPeak(p[key]))))
+      throw Error('Invalid achievement peaks.');
+    return packet;
+  }
   function validateResult(r) {
     if (!validId(r.resultId) || !Array.isArray(r.heroes) || r.heroes.length!==2 || r.heroes[0]===r.heroes[1] || !r.heroes.every(id=>ids.includes(id))) throw Error('Invalid result characters or ID.');
     if (r.link!==null) { validate(r.link,'launch'); if (!r.heroes.every((id,i)=>id===r.link.heroes[i])) throw Error('Result characters do not match the launch.'); }
@@ -222,6 +230,10 @@
     if (r.minutes!==undefined && r.minutes!==null && !count(r.minutes)) throw Error('Invalid game duration.');
     if (r.ultimates!==undefined && (!Array.isArray(r.ultimates)||r.ultimates.length!==2||!r.ultimates.every(n=>n===null||count(n)))) throw Error('Invalid ultimate counts.');
     if(r.telemetry!==undefined){validateTelemetry(r.telemetry);if(r.testUsed)throw Error('Test-mode results must not contain gameplay telemetry.');}
+    if(r.telemetryAchievementPeaks!==undefined){
+      if(!r.telemetry||r.testUsed)throw Error('Achievement peaks require non-Test game telemetry.');
+      validateAchievementPeaks(r.telemetryAchievementPeaks);
+    }
     if(r.telemetryDetail!==undefined){if(!r.telemetry||r.testUsed)throw Error('Detailed telemetry requires a non-Test game and base telemetry.');validateDetail(r.telemetryDetail);}
     if(r.telemetryMechanics!==undefined){if(!r.telemetryDetail||!r.telemetry||r.testUsed)throw Error('Mechanic telemetry requires detailed non-Test telemetry.');validateMechanics(r.telemetryMechanics);}
     if(r.telemetryCardRolls!==undefined){if(!r.telemetryDetail||!r.telemetry||r.testUsed)throw Error('Card rolls require detailed non-Test telemetry.');validateCardRolls(r.telemetryCardRolls);}
@@ -248,5 +260,5 @@
     if (box.pending.some(r=>r.resultId===id)) {box.pending=box.pending.filter(r=>r.resultId!==id);if(!box.handled.includes(id))box.handled.push(id);storage.setItem(outboxKey,JSON.stringify(box));} return box;
   }
   function receipt(resultId) {return validate({v:1,type:'ack',resultId},'ack');}
-  root.DTBridge = Object.freeze({validateDefenceFrequency,decodeDefenceFrequency,validateCardRolls,decodeCardRolls,validateDefences,decodeDefences,defenceMetrics,validateForms,decodeForms,boardFormNames,formMetrics,validateReductions,decodeReductions,reductionKinds,validateRemovals,decodeRemovals,removalReasons,validateMechanics,decodeMechanics,mechanicCategories,mechanicMetrics,validateTelemetry,telemetryFields,packDetailRows,unpackDetailRows,validateDetail,decodeDetail,detailDiceKinds,detailCardKinds,detailDamageKinds,detailCPKinds,GAME_URL,MANAGER_URL,ids,validate,url,read,eligibility,makeTicket,returnTicket,matchesTicket,remember,verifyReturn,readOutbox,queueResult,handleResult,receipt});
+  root.DTBridge = Object.freeze({validateAchievementPeaks,validateDefenceFrequency,decodeDefenceFrequency,validateCardRolls,decodeCardRolls,validateDefences,decodeDefences,defenceMetrics,validateForms,decodeForms,boardFormNames,formMetrics,validateReductions,decodeReductions,reductionKinds,validateRemovals,decodeRemovals,removalReasons,validateMechanics,decodeMechanics,mechanicCategories,mechanicMetrics,validateTelemetry,telemetryFields,packDetailRows,unpackDetailRows,validateDetail,decodeDetail,detailDiceKinds,detailCardKinds,detailDamageKinds,detailCPKinds,GAME_URL,MANAGER_URL,ids,validate,url,read,eligibility,makeTicket,returnTicket,matchesTicket,remember,verifyReturn,readOutbox,queueResult,handleResult,receipt});
 })(globalThis);
