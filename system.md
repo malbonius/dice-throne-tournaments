@@ -4,14 +4,27 @@
 
 | Field | Value |
 |---|---|
-| Document status | Manager 1.0.43 Shared match and game records |
-| Document revision | 1.71 |
-| Application version | 1.0.43 |
+| Document status | Manager 1.0.44 Match pace records |
+| Document revision | 1.72 |
+| Application version | 1.0.44 |
 | Date | 22 December 2026 |
 | Target platforms | Android and Windows; mobile-first progressive web app (PWA) |
 | Deployment | GitHub Pages; offline after initial installation and asset caching |
 
 This document is the living technical and functional reference for the project. Update it as features are implemented, decisions change, defects are discovered and releases are prepared. Planned functionality must not be described as implemented until it has been built and tested.
+
+## 1.0.44 Match pace records
+
+Results and pace shows the longest and shortest completed match by total
+turns. Every game in the match must have a positive turn count. Both records
+use a single source per match ID, including when distinct matches tie on
+total turns. Character profiles use the same calculation for matches involving
+the selected character. Fewest turns to win or lose still uses individual
+decisive games.
+
+Each record displays its first three sources and places any remaining ties
+in a collapsed disclosure. Its open state is restored when returning from a
+match record.
 
 ## 1.0.43 Shared match and game records
 

@@ -1,4 +1,4 @@
-# Dice Throne Tournament Manager — 1.0.43
+# Dice Throne Tournament Manager — 1.0.44
 
 **Stable release:** RC1 accepted by the user; Dice Throne Offline 0.53.57 remains the compatible accepted game release. See `system.md` and `1.0-readiness-review.md` for the verification scope.
 
@@ -16,14 +16,16 @@ For updates from 0.7.2 onwards, release ZIPs are **changed-files-only patches**.
 
 Do not open `index.html` by double-clicking; the browser needs an HTTP(S) origin for ES modules, IndexedDB and service workers. For local testing, run `python -m http.server 8000` in the extracted directory and visit `http://localhost:8000`.
 
-## Latest update — 1.0.43 (Shared match and game records)
+## Latest update — 1.0.44 (Match pace records)
 
-Apply over 1.0.42.
+Apply over 1.0.43.
 
-- Match & game records show all characters tied for a record, with each
-  character’s most recent qualifying source. Match-ups share a record when
-  both the result and the average final Health differential tie.
-- Shared records are calculated from existing results as well as future games.
+- Results and pace shows **Most turns in a match** and **Fewest turns in a
+  match**. Both use the total turns across all games in a completed match.
+- Each qualifying match appears once with both participants and one link.
+  Distinct matches with the same record total share the record.
+- Every record shows up to three tied entries initially. Expand the remaining
+  entries when there are more.
 
 ## Optional Google Drive backup
 
@@ -44,6 +46,7 @@ For detailed statistics changes and interpretation, see [STATISTICS-OVERHAUL.md]
 
 | Version | Summary |
 |---|---|
+| 1.0.43 | Showed every character tied for a record, with each character’s latest qualifying source. |
 | 1.0.42 | Grouped Statistics navigation and separated match records, personal bests and tournament results. |
 | 1.0.41 | Added healing and token records, with single-turn healing tracked from Dice Throne Offline 0.53.146. |
 | 1.0.40 | Stacked the collapsible achievement sections and used the opponent’s remaining Health for loss records. |
