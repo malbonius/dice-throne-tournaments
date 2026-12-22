@@ -4,14 +4,23 @@
 
 | Field | Value |
 |---|---|
-| Document status | Manager 1.0.42 Grouped statistics navigation |
-| Document revision | 1.70 |
-| Application version | 1.0.42 |
+| Document status | Manager 1.0.43 Shared match and game records |
+| Document revision | 1.71 |
+| Application version | 1.0.43 |
 | Date | 22 December 2026 |
 | Target platforms | Android and Windows; mobile-first progressive web app (PWA) |
 | Deployment | GitHub Pages; offline after initial installation and asset caching |
 
 This document is the living technical and functional reference for the project. Update it as features are implemented, decisions change, defects are discovered and releases are prepared. Planned functionality must not be described as implemented until it has been built and tested.
+
+## 1.0.43 Shared match and game records
+
+The records calculation retains every character tied for the best eligible
+score and uses the latest source when a character reaches the same record more
+than once. Match-up records retain each distinct pairing tied on both the
+result and the average final Health differential. The view displays the
+score once and lists the holders alphabetically with their sources. Schema 8
+continues to supply the records from stored results.
 
 ## 1.0.42 Grouped statistics navigation
 

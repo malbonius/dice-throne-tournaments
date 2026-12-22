@@ -348,5 +348,7 @@ body:has(.stats-overlay){overflow:hidden}
   text-align: end;
 }
 .stats-achievement-source { grid-column: 1 / -1; }
+.stats-achievement-shared { display: block; font-weight: 400; }
+.stats-achievement-list .stats-achievement-source + .stats-achievement-source { margin-top: 6px; }
 .stats-achievement-source small { display: block; overflow-wrap: anywhere; }
 .stats-achievement-source button { margin-top: 6px; }
