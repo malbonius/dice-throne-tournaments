@@ -46,7 +46,7 @@ test('career records honour filters, completed series and best/worst match-up ti
  const records=calculateAchievements(stats,hero);
  const value=key=>records.get(key)?.value;
  assert.deepEqual(['wins','losses','unbeaten','winless'].map(value),[2,2,3,3]);
- assert.deepEqual(['winningHealth','losingHealth','fastestWin','fastestLoss','longestGame','longestMatch'].map(value),[34,35,4,3,10,13]);
+ assert.deepEqual(['winningHealth','losingHealth','fastestWin','fastestLoss','longestMatch','shortestMatch'].map(value),[34,35,4,3,13,3]);
  assert.equal(holder(records,'losingHealth').opponentId,'moon-elf');
  assert.deepEqual(['drawn','cpGained','turnDamage','prevention','returned'].map(value),[14,16,18,7,4]);
  assert.equal(holder(records,'turnDamage').matchId,series.id);
@@ -135,7 +135,6 @@ test('equal game records share one score and show the latest source for each cha
  assert.equal(holder(records,'turnDamage').matchId,latest.id);
  assert.equal(holder(records,'turnDamage','ninja').matchId,tied.id);
  assert.equal(holder(records,'turnDamage','ninja').turn,5);
- assert.deepEqual([...records.get('longestGame').holders.keys()].sort(),[hero,'monk']);
  const row=achievementsView(stats).match(/<div><dt>Most damage in one turn<\/dt>([\s\S]*?)<\/div>/)[1];
  assert.match(row,/18 damage[^]*Shared record[^]*Barbarian vs Moon Elf[^]*Turn 3[^]*Ninja vs Barbarian[^]*Turn 5/);
  assert.deepEqual([...row.matchAll(/data-stats-action="open-match" data-id="([^"]+)"/g)].map(([,id])=>id),[latest.id,tied.id]);
@@ -145,6 +144,66 @@ test('equal game records share one score and show the latest source for each cha
  const improved=calculateAchievements(calculateStatistics(data.matches)).get('turnDamage');
  assert.equal(improved.value,19);
  assert.deepEqual([...improved.holders.keys()],['monk']);
+});
+
+test('match pace totals show each qualifying match once, including distinct ties',()=>{
+ const data=empty();
+ const series=add(data,'monk',[game(hero,9,{turns:5}),game(hero,10,{turns:6})],3);
+ const tied=add(data,'ninja',[game('ninja',11,{turns:11})]);
+ const shortest=add(data,'moon-elf',[game('draw',12,{turns:2})]);
+ add(data,'monk',[game(hero,13,{turns:20}),game(hero,14)],3);
+ add(data,'ninja',[game(hero,15,{turns:1})],3);
+ const stats=calculateStatistics(validateBackup(data).matches);
+ const records=calculateAchievements(stats);
+ assert.equal(records.has('longestGame'),false);
+ assert.equal(records.get('longestMatch').value,11);
+ assert.deepEqual([...records.get('longestMatch').holders.keys()],[series.id,tied.id]);
+ assert.equal(records.get('shortestMatch').value,2);
+ assert.deepEqual([...records.get('shortestMatch').holders.keys()],[shortest.id]);
+
+ const page=achievementsView(stats);
+ assert.doesNotMatch(page,/Most turns in a game/);
+ const longest=page.match(/<div><dt>Most turns in a match<\/dt>([\s\S]*?)<\/div>/)[1];
+ assert.match(longest,/11 turns[^]*Shared record[^]*Barbarian vs Monk[^]*Barbarian vs Ninja/);
+ const shortestRow=page.match(/<div><dt>Fewest turns in a match<\/dt>([\s\S]*?)<\/div>/)[1];
+ assert.match(shortestRow,/2 turns[^]*Barbarian vs Moon Elf/);
+ assert.doesNotMatch(shortestRow,/Shared record|Moon Elf vs Barbarian/);
+ assert.deepEqual([...shortestRow.matchAll(/data-stats-action="open-match" data-id="([^"]+)"/g)].map(([,id])=>id),[shortest.id]);
+ const personal=calculateAchievements(stats,'monk');
+ for(const key of ['longestMatch','shortestMatch']){
+  assert.equal(personal.get(key).value,11);
+  assert.deepEqual([...personal.get(key).holders.keys()],[series.id]);
+  assert.equal(holder(personal,key,series.id).opponentId,hero);
+ }
+});
+
+test('records collapse only the entries beyond the first three ties',()=>{
+ const data=empty();
+ const rowFrom=html=>html.match(/<div><dt>Most turns in a match<\/dt>([\s\S]*?)<\/div>/)[1];
+ const links=html=>[...html.matchAll(/data-stats-action="open-match" data-id="([^"]+)"/g)].map(([,id])=>id);
+ for(const [index,opponent] of ['monk','moon-elf','ninja'].entries())add(data,opponent,[game(hero,9+index,{turns:8})]);
+ const atLimit=rowFrom(achievementsView(calculateStatistics(data.matches)));
+ assert.equal(links(atLimit).length,3);
+ assert.doesNotMatch(atLimit,/<details/);
+ const fourth=add(data,'paladin',[game(hero,12,{turns:8})]);
+ const fifth=add(data,'samurai',[game(hero,13,{turns:8})]);
+ const events={};
+ let sections=[],opened;
+ const root={querySelector:()=>null,querySelectorAll:selector=>selector==='[data-achievement-section]'?sections:[],
+  addEventListener:(type,fn)=>events[type]=fn};
+ const ui=statsController({root,getData:()=>data,isActive:()=>true,refresh(){},openMatch:id=>{opened=id;}});
+ const click=(statsAction,id)=>events.click({target:{closest:()=>({dataset:{statsAction,id}})}});
+ click('global-page','records');
+ const [visible,collapsed]=rowFrom(ui.render()).split('<details');
+ assert.deepEqual(links(visible),data.matches.slice(0,3).map(match=>match.id));
+ assert.match(collapsed,/data-achievement-section="overall:more:longestMatch">\s*<summary>2 more tied entries<\/summary>/);
+ assert.deepEqual(links(collapsed),[fourth.id,fifth.id]);
+ sections=[{dataset:{achievementSection:'overall:more:longestMatch'},open:true}];
+ click('open-match',fifth.id);
+ assert.equal(opened,fifth.id);
+ const returned=ui.render();
+ assert.match(rowFrom(returned),/data-achievement-section="overall:more:longestMatch" open>/);
+ assert.match(returned,/data-achievement-section="overall:more:shortestMatch">/);
 });
 
 test('match-ups share a record when wins and Health differential both tie',()=>{
