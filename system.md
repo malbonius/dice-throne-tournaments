@@ -4,14 +4,20 @@
 
 | Field | Value |
 |---|---|
-| Document status | Manager 1.0.44 Match pace records |
-| Document revision | 1.72 |
-| Application version | 1.0.44 |
+| Document status | Manager 1.0.45 Compact match record button |
+| Document revision | 1.73 |
+| Application version | 1.0.45 |
 | Date | 22 December 2026 |
 | Target platforms | Android and Windows; mobile-first progressive web app (PWA) |
 | Deployment | GitHub Pages; offline after initial installation and asset caching |
 
 This document is the living technical and functional reference for the project. Update it as features are implemented, decisions change, defects are discovered and releases are prepared. Planned functionality must not be described as implemented until it has been built and tested.
+
+## 1.0.45 Compact match record button
+
+The button beneath each record source uses a compact text style with a
+visible keyboard focus indicator. It opens the corresponding match from
+both the overall records and character personal bests.
 
 ## 1.0.44 Match pace records
 

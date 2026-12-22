@@ -353,4 +353,18 @@ body:has(.stats-overlay){overflow:hidden}
 .stats-achievement-source + .stats-achievement-source { margin-top: 10px; }
 .stats-achievement-more > summary { color: var(--gold); justify-content: flex-start; }
 .stats-achievement-source small { display: block; overflow-wrap: anywhere; }
-.stats-achievement-source button { margin-top: 6px; }
+.stats-achievement-source button {
+  min-height: 28px;
+  padding: 2px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: .75rem;
+  font-weight: 500;
+  line-height: 1.25;
+  text-decoration: underline;
+  text-underline-offset: .15em;
+}
+.stats-achievement-source button:hover,
+.stats-achievement-source button:focus-visible { color: var(--gold); }
