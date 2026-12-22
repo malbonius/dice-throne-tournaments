@@ -1,4 +1,4 @@
-# Dice Throne Tournament Manager — 1.0.39
+# Dice Throne Tournament Manager — 1.0.40
 
 **Stable release:** RC1 accepted by the user; Dice Throne Offline 0.53.57 remains the compatible accepted game release. See `system.md` and `1.0-readiness-review.md` for the verification scope.
 
@@ -16,17 +16,15 @@ For updates from 0.7.2 onwards, release ZIPs are **changed-files-only patches**.
 
 Do not open `index.html` by double-clicking; the browser needs an HTTP(S) origin for ES modules, IndexedDB and service workers. For local testing, run `python -m http.server 8000` in the extracted directory and visit `http://localhost:8000`.
 
-## Latest update — 1.0.39 (Achievements and character comparison)
+## Latest update — 1.0.40 (Achievements layout and Health records)
 
-Apply over 1.0.38.
+Apply over 1.0.39.
 
-- Statistics and character profiles have an Achievements page with one record
-  per measure for the selected matches. Match-specific records link to the
-  original match.
-- Character Performance shows one block of current match streaks. The
-  head-to-head comparison uses the common side-by-side character cards.
-- Exact damage peaks are available for newly tracked games from Dice Throne
-  Offline 0.53.144. Historical results supply the other measures where recorded.
+- Achievements use collapsible sections stacked independently on wide screens
+  and in one column on narrow screens.
+- A character’s loss record shows the winning opponent’s highest remaining
+  Health. Overall Achievements show one perspective for the mirrored Health
+  and opponent records.
 
 ## Optional Google Drive backup
 
@@ -47,6 +45,7 @@ For detailed statistics changes and interpretation, see [STATISTICS-OVERHAUL.md]
 
 | Version | Summary |
 |---|---|
+| 1.0.39 | Added match and game achievements with record links, aligned head-to-head comparison cards and removed the repeated streak block. |
 | 1.0.38 | Added initiative gaps to the match-up matrix, pair performance views and expanded recent form. |
 | 1.0.37 | Left-aligned first-column headings and labels throughout Statistics. |
 | 1.0.36 | Kept character tile widths consistent on incomplete rows. |

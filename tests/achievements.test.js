@@ -40,7 +40,8 @@ test('career records honour filters, completed series and best/worst match-up ti
  const records=calculateAchievements(stats,hero);
  const value=key=>records.get(key)?.value;
  assert.deepEqual(['wins','losses','unbeaten','winless'].map(value),[2,2,3,3]);
- assert.deepEqual(['winningHealth','losingHealth','fastestWin','fastestLoss','longestGame','longestMatch'].map(value),[34,2,4,3,10,13]);
+ assert.deepEqual(['winningHealth','losingHealth','fastestWin','fastestLoss','longestGame','longestMatch'].map(value),[34,35,4,3,10,13]);
+ assert.equal(records.get('losingHealth').opponentId,'moon-elf');
  assert.deepEqual(['drawn','cpGained','turnDamage','prevention','returned'].map(value),[14,16,18,7,4]);
  assert.equal(records.get('turnDamage').matchId,series.id);
  assert.equal(records.get('turnDamage').turn,3);
@@ -52,6 +53,21 @@ test('career records honour filters, completed series and best/worst match-up ti
  const global=calculateAchievements(stats);
  assert.equal(global.get('winningHealth').heroId,'moon-elf');
  assert.equal(global.get('winningHealth').value,35);
+ assert.equal(global.get('bestOpponent').value,2);
+ assert.equal(global.has('losingHealth'),false);
+ assert.equal(global.has('worstOpponent'),false);
+});
+
+test('opponent Health in a loss follows the winner in either seat and skips unrecorded Health',()=>{
+ const data=empty();
+ add(data,'monk',[game('monk',18,{health:[28,null]})]);
+ add(data,'monk',[game('monk',19,{health:[2,12]})]);
+ const loss=withGames(newMatch({entrantIds:['ninja',hero]}),[game('ninja',20,{health:[42,null]})]);
+ data.matches.push(loss);
+ const record=calculateAchievements(calculateStatistics(data.matches),hero).get('losingHealth');
+ assert.equal(record.value,42);
+ assert.equal(record.opponentId,'ninja');
+ assert.equal(record.matchId,loss.id);
 });
 
 test('bridge import and backup preserve peaks, records link to the match, and Performance has one streak block',()=>{
@@ -65,7 +81,9 @@ test('bridge import and backup preserve peaks, records link to the match, and Pe
  const restored=validateBackup(JSON.parse(JSON.stringify(data)));
  assert.deepEqual(restored.matches[0].games[0].telemetryAchievementPeaks,peaks);
  assert.throws(()=>bridge.validate({...packet,telemetryAchievementPeaks:{v:1,players:[{}]}},'result'),/achievement peaks/i);
- const events={},root={querySelector:()=>null,addEventListener:(type,fn)=>events[type]=fn};
+ let sections=[];
+ const events={},root={querySelector:()=>null,querySelectorAll:selector=>selector==='[data-achievement-section]'?sections:[],
+  addEventListener:(type,fn)=>events[type]=fn};
  let opened;
  const ui=statsController({root,getData:()=>restored,isActive:()=>true,refresh(){},openMatch:id=>{opened=id;}});
  const click=(statsAction,id)=>events.click({target:{closest:()=>({dataset:{statsAction,id}})}});
@@ -73,11 +91,22 @@ test('bridge import and backup preserve peaks, records link to the match, and Pe
  let html=ui.render();
  assert.equal((html.match(/Most damage in one turn/g)??[]).length,1);
  assert.match(html,/18 damage[^]*Barbarian vs Monk/);
+ assert.match(html,/Highest winning Health/);
+ assert.doesNotMatch(html,/Highest opponent Health in a loss|Worst record against an opponent/);
+ const columns=html.split('class="stats-achievement-column"').slice(1);
+ assert.deepEqual(columns.map(column=>[...column.matchAll(/data-achievement-section="overall:([^"]+)" open/g)].map(([,id])=>id)),
+  [['streaks','combat'],['results','matchups']]);
+ sections=[{dataset:{achievementSection:'overall:streaks'},open:false}];
  assert.match(html,/data-stats-action="open-match"[^>]*>View match record/);
  click('open-match',matchId);
  assert.equal(opened,matchId);
+ assert.match(ui.render(),/<details[^>]*data-achievement-section="overall:streaks">\s*<summary>Streaks<\/summary>/);
+ sections=[];
  ui.open(hero);click('profile-tab','records');html=ui.render();
  assert.match(html,/vs Monk[^]*Turn 3/);
+ assert.match(html,/data-achievement-section="barbarian:streaks" open/);
+ assert.match(html,/Highest opponent Health in a loss/);
+ assert.match(html,/Worst record against an opponent/);
  assert.doesNotMatch(html,/11 damage/);
  click('profile-tab','games');
  assert.equal((ui.render().match(/Current streak/g)??[]).length,1);

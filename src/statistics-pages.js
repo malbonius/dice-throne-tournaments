@@ -7,7 +7,7 @@ import {removalMetrics,removalResult} from './removal-statistics.js';
 import {heroes,heroById,sets} from './catalogue.js';
 import {portrait} from './portraits.js';
 import {average,winRate,recentStreaks} from './statistics.js';
-import {achievementGroups,calculateAchievements} from './achievements.js';
+import {achievementColumns,calculateAchievements,profileOnlyAchievements} from './achievements.js';
 import {CARD_KINDS,CP_KINDS,DICE_KINDS,DETAIL_FIELDS} from './event-statistics.js';
 import {mechanicPerformanceMetrics,mechanicPerformanceRows,mechanicPerformanceKey,mechanicCategories,mechanicMetrics,mechanicResult,sourceComparison,mechanicUtilisation,rowKey,mechanicMetricCoverage,mechanicMetricGames,heroMechanicEntries,auditedTokenMetric,mechanicMetricAmount,reductionMetric,reductionEffect} from './mechanic-statistics.js';
 import {statusDirections,statusDirectionLabel,knownReceivedMetric,statusKey,isArmourEffect,armourNames} from './status-statistics.js';
@@ -490,9 +490,9 @@ function recentForm(stats){
    <details class="stats-notes"><summary>Unbeaten and winless runs</summary><p class="muted">Unbeaten runs count wins and draws. Winless runs count losses and draws.</p>
    <div class="stats-streaks">${section(unbeaten,'Top 3 · unbeaten runs','No current unbeaten runs.')}${section(winless,'Top 3 · winless runs','No current winless runs.')}</div></details>`;
 }
-export function achievementsView(stats,heroId){
+export function achievementsView(stats,heroId,sections={}){
  const records=calculateAchievements(stats,heroId);
- const groupRows=definitions=>definitions.map(([key,label,unit])=>{
+ const groupRows=definitions=>definitions.filter(([key])=>heroId||!profileOnlyAchievements.has(key)).map(([key,label,unit])=>{
   const record=records.get(key);
   if(!record)return `<div><dt>${esc(label)}</dt><dd class="muted" aria-label="No recorded result">—</dd></div>`;
   const {heroId:holder,opponentId,matchId,date,startDate,gameNumber,turn,value,record:matchup,differential}=record;
@@ -506,13 +506,17 @@ export function achievementsView(stats,heroId){
    ${matchId?button('open-match','View match record',matchId):''}</dd>`:'';
   return `<div><dt>${esc(label)}</dt><dd class="stats-achievement-value">${fmt(value)} ${units}</dd>${sourceBlock}</div>`;
  }).join('');
- return `<h2>Achievements</h2>${records.size?`<div class="stats-achievement-groups">${achievementGroups.map(([title,items])=>
-  `<section class="stats-comparison-card stats-achievement-group"><h3>${esc(title)}</h3><dl class="stats-achievement-list">${groupRows(items)}</dl></section>`).join('')}</div>`:
+ const groups=achievementColumns.map(column=>`<div class="stats-achievement-column">${column.map(([key,title,items])=>{
+  const sectionId=`${heroId??'overall'}:${key}`;
+  return `<details class="stats-comparison-card stats-achievement-group" data-achievement-section="${esc(sectionId)}"${sections[sectionId]===false?'':' open'}>
+   <summary>${esc(title)}</summary><dl class="stats-achievement-list">${groupRows(items)}</dl></details>`;
+ }).join('')}</div>`).join('');
+ return `<h2>Achievements</h2>${records.size?`<div class="stats-achievement-groups">${groups}</div>`:
   empty('No completed matches in this selection.')}
   <details class="stats-notes"><summary>How records are counted</summary>
    <p>Streaks use consecutive completed matches in this selection. Draws count towards runs without a loss or without a win.</p>
-   <p>Final Health and fastest results come from individual games. Match totals add every game of the series where that measure is recorded.</p>
-   <p>Best and worst match-ups rank by wins and losses respectively, then by average final Health differential across games with both values recorded.</p>
+   <p>Final Health and fastest results come from individual games. ${heroId?'The Health record for losses uses the winning opponent’s remaining Health. ':''}Match totals add every game of the series where that measure is recorded.</p>
+   <p>${heroId?'Best and worst match-ups rank by wins and losses respectively':'The best match-up ranks by wins'}, with average final Health differential as the tie-break.</p>
    <p>Single-turn damage, prevention and return records use peak tracking from newly started tracked games. Damage records use resolved, credited damage against the opponent. A dash means no qualifying record is available.</p>
   </details>`;
 }
@@ -520,7 +524,7 @@ export function achievementsView(stats,heroId){
 export function globalSubject(stats,ach,state){
  if(state.tab==='characters'||state.tab==='history')return `<h2>${state.tab==='history'?'Choose a character for game history':'Character profiles'}</h2>${characterList(stats,state,state.tab==='history')}`;
  if(state.tab==='recent')return recentForm(stats);
- if(state.tab==='records')return achievementsView(stats);
+ if(state.tab==='records')return achievementsView(stats,undefined,state.achievementSections);
  if(state.tab==='combat')return globalCombat(stats,state);
  if(state.tab==='status'||state.tab==='mechanics')return globalEffects(stats,state,state.tab==='status');
  if(state.tab==='cards')return globalCards(stats,state);

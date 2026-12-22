@@ -310,13 +310,19 @@ body:has(.stats-overlay){overflow:hidden}
 .stats-streaks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:.75rem}
 .stats-streaks h3{margin:.45rem 0 0}
 
-.stats-achievement-groups {
+.stats-achievement-groups,
+.stats-achievement-column {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
   gap: 12px;
-  align-items: start;
+  align-content: start;
 }
-.stats-achievement-group { min-width: 0; }
+.stats-achievement-groups { align-items: start; }
+@media (min-width: 760px) {
+  .stats-achievement-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.stats-achievement-group { padding: 0 12px; }
+.stats-achievement-group[open] { padding-bottom: 6px; }
+.stats-achievement-group[open] > summary { border-bottom: 1px solid var(--line); }
 .stats-achievement-list { margin: 0; }
 .stats-achievement-list > div {
   display: grid;

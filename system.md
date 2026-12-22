@@ -4,14 +4,22 @@
 
 | Field | Value |
 |---|---|
-| Document status | Manager 1.0.39 Achievements and character comparison |
+| Document status | Manager 1.0.40 Achievements layout and Health records |
 | Document revision | 1.68 |
-| Application version | 1.0.39 |
+| Application version | 1.0.40 |
 | Date | 19 December 2026 |
 | Target platforms | Android and Windows; mobile-first progressive web app (PWA) |
 | Deployment | GitHub Pages; offline after initial installation and asset caching |
 
 This document is the living technical and functional reference for the project. Update it as features are implemented, decisions change, defects are discovered and releases are prepared. Planned functionality must not be described as implemented until it has been built and tested.
+
+## 1.0.40 Achievements layout and Health records
+
+Achievement sections stack independently within each column and can be
+collapsed. The columns stack on narrow screens. Character loss records use
+the winning opponent’s final Health. Overall records retain the winning
+Health and best opponent rows, which represent the same results as their
+loss-side counterparts across the full roster.
 
 ## 1.0.39 Achievements and character comparison
 

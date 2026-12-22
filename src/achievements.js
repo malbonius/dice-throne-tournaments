@@ -6,23 +6,31 @@ const streaks=[
  ['draws','Longest drawing streak',result=>result==='draws']
 ];
 
-export const achievementGroups=[
- ['Streaks',streaks.map(([id,label])=>[id,label,'matches'])],
- ['Results and pace',[
-  ['winningHealth','Highest winning Health','HP'],['losingHealth','Highest losing Health','HP'],
-  ['winningMargin','Largest winning margin','HP'],['fastestWin','Fewest turns to win','turns'],
-  ['fastestLoss','Fewest turns to lose','turns'],['longestGame','Most turns in a game','turns'],
-  ['longestMatch','Most turns in a match','turns']
- ]],
- ['Combat and resources',[
-  ['turnDamage','Most damage in one turn','damage'],['prevention','Most damage prevented at once','damage'],
-  ['returned','Most damage returned at once','damage'],['drawn','Most cards drawn in a match','cards'],
-  ['cpGained','Most CP gained in a match','CP']
- ]],
- ['Match-ups',[
-  ['bestOpponent','Best record against an opponent','wins'],['worstOpponent','Worst record against an opponent','losses']
- ]]
+export const achievementColumns=[
+ [
+  ['streaks','Streaks',streaks.map(([id,label])=>[id,label,'matches'])],
+  ['combat','Combat and resources',[
+   ['turnDamage','Most damage in one turn','damage'],['prevention','Most damage prevented at once','damage'],
+   ['returned','Most damage returned at once','damage'],['drawn','Most cards drawn in a match','cards'],
+   ['cpGained','Most CP gained in a match','CP']
+  ]]
+ ],
+ [
+  ['results','Results and pace',[
+   ['winningHealth','Highest winning Health','HP'],['losingHealth','Highest opponent Health in a loss','HP'],
+   ['winningMargin','Largest winning margin','HP'],['fastestWin','Fewest turns to win','turns'],
+   ['fastestLoss','Fewest turns to lose','turns'],['longestGame','Most turns in a game','turns'],
+   ['longestMatch','Most turns in a match','turns']
+  ]],
+  ['matchups','Match-ups',[
+   ['bestOpponent','Best record against an opponent','wins'],['worstOpponent','Worst record against an opponent','losses']
+  ]]
+ ]
 ];
+
+// Across all characters, the loser’s opponent Health is the winner’s Health,
+// and each head-to-head win is the other character’s head-to-head loss.
+export const profileOnlyAchievements=new Set(['losingHealth','worstOpponent']);
 
 function addStreakRecords(row,offer){
  for(const [key,,continues] of streaks){
@@ -61,7 +69,7 @@ const dateOf=game=>Date.parse(game.playedAt);
 export function calculateAchievements(stats,heroId){
  const records=new Map();
  const offer=(key,value,context,tieBreak=0)=>{
-  if(!Number.isFinite(value))return;
+  if(!Number.isFinite(value)||(!heroId&&profileOnlyAchievements.has(key)))return;
   const score=key==='fastestWin'||key==='fastestLoss'?-value:value;
   const previous=records.get(key);
   if(!previous||score>previous.score||score===previous.score&&tieBreak>previous.tieBreak)
@@ -89,7 +97,7 @@ export function calculateAchievements(stats,heroId){
     if(positiveTurns(game.turns))offer('longestGame',game.turns,item);
     if(game.outcome!=='draw'){
      const won=game.outcome===id;
-     offer(won?'winningHealth':'losingHealth',health,item);
+     offer(won?'winningHealth':'losingHealth',won?health:opponentHealth,item);
      if(positiveTurns(game.turns))offer(won?'fastestWin':'fastestLoss',game.turns,item);
      if(won&&Number.isFinite(health)&&Number.isFinite(opponentHealth))offer('winningMargin',health-opponentHealth,item);
     }

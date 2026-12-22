@@ -69,7 +69,7 @@ export function statisticsView(data,state,derived){
  const top=`<div class="stats-route-buttons">${canBack?button('back','← Back'):''}${canBack?button('home','Statistics home'):''}${button('filters-open','Filters'+active)}</div><div class="stats-route-head"><div class="stats-title">${selected?portrait(selected.id,'large'):''}<div><h1 tabindex="-1">${esc(selected?name(selected.id):'Statistics')}</h1><p class="muted">${esc(selected?groupName(heroById.get(selected.id).setId)+' · '+sub:sub)} · ${stats.selected.length} matches</p></div></div></div>`;
  const sheets=filterSheet(data,state)+pickerSheet(stats,state);
  const shell=body=>`<div class="stats-workspace">${top}<div class="stats-route-content" ${state.filtersOpen||state.picker?'inert':''}>${body}</div>${sheets}</div>`;
- if(selected&&pTab==='records')return shell(`<section class="panel stats-subpage">${achievementsView(stats,selected.id)}</section>`);
+ if(selected&&pTab==='records')return shell(`<section class="panel stats-subpage">${achievementsView(stats,selected.id,state.achievementSections)}</section>`);
  if(selected)return shell(profile(selected,global.rows.get(selected.id),ach.get(selected.id),state,stats.rows));
  if(tab==='dashboard')return shell(globalDashboard(stats));
  if(tab==='matrix')return shell(`<section class="panel">${matrixView(stats,state)}${button('export-csv','Export head-to-head CSV')}</section>`);
@@ -240,6 +240,7 @@ export function statsController({root,getData,refresh,isActive,openMatch}){
  const matrixPickerSelector=axis=>`[data-matrix-picker="${axis}"]`;
  const rememberDisclosures=()=>{
   state.cardSections??={};for(const group of root.querySelectorAll?.('[data-card-section]')??[])state.cardSections[group.dataset.cardSection]=group.open;
+  for(const group of root.querySelectorAll?.('[data-achievement-section]')??[])(state.achievementSections??={})[group.dataset.achievementSection]=group.open;
   if(!String(state.browseQuery??'').trim())for(const group of root.querySelectorAll?.('[data-stats-character-set]')??[])state.characterSetOpen[group.dataset.statsCharacterSet]=group.open;
   state.rankOpen=root.querySelector('.ranking-selection')?.open??state.rankOpen;
   for(const axis of matrixAxes){
