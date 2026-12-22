@@ -71,7 +71,7 @@ export function statisticsView(data,state,derived){
  const shell=body=>`<div class="stats-workspace">${top}<div class="stats-route-content" ${state.filtersOpen||state.picker?'inert':''}>${body}</div>${sheets}</div>`;
  if(selected&&pTab==='records')return shell(`<section class="panel stats-subpage">${achievementsView(stats,selected.id,state.achievementSections)}</section>`);
  if(selected)return shell(profile(selected,global.rows.get(selected.id),ach.get(selected.id),state,stats.rows));
- if(tab==='dashboard')return shell(globalDashboard(stats));
+ if(tab==='dashboard')return shell(globalDashboard(stats,state.dashboardGroup));
  if(tab==='matrix')return shell(`<section class="panel">${matrixView(stats,state)}${button('export-csv','Export head-to-head CSV')}</section>`);
  if(tab==='overview')return shell(`<section class="panel">${overview(stats,global,ach,state)}</section>`);
  if(tab==='compare')return shell(`<section class="panel">${compare(stats,global,ach,state)}${button('export-csv',state.compareGroup==='matchups'?'Export character summary CSV':'Export comparison CSV')}</section>`);
@@ -199,12 +199,12 @@ const validProfileTabs=new Set(['summary','telemetry','events','damage-audit','c
 const streakTiles=s=>tile(streakLabel(s),'Current streak')+tile(s.unbeatenStreak,'Without a loss')+tile(s.winlessStreak,'Without a win');
 function profile(r,g,a,state,rows){
  const tab=state.profileTab??'summary';
- if(tab==='summary')return profileDashboard(r,g);
+ if(tab==='summary')return profileDashboard(r,g,state.dashboardGroup);
  let body='';
  switch(tab){
  case'games':body=`<h2>Match performance</h2><div class="grid">${tile(r.played,'Matches')}${tile(r.wins,'Wins')}${tile(r.losses,'Losses')}${tile(r.draws,'Draws')}${tile(percent(r),'Match win rate')}${streakTiles(r)}${tile(r.longestWinStreak,'Longest win streak')}</div><h2>Game statistics</h2>${table(['Record','P','W','L','D','Win %'],[['All games',r.games],['Starts first',r.first],['Starts second',r.second]].filter(([,v])=>v.played>0).map(([n,s])=>`<tr><th scope="row">${n}</th>${recordCells(s)}</tr>`).join(''))}<p class="muted">Games from completed series only. Starter records use known starters. Combined includes draws. Averages show sample size in brackets and exclude missing values.</p>${gameAverages(r,state.averageMode)}${advancedProfile(r,state)}`;break;
- case'elo':body=`<h2>Elo · all time</h2><div class="grid">${tile(g.ratedPlayed?fmt(g.rating):'Unrated','Rating')}${tile(g.ratedPlayed,'Rated matches')}${tile(avg(g.opponentRating),'Average opponent rating')}</div>${trend(g.ratingHistory)}${g.ratingHistory.length?table(['Date','Opponent','Change','Rating'],g.ratingHistory.slice(-10).reverse().map(e=>`<tr>${cells([day(e.date),name(e.opponentId),(e.change>=0?'+':'')+e.change.toFixed(1),fmt(e.rating)])}</tr>`).join('')):'<p class="muted">No rated completed matches.</p>'}`;break;
- case'achievements':body=`<h2>Tournament achievements · all time</h2><div class="grid">${tile(a.entered,'Entered')}${tile(a.completed,'Completed')}${tile(a.qualifications,'Advancements')}${tile(a.groupWins,'Group/stage wins')}${tile(a.titles,'Unambiguous titles')}${tile(avg(a.placement,'%'),'Average group finish')}${tile(a.groupsCompleted?pct(a.groupWins/a.groupsCompleted):'—','Group win rate')}${tile(a.groupsCompleted,'Groups completed')}</div><p class="muted">Average group finish is normalised by group size: 100% for first, 0% for an outright last place; shared ranks receive the same score. Each completed group counts once; brackets show the number of groups. A title requires one completed terminal stage with one group and one outright winner. Parallel branches and tied winners are not inferred as overall champions.</p>`;break;
+ case'elo':body=`<h2>Elo history · all time</h2><div class="grid">${tile(g.ratedPlayed?fmt(g.rating):'Unrated','Rating')}${tile(g.ratedPlayed,'Rated matches')}${tile(avg(g.opponentRating),'Average opponent rating')}</div>${trend(g.ratingHistory)}${g.ratingHistory.length?table(['Date','Opponent','Change','Rating'],g.ratingHistory.slice(-10).reverse().map(e=>`<tr>${cells([day(e.date),name(e.opponentId),(e.change>=0?'+':'')+e.change.toFixed(1),fmt(e.rating)])}</tr>`).join('')):'<p class="muted">No rated completed matches.</p>'}`;break;
+ case'achievements':body=`<h2>Tournament results · all time</h2><div class="grid">${tile(a.entered,'Entered')}${tile(a.completed,'Completed')}${tile(a.qualifications,'Advancements')}${tile(a.groupWins,'Group/stage wins')}${tile(a.titles,'Unambiguous titles')}${tile(avg(a.placement,'%'),'Average group finish')}${tile(a.groupsCompleted?pct(a.groupWins/a.groupsCompleted):'—','Group win rate')}${tile(a.groupsCompleted,'Groups completed')}</div><p class="muted">Average group finish is normalised by group size: 100% for first, 0% for an outright last place; shared ranks receive the same score. Each completed group counts once; brackets show the number of groups. A title requires one completed terminal stage with one group and one outright winner. Parallel branches and tied winners are not inferred as overall champions.</p>`;break;
  case'matchups':body=`<h2>By opponent set</h2>${table(['Set','P','W','L','D','Win %'],sets.filter(s=>r.bySet.get(s.id)?.played>0).map(s=>`<tr><th scope="row">${esc(s.name)}</th>${recordCells(r.bySet.get(s.id))}</tr>`).join(''))}<h2>Head-to-head</h2>${headToHead(r,state,rows)}`;break;
  case'recent':body=`<h2>Recent form</h2>${r.recent.length?`<div class="grid">${streakTiles(r)}</div><h3>Last 10 matches</h3>`:''}${r.recent.length?table(['Date','Opponent','Result','Source'],r.recent.slice(-10).reverse().map(e=>`<tr>${cells([day(e.date),name(e.opponentId),e.result==='wins'?'Win':e.result==='losses'?'Loss':'Draw',e.scope+(e.rated?' · Rated':' · Casual')])}</tr>`).join('')):'<p class="muted">No results in selection.</p>'}`;break;
  case'telemetry':body=telemetryProfile(r,state);break;
@@ -234,11 +234,16 @@ function headToHead(r,state,rows){
 
 function trend(history){if(!history.length)return '';const vals=[1500,...history.map(e=>e.rating)],lo=vals.reduce((a,b)=>Math.min(a,b),1500)-10,hi=vals.reduce((a,b)=>Math.max(a,b),1500)+10,x=i=>12+296*i/(vals.length-1),y=v=>86-70*(v-lo)/(hi-lo);return `<svg class="elo-trend" viewBox="0 0 320 100" role="img" aria-label="Elo trend from 1500 to ${fmt(vals.at(-1))}"><line x1="12" x2="308" y1="${y(1500)}" y2="${y(1500)}" stroke="currentColor" opacity=".4" stroke-dasharray="4 4"/><polyline points="${vals.map((v,i)=>`${x(i)},${y(v)}`).join(' ')}" fill="none" stroke="var(--gold)" stroke-width="2"/><circle cx="308" cy="${y(vals.at(-1))}" r="3" fill="var(--gold)"/></svg><p class="muted">Rating trend · ${history.length} rated matches · dashed line = 1500</p>`;}
 export function statsController({root,getData,refresh,isActive,openMatch}){
- const state={rankIds:heroes.map(h=>h.id),rankOpen:false,filters:defaultFilters(),filtersOpen:false,
+ const state={rankIds:heroes.map(h=>h.id),rankOpen:false,filters:defaultFilters(),filtersOpen:false,dashboardGroup:'',
   tab:'dashboard',profileTab:'summary',detailKey:'',direction:'own',browseQuery:'',browseLimit:10,customHeroIds:[],compareIds:['barbarian','moon-elf'],minGames:'0',set:'',matrixRowSet:'',matrixColSet:'',matrixRowIds:[],matrixColIds:[],
   characterSetOpen:{},headSet:'',headOpponent:'',sort:'elo',hero:null,pair:null};
  const matrixPickerSelector=axis=>`[data-matrix-picker="${axis}"]`;
+ const rememberDashboardGroup=()=>{
+  const dashboard=root.querySelector('.stats-dashboard');
+  if(dashboard)state.dashboardGroup=dashboard.querySelector('[data-stats-group][open]')?.dataset.statsGroup??'';
+ };
  const rememberDisclosures=()=>{
+  rememberDashboardGroup();
   state.cardSections??={};for(const group of root.querySelectorAll?.('[data-card-section]')??[])state.cardSections[group.dataset.cardSection]=group.open;
   for(const group of root.querySelectorAll?.('[data-achievement-section]')??[])(state.achievementSections??={})[group.dataset.achievementSection]=group.open;
   if(!String(state.browseQuery??'').trim())for(const group of root.querySelectorAll?.('[data-stats-character-set]')??[])state.characterSetOpen[group.dataset.statsCharacterSet]=group.open;
@@ -278,23 +283,38 @@ export function statsController({root,getData,refresh,isActive,openMatch}){
 
  const route=()=>({tab:state.tab,hero:state.hero,profileTab:state.profileTab,detailKey:state.detailKey,direction:state.direction,eventView:state.eventView,eventGame:state.eventGame});
  const routeKey=r=>JSON.stringify([r.tab,r.hero,r.profileTab,r.detailKey,r.direction]);
- const saveRoute=()=>{const r=route();routeMemory.set(routeKey(r),{query:state.browseQuery,limit:state.browseLimit,scroll:globalThis.window?.scrollY??0});return r;};
+ const saveRoute=()=>{
+  const r=route();
+  routeMemory.set(routeKey(r),{
+   query:state.browseQuery,limit:state.browseLimit,scroll:globalThis.window?.scrollY??0,
+   dashboardGroup:state.dashboardGroup,dashboardFocus:root.querySelector('.stats-dashboard button:focus')?.dataset.id
+  });
+  return r;
+ };
  const enter=(patch,push=true)=>{
   const prior=saveRoute(),next={...prior,...patch};
   if(push&&routeKey(prior)!==routeKey(next))stack.push(prior);
   if(routeKey(prior)!==routeKey(next))state.cardSections={};
   Object.assign(state,next);
   const remembered=routeMemory.get(routeKey(next));state.browseQuery=remembered?.query??'';state.browseLimit=remembered?.limit??10;state.picker=null;
+  state.dashboardGroup=remembered?.dashboardGroup??'';
   refresh();globalThis.window?.scrollTo(0,remembered?.scroll??0);
   root.querySelector('.stats-route-head h1')?.focus?.({preventScroll:true});
  };
  const back=()=>{
   const next=stack.pop()??(state.detailKey?{detailKey:''}:state.hero&&state.profileTab!=='summary'?{profileTab:'summary',detailKey:''}:state.hero?{hero:null,detailKey:''}:{tab:'dashboard',detailKey:''});
   enter(next,false);
+  const focus=routeMemory.get(routeKey(route()))?.dashboardFocus;
+  if(focus)root.querySelector(`.stats-dashboard button[data-id="${focus}"]`)?.focus({preventScroll:true});
  };
  const closeSheet=()=>{state.picker=null;state.filtersOpen=false;refresh();root.querySelector('.stats-route-buttons button:last-child')?.focus?.();};
 
- root.addEventListener('toggle',e=>{const group=e.target?.dataset?.statsCharacterSet;if(isActive()&&group&&!String(state.browseQuery??'').trim())state.characterSetOpen[group]=e.target.open;},true);
+ root.addEventListener('toggle',e=>{
+  if(!isActive())return;
+  const {statsGroup,statsCharacterSet}=e.target?.dataset??{};
+  if(statsGroup)rememberDashboardGroup();
+  if(statsCharacterSet&&!String(state.browseQuery??'').trim())state.characterSetOpen[statsCharacterSet]=e.target.open;
+ },true);
  root.addEventListener('click',e=>{
   if(!isActive())return;
   const b=e.target.closest('[data-stats-action]');
@@ -448,8 +468,8 @@ export function statsController({root,getData,refresh,isActive,openMatch}){
   tournaments:()=>{const data=getData(),ts=[...profileTournaments(data,state.hero)],t=data.tournaments.find(x=>x.id===state.filters.tournamentId);if(t&&!ts.some(x=>x.id===t.id))ts.push(t);return ts;},
   render:renderStats,
   chooseTournament:id=>{state.headOpponent='';state.filtersOpen=true;state.filters.tournamentId=id;if(id)state.filters.scope='tournament';state.pair=null;},
-  open:id=>{stack.length=0;state.tab='dashboard';state.profileTab='summary';state.hero=id;state.detailKey='';state.headSet='';state.headOpponent='';state.browseQuery='';state.browseLimit=10;state.picker=null;state.filtersOpen=false;},
-  reset:()=>{stack.length=0;state.hero=null;state.tab='dashboard';state.detailKey='';state.profileTab='summary';state.browseQuery='';state.browseLimit=10;state.filtersOpen=false;state.picker=null;}
+  open:id=>{stack.length=0;state.tab='dashboard';state.profileTab='summary';state.hero=id;state.detailKey='';state.headSet='';state.headOpponent='';state.browseQuery='';state.browseLimit=10;state.picker=null;state.filtersOpen=false;state.dashboardGroup='';},
+  reset:()=>{stack.length=0;state.hero=null;state.tab='dashboard';state.detailKey='';state.profileTab='summary';state.browseQuery='';state.browseLimit=10;state.filtersOpen=false;state.picker=null;state.dashboardGroup='';}
  };
 }
 

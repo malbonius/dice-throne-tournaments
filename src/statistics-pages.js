@@ -69,28 +69,60 @@ function list(items,state,{label='Items',action='detail',searchable=true}={}){
  <div class="stats-list">${shown.map(x=>`<button type="button" class="stats-list-row" data-stats-action="${action}" data-id="${esc(x.key)}"><span class="stats-list-main"><strong>${esc(x.label)}</strong>${x.sub?`<small>${esc(x.sub)}</small>`:''}</span><span class="stats-list-value">${esc(x.value??'')}</span><span aria-hidden="true" class="stats-chevron">›</span></button>`).join('')}</div>
  ${!shown.length?empty('No matching entries.'):''}${found.length>shown.length?button('more','Show '+Math.min(10,found.length-shown.length)+' more','','stats-more'):''}`;
 }
-const dashboardEntry=(key,label,desc,icon)=>({key,label,desc,icon});
+const dashboardEntry=(key,label,desc)=>({key,label,desc});
+const matchRecordsTitle='Match & game records';
+const personalBestsTitle='Personal bests';
+const tournamentResultsTitle='Tournament results';
 export const globalSections=[
- dashboardEntry('overview','Overview','Records, coverage and trends','◫'),dashboardEntry('characters','Character profiles','Browse all 45 heroes','▤'),
- dashboardEntry('rankings','Rankings & Elo','Performance rankings','▥'),dashboardEntry('recent','Recent form','Current match streaks','↻'),dashboardEntry('records','Achievements','Match and game records','☆'),dashboardEntry('compare','Compare characters','Up to four heroes','⇄'),
- dashboardEntry('matrix','Match-up matrix','Head-to-head records','▦'),dashboardEntry('combat','Combat & sources','Damage, healing, prevention','+'),
- dashboardEntry('status','Status effects','Own, inflicted and received','◈'),dashboardEntry('abilities','Ability performance','Compare offensive, defensive and Ultimate abilities','◇'),
- dashboardEntry('cards','Cards','Card usage and outcomes','▧'),dashboardEntry('dice','Dice','Natural rolls and changes','⚄'),
- dashboardEntry('cp','Combat Points','Income and spending','CP'),dashboardEntry('mechanics','Hero mechanics','Compare recorded mechanic outcomes and activity','⚙'),
- dashboardEntry('achievements','Tournaments','Achievements and placements','☆'),dashboardEntry('history','Game history','Individual game records','≡')
+ dashboardEntry('characters','Character profiles','Browse heroes by set'),
+ dashboardEntry('overview','Overview','Coverage and trends'),dashboardEntry('rankings','Rankings & Elo','Performance rankings'),dashboardEntry('recent','Recent form','Current match streaks'),
+ dashboardEntry('compare','Compare characters','Up to four heroes'),dashboardEntry('matrix','Match-up matrix','Head-to-head records'),
+ dashboardEntry('combat','Combat & sources','Damage, healing and prevention'),dashboardEntry('abilities','Ability performance','Offensive, defensive and Ultimate abilities'),
+ dashboardEntry('mechanics','Hero mechanics','Compare character-specific effects and resources'),
+ dashboardEntry('cards','Cards','Usage and outcomes'),dashboardEntry('status','Status effects','Own, inflicted and received'),
+ dashboardEntry('dice','Dice','Natural rolls and changes'),dashboardEntry('cp','Combat Points','Income and spending'),
+ dashboardEntry('records',matchRecordsTitle,'Streaks, match-ups and best results'),dashboardEntry('achievements',tournamentResultsTitle,'Titles, group wins and placements'),
+ dashboardEntry('history','Game history','Individual game records')
 ];
 export const profileSections=[
- dashboardEntry('games','Performance','Results, averages and trends','◫'),dashboardEntry('records','Achievements','Personal bests and streaks','☆'),dashboardEntry('elo','Elo','Rating history','▥'),
- dashboardEntry('abilities','Abilities','Offensive and defensive effectiveness','◇'),dashboardEntry('combat','Combat','Damage, healing, prevention','+'),
- dashboardEntry('status','Status effects','Own and opponent effects','◈'),dashboardEntry('cards','Cards','Usage and outcomes','▧'),
- dashboardEntry('dice','Dice','Rolls and manipulation','⚄'),dashboardEntry('cp','Combat Points','Income and expenditure','CP'),
- dashboardEntry('mechanics','Hero mechanics','Character-specific resources','⚙'),dashboardEntry('matchups','Match-ups','Opponent records','⇄'),
- dashboardEntry('achievements','Tournaments','Achievements & placements','☆'),dashboardEntry('history','Game history','Individual game records','≡'),
- dashboardEntry('recent','Recent form','Recent matches','↻')
+ dashboardEntry('games','Performance','Results, averages and trends'),dashboardEntry('elo','Elo history','Rating changes'),dashboardEntry('recent','Recent form','Recent matches'),
+ dashboardEntry('matchups','Match-ups','Records by opponent and set'),
+ dashboardEntry('combat','Combat','Damage, healing and prevention'),dashboardEntry('abilities','Abilities','Offensive, defensive and Ultimate abilities'),
+ dashboardEntry('mechanics','Hero mechanics','Character-specific effects, resources and board forms'),
+ dashboardEntry('cards','Cards','Usage and outcomes'),dashboardEntry('status','Status effects','Own and opponent effects'),
+ dashboardEntry('dice','Dice','Rolls and manipulation'),dashboardEntry('cp','Combat Points','Income and spending'),
+ dashboardEntry('records',personalBestsTitle,'Records and streaks'),dashboardEntry('achievements',tournamentResultsTitle,'Titles, group wins and placements'),
+ dashboardEntry('history','Game history','Individual game records')
 ];
-export function dashboard(items,action){return `<div class="stats-dashboard">${items.map(({key,label,desc,icon})=>`<button type="button" class="stats-dash-tile" data-stats-action="${action}" data-id="${key}"><span class="stats-dash-icon" aria-hidden="true">${icon}</span><strong>${esc(label)}</strong><small>${esc(desc)}</small></button>`).join('')}</div>`;}
-export function globalDashboard(stats){const all=[...stats.rows.values()];return mini([['Matches',stats.selected.length],['Games',all.reduce((n,r)=>n+r.games.played,0)/2],['Active heroes',all.filter(r=>r.played).length+' / 45']])+dashboard(globalSections,'global-page');}
-export function profileDashboard(r,g){return mini([['Games',r.games.played],['Match win rate',pct(winRate(r))],['Elo (all-time)',g.ratedPlayed?Math.round(g.rating):'Unrated']])+dashboard(profileSections,'profile-tab')+`<p class="stats-coverage">Telemetry: ${r.telemetryGames}/${r.games.played} summary · ${r.events.games} event · ${r.mechanics.games} mechanic games.</p>`;}
+const dashboardGroups=[
+ {key:'results',label:'Results & rankings',global:['overview','rankings','recent'],profile:['games','elo','recent']},
+ {key:'matchups',label:'Match-ups & comparisons',global:['compare','matrix'],profile:['matchups']},
+ {key:'gameplay',label:'Gameplay',topics:[
+  ['Combat & abilities',['combat','abilities','mechanics']],
+  ['Cards & effects',['cards','status']],
+  ['Dice & CP',['dice','cp']]
+ ]},
+ {key:'records',label:'Records & tournaments',pages:['records','achievements','history']}
+];
+function dashboard(sections,scope,expanded){
+ const action=scope==='global'?'global-page':'profile-tab';
+ const link=(id,shortcut=false)=>{
+  const {label,desc}=sections.find(item=>item.key===id);
+  return `<button type="button" class="stats-list-row${shortcut?' stats-dashboard-shortcut':''}" data-stats-action="${action}" data-id="${id}"><span class="stats-list-main"><strong>${esc(label)}</strong><small>${esc(desc)}</small></span><span class="stats-chevron" aria-hidden="true">›</span></button>`;
+ };
+ const links=pages=>pages.map(id=>link(id)).join('');
+ const groups=dashboardGroups.map(({key,label,pages,topics,[scope]:scopedPages})=>{
+  const destinations=scopedPages??pages;
+  if(destinations?.length===1)return link(destinations[0],true);
+  const content=topics
+   ?`<div class="stats-dashboard-topics">${topics.map(([title,items])=>`<section><h2>${esc(title)}</h2><div class="stats-dashboard-links">${links(items)}</div></section>`).join('')}</div>`
+   :`<div class="stats-dashboard-links">${links(destinations)}</div>`;
+  return `<details class="stats-dashboard-group" name="stats-dashboard-${scope}" data-stats-group="${key}"${expanded===key?' open':''}><summary>${esc(label)}</summary>${content}</details>`;
+ }).join('');
+ return `<div class="stats-dashboard">${scope==='global'?link('characters',true):''}${groups}</div>`;
+}
+export function globalDashboard(stats,expanded){const all=[...stats.rows.values()];return mini([['Matches',stats.selected.length],['Games',all.reduce((n,r)=>n+r.games.played,0)/2],['Active heroes',all.filter(r=>r.played).length+' / 45']])+dashboard(globalSections,'global',expanded);}
+export function profileDashboard(r,g,expanded){return mini([['Games',r.games.played],['Match win rate',pct(winRate(r))],['Elo (all-time)',g.ratedPlayed?Math.round(g.rating):'Unrated']])+dashboard(profileSections,'profile',expanded)+`<p class="stats-coverage">Telemetry: ${r.telemetryGames}/${r.games.played} summary · ${r.events.games} event · ${r.mechanics.games} mechanic games.</p>`;}
 export function characterList(stats,state,history=false){
  const query=searchQ(state),groups=sets.map(set=>({set,members:set.heroes.filter(h=>matchesSearch(h.name+' '+set.name,state))})).filter(g=>g.members.length);
  const total=groups.reduce((n,g)=>n+g.members.length,0);
@@ -511,7 +543,7 @@ export function achievementsView(stats,heroId,sections={}){
   return `<details class="stats-comparison-card stats-achievement-group" data-achievement-section="${esc(sectionId)}"${sections[sectionId]===false?'':' open'}>
    <summary>${esc(title)}</summary><dl class="stats-achievement-list">${rows}</dl></details>`;
  }).join('')).filter(Boolean).map(column=>`<div class="stats-achievement-column">${column}</div>`).join('');
- return `<h2>Achievements</h2>${records.size?`<div class="stats-achievement-groups">${groups}</div>`:
+ return `<h2>${esc(heroId?personalBestsTitle:matchRecordsTitle)}</h2>${records.size?`<div class="stats-achievement-groups">${groups}</div>`:
   empty('No qualifying records in this selection.')}
   <details class="stats-notes"><summary>How records are counted</summary>
    <p>Streaks use consecutive completed matches in this selection. Draws count towards runs without a loss or without a win.</p>
@@ -531,7 +563,7 @@ export function globalSubject(stats,ach,state){
  if(state.tab==='cards')return globalCards(stats,state);
  if(state.tab==='abilities')return globalAbilities(stats,state);
  if(state.tab==='dice'||state.tab==='cp')return globalResource(stats,state,state.tab);
- if(state.tab==='achievements'){const k=state.achievementMetric??'groupWins',rows=heroes.map(h=>({id:h.id,label:h.name,games:ach.get(h.id).groupsCompleted,value:k==='placement'?average(ach.get(h.id).placement):ach.get(h.id)[k],note:'All-time'})).filter(x=>x.value!==null&&x.value>0).sort((a,b)=>b.value-a.value);return `<h2>Tournament achievements · all time</h2>${select('achievementMetric','Measure',[['groupWins','Group / stage wins'],['titles','Titles'],['qualifications','Advancements'],['entered','Entries'],['completed','Completed tournaments'],['placement','Average normalised group finish (%)']],k)}${rows.length?bars(rows.slice(0,limit(state))):empty()}${rows.length>limit(state)?button('more','Show more'):''}`;}
+ if(state.tab==='achievements'){const k=state.achievementMetric??'groupWins',rows=heroes.map(h=>({id:h.id,label:h.name,games:ach.get(h.id).groupsCompleted,value:k==='placement'?average(ach.get(h.id).placement):ach.get(h.id)[k],note:'All-time'})).filter(x=>x.value!==null&&x.value>0).sort((a,b)=>b.value-a.value);return `<h2>${esc(tournamentResultsTitle)} · all time</h2>${select('achievementMetric','Measure',[['groupWins','Group / stage wins'],['titles','Titles'],['qualifications','Advancements'],['entered','Entries'],['completed','Completed tournaments'],['placement','Average normalised group finish (%)']],k)}${rows.length?bars(rows.slice(0,limit(state))):empty()}${rows.length>limit(state)?button('more','Show more'):''}`;}
  return '';
 }
 export function profileSubject(r,state,tab){
