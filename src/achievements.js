@@ -124,9 +124,19 @@ export function calculateAchievements(stats,heroId){
  const offer=(key,value,context,tieBreak=0)=>{
   if(!Number.isFinite(value)||(!heroId&&profileOnlyAchievements.has(key)))return;
   const score=key==='fastestWin'||key==='fastestLoss'?-value:value;
-  const previous=records.get(key);
-  if(!previous||score>previous.score||score===previous.score&&tieBreak>previous.tieBreak)
-   records.set(key,{...context,value,score,tieBreak});
+  let record=records.get(key);
+  if(record&&(score<record.score||score===record.score&&tieBreak<record.tieBreak))return;
+  if(!record||score>record.score||tieBreak>record.tieBreak){
+   record={value,score,tieBreak,holders:new Map()};
+   records.set(key,record);
+  }
+  const matchup=key==='bestOpponent'||key==='worstOpponent';
+  const holder=matchup?`${context.heroId}:${context.opponentId}`:context.heroId;
+  const previous=record.holders.get(holder);
+  // Keep the latest source when the same character sets the record again.
+  const order=previous&&(context.date-previous.date||
+   (context.matchId??'').localeCompare(previous.matchId??'')||(context.gameNumber??0)-(previous.gameNumber??0));
+  if(!previous||order>0)record.holders.set(holder,context);
  };
  for(const row of stats.rows.values()){
   if(heroId&&row.id!==heroId)continue;

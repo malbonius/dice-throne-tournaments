@@ -524,17 +524,22 @@ function recentForm(stats){
 }
 export function achievementsView(stats,heroId,sections={}){
  const records=calculateAchievements(stats,heroId);
- const groupRows=definitions=>definitions.filter(([key])=>records.has(key)).map(([key,label,unit])=>{
-  const {heroId:holder,opponentId,matchId,date,startDate,gameNumber,turn,value,record:matchup,differential}=records.get(key);
+ const holderSource=({heroId:holder,opponentId,matchId,date,startDate,gameNumber,turn,record:matchup,differential})=>{
   const subject=opponentId?(heroId?`vs ${name(opponentId)}`:`${name(holder)} vs ${name(opponentId)}`):heroId?'':name(holder);
   const period=startDate!=null&&day(startDate)!==day(date)?`${day(startDate)} – ${day(date)}`:date!=null?day(date):'';
   const source=[subject,period,gameNumber?`Game ${gameNumber}`:'',turn?`Turn ${turn}`:''].filter(Boolean).join(' · ');
   const matchupRecord=matchup?`${matchup.wins} W / ${matchup.losses} L / ${matchup.draws} D${differential===null?'':` · ${differential>0?'+':''}${fmt(differential)} avg Health differential`}`:'';
-  const units=value===1?({matches:'match',turns:'turn',cards:'card',wins:'win',losses:'loss','tokens or effects':'token or effect'}[unit]??unit):unit;
-  const sourceBlock=source||matchupRecord||matchId?`<dd class="stats-achievement-source">
+  return source||matchupRecord||matchId?`<dd class="stats-achievement-source">
    ${source?`<small class="muted">${esc(source)}</small>`:''}${matchupRecord?`<small>${esc(matchupRecord)}</small>`:''}
    ${matchId?button('open-match','View match record',matchId):''}</dd>`:'';
-  return `<div><dt>${esc(label)}</dt><dd class="stats-achievement-value">${fmt(value)} ${units}</dd>${sourceBlock}</div>`;
+ };
+ const groupRows=definitions=>definitions.filter(([key])=>records.has(key)).map(([key,label,unit])=>{
+  const {value,holders}=records.get(key);
+  const sources=[...holders.values()].sort((a,b)=>name(a.heroId).localeCompare(name(b.heroId))||
+   name(a.opponentId??'').localeCompare(name(b.opponentId??''))).map(holderSource).join('');
+  const units=value===1?({matches:'match',turns:'turn',cards:'card',wins:'win',losses:'loss','tokens or effects':'token or effect'}[unit]??unit):unit;
+  const shared=holders.size>1?'<small class="muted stats-achievement-shared">Shared record</small>':'';
+  return `<div><dt>${esc(label)}</dt><dd class="stats-achievement-value">${fmt(value)} ${units}${shared}</dd>${sources}</div>`;
  }).join('');
  const groups=achievementColumns.map(column=>column.map(([key,title,items])=>{
   const rows=groupRows(items);
@@ -549,6 +554,7 @@ export function achievementsView(stats,heroId,sections={}){
    <p>Streaks use consecutive completed matches in this selection. Draws count towards runs without a loss or without a win.</p>
    <p>Final Health and fastest results come from individual games. ${heroId?'The Health record for losses uses the winning opponent’s remaining Health. ':''}Match totals add every game of the series where that measure is recorded.</p>
    <p>${heroId?'Best and worst match-ups rank by wins and losses respectively':'The best match-up ranks by wins'}, with average final Health differential as the tie-break.</p>
+   <p>Equal records are shared. If a character reaches the same record more than once, the most recent result is shown.</p>
    <p>Damage records use resolved, credited damage against the opponent. Healing counts Health actually restored to the character, excluding Health steals and resurrection. Single-turn records require the relevant tracking from the start of the game.</p>
    <p>Token records count recorded stacks. Inflictions require credit for placing an effect on an opponent. Self gains count beneficial effects acquired on the character, excluding known grants by the opponent.</p>
   </details>`;
