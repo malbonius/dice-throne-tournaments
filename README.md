@@ -1,4 +1,4 @@
-# Dice Throne Tournament Manager — 1.0.41
+# Dice Throne Tournament Manager — 1.0.42
 
 **Stable release:** RC1 accepted by the user; Dice Throne Offline 0.53.57 remains the compatible accepted game release. See `system.md` and `1.0-readiness-review.md` for the verification scope.
 
@@ -16,16 +16,17 @@ For updates from 0.7.2 onwards, release ZIPs are **changed-files-only patches**.
 
 Do not open `index.html` by double-clicking; the browser needs an HTTP(S) origin for ES modules, IndexedDB and service workers. For local testing, run `python -m http.server 8000` in the extracted directory and visit `http://localhost:8000`.
 
-## Latest update — 1.0.41 (Healing and token achievements)
+## Latest update — 1.0.42 (Grouped statistics navigation)
 
-Apply over 1.0.40.
+Apply over 1.0.41.
 
-- Display records for tokens or effects inflicted on the opponent and gained
-  on the character, plus Health healed in one turn or across a match.
-- Use older match records where their telemetry covers the measure. Tracking
-  for single-turn healing starts with Dice Throne Offline 0.53.146.
-- Hide rows and sections without a qualifying result. Keep the overall win
-  perspective for fewest turns. Winning Health also represents winning margin.
+- Browse Statistics by Results & rankings, Match-ups & comparisons, Gameplay,
+  and Records & tournaments. Character profiles are one tap from Statistics
+  home, and Match-ups opens directly from each profile.
+- Gameplay lists Combat & abilities, Cards & effects, and Dice & CP within
+  one expandable group. Back restores the open group and scroll position.
+- Find overall achievements under Match & game records and character records
+  under Personal bests. Tournament results covers titles and placements.
 
 ## Optional Google Drive backup
 
@@ -46,6 +47,7 @@ For detailed statistics changes and interpretation, see [STATISTICS-OVERHAUL.md]
 
 | Version | Summary |
 |---|---|
+| 1.0.41 | Added healing and token records, with single-turn healing tracked from Dice Throne Offline 0.53.146. |
 | 1.0.40 | Stacked the collapsible achievement sections and used the opponent’s remaining Health for loss records. |
 | 1.0.39 | Added match and game achievements with record links, aligned head-to-head comparison cards and removed the repeated streak block. |
 | 1.0.38 | Added initiative gaps to the match-up matrix, pair performance views and expanded recent form. |

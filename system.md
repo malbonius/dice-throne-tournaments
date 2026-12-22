@@ -4,14 +4,28 @@
 
 | Field | Value |
 |---|---|
-| Document status | Manager 1.0.41 Healing and token achievements |
-| Document revision | 1.69 |
-| Application version | 1.0.41 |
+| Document status | Manager 1.0.42 Grouped statistics navigation |
+| Document revision | 1.70 |
+| Application version | 1.0.42 |
 | Date | 22 December 2026 |
 | Target platforms | Android and Windows; mobile-first progressive web app (PWA) |
 | Deployment | GitHub Pages; offline after initial installation and asset caching |
 
 This document is the living technical and functional reference for the project. Update it as features are implemented, decisions change, defects are discovered and releases are prepared. Planned functionality must not be described as implemented until it has been built and tested.
+
+## 1.0.42 Grouped statistics navigation
+
+The overall and character statistics dashboards use expandable groups above
+the existing subject pages. Character profiles open directly from Statistics
+home, and Match-ups opens directly from a character profile.
+Gameplay has three inline headings for Combat & abilities, Cards & effects,
+and Dice & CP. The route history restores the expanded group and scroll
+position on Back.
+
+The overall and character achievement views are labelled Match & game records
+and Personal bests respectively. Tournament results shows tournament
+participation, titles and placements. The update uses schema version 8 and
+the existing match and game records.
 
 ## 1.0.41 Healing and token achievements
 
