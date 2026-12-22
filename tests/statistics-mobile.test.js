@@ -67,6 +67,54 @@ test('dashboard renders only current subject and native status list; drilldown, 
  u.change('mechanicResult','losses');assert.doesNotMatch(u.html(),/<option value="losses"/);
  u.click('home');assert.match(u.html(),/Character profiles/);assert.doesNotMatch(u.html(),/Smoke Bomb/);
 });
+test('grouped dashboards keep each destination reachable and restore the open group on Back',t=>{
+ const events={},data=empty();
+ let openGroup='',restoredFocus='';
+ const viewport={scrollY:0,scrollTo(_x,y){this.scrollY=y;}};
+ Object.defineProperty(globalThis,'window',{value:viewport,configurable:true});
+ t.after(()=>delete globalThis.window);
+ const dashboard={querySelector:()=>openGroup?{dataset:{statsGroup:openGroup}}:null};
+ const root={
+  addEventListener:(type,fn)=>events[type]=fn,
+  querySelector(selector){
+   if(!ui.render().includes('class="stats-dashboard"'))return null;
+   if(selector==='.stats-dashboard')return dashboard;
+   if(selector==='.stats-dashboard button:focus')return {dataset:{id:'cards'}};
+   if(selector==='.stats-dashboard button[data-id="cards"]')return {focus(){restoredFocus='cards';}};
+   return null;
+  }
+ };
+ const ui=statsController({root,getData:()=>data,refresh(){},isActive:()=>true});
+ const click=(statsAction,id)=>events.click({target:{closest:()=>({dataset:{statsAction,id}})}});
+ const verifyLinks=(html,action,sections)=>{
+  const ids=[...html.matchAll(new RegExp(`data-stats-action="${action}" data-id="([^"]+)"`,'g'))].map(([,id])=>id);
+  assert.deepEqual(ids.sort(),sections.map(x=>x.key).sort());
+ };
+ let html=ui.render();
+ verifyLinks(html,'global-page',globalSections);
+ assert.equal((html.match(/name="stats-dashboard-global"/g)??[]).length,4);
+ assert.match(html,/data-stats-group="gameplay"[^]*Combat &amp; abilities[^]*Cards &amp; effects[^]*Dice &amp; CP/);
+ assert.match(html,/class="stats-list-row stats-dashboard-shortcut" data-stats-action="global-page" data-id="characters"/);
+ assert.doesNotMatch(html,/data-stats-group="[^"]+" open/);
+ openGroup='gameplay';
+ events.toggle({target:{dataset:{statsGroup:'gameplay'}}});
+ assert.match(ui.render(),/data-stats-group="gameplay" open/);
+ viewport.scrollY=160;
+ click('global-page','cards');
+ assert.equal(viewport.scrollY,0);
+ click('back');
+ assert.match(ui.render(),/data-stats-group="gameplay" open/);
+ assert.equal(viewport.scrollY,160);
+ assert.equal(restoredFocus,'cards');
+ click('global-page','records');
+ assert.match(ui.render(),/<h2>Match &amp; game records<\/h2>/);
+ openGroup='';ui.open('ninja');html=ui.render();
+ verifyLinks(html,'profile-tab',profileSections);
+ assert.equal((html.match(/name="stats-dashboard-profile"/g)??[]).length,3);
+ assert.match(html,/class="stats-list-row stats-dashboard-shortcut" data-stats-action="profile-tab" data-id="matchups"/);
+ click('profile-tab','records');
+ assert.match(ui.render(),/<h2>Personal bests<\/h2>/);
+});
 test('all dashboard subjects and their populated detail pages navigate without hidden panels or non-finite values',()=>{
  const data=dataFixture(),u=controller(data);
  for(const x of globalSections){u.click('home');u.click('global-page',x.key);const h=u.html();assert.match(h,/stats-route-content/);assert.doesNotMatch(h,/NaN|Infinity/);assert.doesNotMatch(h,/class="panel" hidden/);}
