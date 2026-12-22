@@ -4,14 +4,29 @@
 
 | Field | Value |
 |---|---|
-| Document status | Manager 1.0.40 Achievements layout and Health records |
-| Document revision | 1.68 |
-| Application version | 1.0.40 |
-| Date | 19 December 2026 |
+| Document status | Manager 1.0.41 Healing and token achievements |
+| Document revision | 1.69 |
+| Application version | 1.0.41 |
+| Date | 22 December 2026 |
 | Target platforms | Android and Windows; mobile-first progressive web app (PWA) |
 | Deployment | GitHub Pages; offline after initial installation and asset caching |
 
 This document is the living technical and functional reference for the project. Update it as features are implemented, decisions change, defects are discovered and releases are prepared. Planned functionality must not be described as implemented until it has been built and tested.
+
+## 1.0.41 Healing and token achievements
+
+Overall and character records include credited opponent inflictions,
+beneficial status gains on the holder, and actual Health healed. Match
+totals require telemetry for the measure in every game of the series.
+Existing mechanic data supplies earlier totals. The optional healing
+fields in the v1 achievement packet supply new game totals and single-turn
+peaks. Health steals and resurrection are excluded.
+
+The achievement views omit rows without a qualifying score and any
+sections left empty. Fewest turns to lose appears on character profiles,
+and the overall page shows the equivalent win-side record. Winning
+Health covers the winning margin because a defeated character finishes
+on zero Health.
 
 ## 1.0.40 Achievements layout and Health records
 

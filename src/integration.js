@@ -215,6 +215,10 @@
     if(packet?.v!==1||!Array.isArray(packet.players)||packet.players.length!==2||
        !packet.players.every(p=>p&&['turnDamage','prevention','returned'].every(key=>validPeak(p[key]))))
       throw Error('Invalid achievement peaks.');
+    const hasHealing=packet.players.some(p=>p.healing!==undefined||p.turnHealing!==undefined);
+    if(hasHealing&&!packet.players.every(p=>count(p.healing)&&validPeak(p.turnHealing)&&
+       p.turnHealing[0]<=p.healing&&(p.healing===0)===(p.turnHealing[0]===0)))
+      throw Error('Invalid healing achievement peaks.');
     return packet;
   }
   function validateResult(r) {

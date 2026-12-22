@@ -7,7 +7,7 @@ import {removalMetrics,removalResult} from './removal-statistics.js';
 import {heroes,heroById,sets} from './catalogue.js';
 import {portrait} from './portraits.js';
 import {average,winRate,recentStreaks} from './statistics.js';
-import {achievementColumns,calculateAchievements,profileOnlyAchievements} from './achievements.js';
+import {achievementColumns,calculateAchievements} from './achievements.js';
 import {CARD_KINDS,CP_KINDS,DICE_KINDS,DETAIL_FIELDS} from './event-statistics.js';
 import {mechanicPerformanceMetrics,mechanicPerformanceRows,mechanicPerformanceKey,mechanicCategories,mechanicMetrics,mechanicResult,sourceComparison,mechanicUtilisation,rowKey,mechanicMetricCoverage,mechanicMetricGames,heroMechanicEntries,auditedTokenMetric,mechanicMetricAmount,reductionMetric,reductionEffect} from './mechanic-statistics.js';
 import {statusDirections,statusDirectionLabel,knownReceivedMetric,statusKey,isArmourEffect,armourNames} from './status-statistics.js';
@@ -492,32 +492,33 @@ function recentForm(stats){
 }
 export function achievementsView(stats,heroId,sections={}){
  const records=calculateAchievements(stats,heroId);
- const groupRows=definitions=>definitions.filter(([key])=>heroId||!profileOnlyAchievements.has(key)).map(([key,label,unit])=>{
-  const record=records.get(key);
-  if(!record)return `<div><dt>${esc(label)}</dt><dd class="muted" aria-label="No recorded result">—</dd></div>`;
-  const {heroId:holder,opponentId,matchId,date,startDate,gameNumber,turn,value,record:matchup,differential}=record;
+ const groupRows=definitions=>definitions.filter(([key])=>records.has(key)).map(([key,label,unit])=>{
+  const {heroId:holder,opponentId,matchId,date,startDate,gameNumber,turn,value,record:matchup,differential}=records.get(key);
   const subject=opponentId?(heroId?`vs ${name(opponentId)}`:`${name(holder)} vs ${name(opponentId)}`):heroId?'':name(holder);
   const period=startDate!=null&&day(startDate)!==day(date)?`${day(startDate)} – ${day(date)}`:date!=null?day(date):'';
   const source=[subject,period,gameNumber?`Game ${gameNumber}`:'',turn?`Turn ${turn}`:''].filter(Boolean).join(' · ');
   const matchupRecord=matchup?`${matchup.wins} W / ${matchup.losses} L / ${matchup.draws} D${differential===null?'':` · ${differential>0?'+':''}${fmt(differential)} avg Health differential`}`:'';
-  const units=value===1?({matches:'match',turns:'turn',cards:'card',wins:'win',losses:'loss'}[unit]??unit):unit;
+  const units=value===1?({matches:'match',turns:'turn',cards:'card',wins:'win',losses:'loss','tokens or effects':'token or effect'}[unit]??unit):unit;
   const sourceBlock=source||matchupRecord||matchId?`<dd class="stats-achievement-source">
    ${source?`<small class="muted">${esc(source)}</small>`:''}${matchupRecord?`<small>${esc(matchupRecord)}</small>`:''}
    ${matchId?button('open-match','View match record',matchId):''}</dd>`:'';
   return `<div><dt>${esc(label)}</dt><dd class="stats-achievement-value">${fmt(value)} ${units}</dd>${sourceBlock}</div>`;
  }).join('');
- const groups=achievementColumns.map(column=>`<div class="stats-achievement-column">${column.map(([key,title,items])=>{
+ const groups=achievementColumns.map(column=>column.map(([key,title,items])=>{
+  const rows=groupRows(items);
+  if(!rows)return '';
   const sectionId=`${heroId??'overall'}:${key}`;
   return `<details class="stats-comparison-card stats-achievement-group" data-achievement-section="${esc(sectionId)}"${sections[sectionId]===false?'':' open'}>
-   <summary>${esc(title)}</summary><dl class="stats-achievement-list">${groupRows(items)}</dl></details>`;
- }).join('')}</div>`).join('');
+   <summary>${esc(title)}</summary><dl class="stats-achievement-list">${rows}</dl></details>`;
+ }).join('')).filter(Boolean).map(column=>`<div class="stats-achievement-column">${column}</div>`).join('');
  return `<h2>Achievements</h2>${records.size?`<div class="stats-achievement-groups">${groups}</div>`:
-  empty('No completed matches in this selection.')}
+  empty('No qualifying records in this selection.')}
   <details class="stats-notes"><summary>How records are counted</summary>
    <p>Streaks use consecutive completed matches in this selection. Draws count towards runs without a loss or without a win.</p>
    <p>Final Health and fastest results come from individual games. ${heroId?'The Health record for losses uses the winning opponent’s remaining Health. ':''}Match totals add every game of the series where that measure is recorded.</p>
    <p>${heroId?'Best and worst match-ups rank by wins and losses respectively':'The best match-up ranks by wins'}, with average final Health differential as the tie-break.</p>
-   <p>Single-turn damage, prevention and return records use peak tracking from newly started tracked games. Damage records use resolved, credited damage against the opponent. A dash means no qualifying record is available.</p>
+   <p>Damage records use resolved, credited damage against the opponent. Healing counts Health actually restored to the character, excluding Health steals and resurrection. Single-turn records require the relevant tracking from the start of the game.</p>
+   <p>Token records count recorded stacks. Inflictions require credit for placing an effect on an opponent. Self gains count beneficial effects acquired on the character, excluding known grants by the opponent.</p>
   </details>`;
 }
 

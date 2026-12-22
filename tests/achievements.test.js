@@ -18,6 +18,10 @@ const peaks={v:1,players:[
  {turnDamage:[18,3],prevention:[7,4],returned:[4,2]},
  {turnDamage:[11,2],prevention:[0,0],returned:[1,3]}
 ]};
+const withHealing={v:1,players:[
+ {...peaks.players[0],healing:5,turnHealing:[4,3]},
+ {...peaks.players[1],healing:0,turnHealing:[0,0]}
+]};
 const game=(outcome,day,fields={})=>({...blankGame(),outcome,playedAt:`2026-12-${String(day).padStart(2,'0')}T12:00:00Z`,...fields});
 function add(data,opponent,games,bestOf=1,rated=true){
  const m=withGames(newMatch({entrantIds:[hero,opponent],allowDraw:true,bestOf,rated}),games);
@@ -56,6 +60,51 @@ test('career records honour filters, completed series and best/worst match-up ti
  assert.equal(global.get('bestOpponent').value,2);
  assert.equal(global.has('losingHealth'),false);
  assert.equal(global.has('worstOpponent'),false);
+ assert.equal(global.get('fastestWin').value,3);
+ assert.equal(global.has('fastestLoss'),false);
+ assert.equal(records.has('winningMargin'),false);
+});
+
+test('healing and status records combine tracked games and omit missing, excluded and zero totals',()=>{
+ const data=empty();
+ const names=['Poison','Cleanse','Evasive','Fortitude','Health steal','Resurrect','Blind','Chi'];
+ const mechanics=(first,second)=>({
+  v:1,names,rows:bridge.packDetailRows([
+   [0,0,0,16,2,1],              // Two confirmed Poison inflictions.
+   [1,0,0,4,2,1],               // The same stacks on the recipient.
+   [0,0,1,4,first,1],[0,0,1,2,first,1], // Same Cleanse from two measurements.
+   [0,0,2,2,1,1],[1,0,2,16,1,1], // An opposing grant on the holder.
+   [0,3,3,10,second,1],[0,6,4,10,9,1],[0,1,5,10,5,1],
+   [0,0,6,4,1,1],               // An adverse effect from an unspecified source.
+   [1,0,7,2,2,1],[1,0,7,0,2,1]  // Direct Chi gain and starting stock.
+  ],6)
+ });
+ const cancelled={v:1,names:['Poison','Status prevention'],rows:bridge.packDetailRows([[1,1,6,0,1,1,1]],7)};
+ const detail={v:1,sources:[],dice:'',damage:'',components:'',cards:'',cp:''};
+ const tracked=(first,second,fields={})=>({health:[25,0],turns:8,telemetry:summary(0,0),telemetryDetail:detail,
+  telemetryMechanics:mechanics(first,second),...fields});
+ const series=add(data,'monk',[game(hero,10,tracked(2,10,{telemetryAchievementPeaks:withHealing,telemetryRemovals:cancelled})),
+  game(hero,11,tracked(1,6))],3);
+ add(data,'ninja',[game(hero,12,tracked(9,99)),game(hero,13,{health:[25,0],turns:10})],3);
+ add(data,'moon-elf',[game(hero,14,tracked(9,99,{telemetryExcluded:true}))]);
+ const stats=calculateStatistics(validateBackup(data).matches);
+ const records=calculateAchievements(stats,hero);
+ for(const [key,value] of [['tokensInflicted',3],['tokensGained',3],['healing',11],['turnHealing',4]]){
+  assert.equal(records.get(key)?.value,value,key);
+  assert.equal(records.get(key)?.matchId,series.id,key);
+ }
+ assert.equal(records.get('turnHealing').gameNumber,1);
+ assert.equal(records.get('turnHealing').turn,3);
+ assert.equal(records.has('drawn'),false);
+ assert.equal(records.has('cpGained'),false);
+ const overall=calculateAchievements(stats);
+ assert.equal(overall.get('tokensGained').heroId,'monk');
+ assert.equal(overall.get('tokensGained').value,4);
+ assert.equal(overall.get('healing').value,11);
+ const opponent=calculateAchievements(stats,'monk');
+ assert.equal(opponent.has('healing'),false);
+ assert.equal(opponent.has('turnHealing'),false);
+ assert.equal(opponent.has('prevention'),false);
 });
 
 test('opponent Health in a loss follows the winner in either seat and skips unrecorded Health',()=>{
@@ -74,13 +123,16 @@ test('bridge import and backup preserve peaks, records link to the match, and Pe
  const data=empty();
  const packet={v:1,type:'result',resultId:'achievement-test',link:null,heroes:[hero,'monk'],outcome:hero,starterId:hero,
   playedAt:'2026-12-15T12:00:00Z',health:[18,0],cp:[2,0],turns:5,testUsed:false,promo:false,gameVersion:'0.53.144',
-  telemetry:summary(6,7),telemetryAchievementPeaks:peaks};
+  telemetry:summary(6,7),telemetryAchievementPeaks:withHealing};
  const decoded=bridge.read(new URL(bridge.url(packet,'result')).hash,'result');
  assert.deepEqual(decoded,packet);
  const {matchId}=commitResult(data,{getItem:()=>null},decoded);
  const restored=validateBackup(JSON.parse(JSON.stringify(data)));
- assert.deepEqual(restored.matches[0].games[0].telemetryAchievementPeaks,peaks);
+ assert.deepEqual(restored.matches[0].games[0].telemetryAchievementPeaks,withHealing);
  assert.throws(()=>bridge.validate({...packet,telemetryAchievementPeaks:{v:1,players:[{}]}},'result'),/achievement peaks/i);
+ const invalid=structuredClone(withHealing);
+ invalid.players[0].healing=3;
+ assert.throws(()=>bridge.validate({...packet,telemetryAchievementPeaks:invalid},'result'),/healing achievement peaks/i);
  let sections=[];
  const events={},root={querySelector:()=>null,querySelectorAll:selector=>selector==='[data-achievement-section]'?sections:[],
   addEventListener:(type,fn)=>events[type]=fn};
@@ -92,7 +144,8 @@ test('bridge import and backup preserve peaks, records link to the match, and Pe
  assert.equal((html.match(/Most damage in one turn/g)??[]).length,1);
  assert.match(html,/18 damage[^]*Barbarian vs Monk/);
  assert.match(html,/Highest winning Health/);
- assert.doesNotMatch(html,/Highest opponent Health in a loss|Worst record against an opponent/);
+ assert.match(html,/Most Health healed in one turn[^]*4 HP/);
+ assert.doesNotMatch(html,/Highest opponent Health in a loss|Worst record against an opponent|Fewest turns to lose|Largest winning margin|Tokens and effects/);
  const columns=html.split('class="stats-achievement-column"').slice(1);
  assert.deepEqual(columns.map(column=>[...column.matchAll(/data-achievement-section="overall:([^"]+)" open/g)].map(([,id])=>id)),
   [['streaks','combat'],['results','matchups']]);
@@ -105,9 +158,13 @@ test('bridge import and backup preserve peaks, records link to the match, and Pe
  ui.open(hero);click('profile-tab','records');html=ui.render();
  assert.match(html,/vs Monk[^]*Turn 3/);
  assert.match(html,/data-achievement-section="barbarian:streaks" open/);
- assert.match(html,/Highest opponent Health in a loss/);
- assert.match(html,/Worst record against an opponent/);
+ assert.doesNotMatch(html,/Highest opponent Health in a loss|Worst record against an opponent|Largest winning margin/);
  assert.doesNotMatch(html,/11 damage/);
  click('profile-tab','games');
  assert.equal((ui.render().match(/Current streak/g)??[]).length,1);
+ ui.open('monk');click('profile-tab','records');html=ui.render();
+ assert.match(html,/Highest opponent Health in a loss/);
+ assert.match(html,/Fewest turns to lose/);
+ assert.match(html,/Worst record against an opponent/);
+ assert.doesNotMatch(html,/Most Health healed|Most damage prevented/);
 });

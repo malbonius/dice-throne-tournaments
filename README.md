@@ -1,4 +1,4 @@
-# Dice Throne Tournament Manager — 1.0.40
+# Dice Throne Tournament Manager — 1.0.41
 
 **Stable release:** RC1 accepted by the user; Dice Throne Offline 0.53.57 remains the compatible accepted game release. See `system.md` and `1.0-readiness-review.md` for the verification scope.
 
@@ -16,15 +16,16 @@ For updates from 0.7.2 onwards, release ZIPs are **changed-files-only patches**.
 
 Do not open `index.html` by double-clicking; the browser needs an HTTP(S) origin for ES modules, IndexedDB and service workers. For local testing, run `python -m http.server 8000` in the extracted directory and visit `http://localhost:8000`.
 
-## Latest update — 1.0.40 (Achievements layout and Health records)
+## Latest update — 1.0.41 (Healing and token achievements)
 
-Apply over 1.0.39.
+Apply over 1.0.40.
 
-- Achievements use collapsible sections stacked independently on wide screens
-  and in one column on narrow screens.
-- A character’s loss record shows the winning opponent’s highest remaining
-  Health. Overall Achievements show one perspective for the mirrored Health
-  and opponent records.
+- Display records for tokens or effects inflicted on the opponent and gained
+  on the character, plus Health healed in one turn or across a match.
+- Use older match records where their telemetry covers the measure. Tracking
+  for single-turn healing starts with Dice Throne Offline 0.53.146.
+- Hide rows and sections without a qualifying result. Keep the overall win
+  perspective for fewest turns. Winning Health also represents winning margin.
 
 ## Optional Google Drive backup
 
@@ -45,6 +46,7 @@ For detailed statistics changes and interpretation, see [STATISTICS-OVERHAUL.md]
 
 | Version | Summary |
 |---|---|
+| 1.0.40 | Stacked the collapsible achievement sections and used the opponent’s remaining Health for loss records. |
 | 1.0.39 | Added match and game achievements with record links, aligned head-to-head comparison cards and removed the repeated streak block. |
 | 1.0.38 | Added initiative gaps to the match-up matrix, pair performance views and expanded recent form. |
 | 1.0.37 | Left-aligned first-column headings and labels throughout Statistics. |
