@@ -23,8 +23,8 @@ export const achievementColumns=[
   ['results','Results and pace',[
    ['winningHealth','Highest winning Health','HP'],['losingHealth','Highest opponent Health in a loss','HP'],
    ['fastestWin','Fewest turns to win','turns'],
-   ['fastestLoss','Fewest turns to lose','turns'],['longestGame','Most turns in a game','turns'],
-   ['longestMatch','Most turns in a match','turns']
+   ['fastestLoss','Fewest turns to lose','turns'],
+   ['longestMatch','Most turns in a match','turns'],['shortestMatch','Fewest turns in a match','turns']
   ]],
   ['matchups','Match-ups',[
    ['bestOpponent','Best record against an opponent','wins'],['worstOpponent','Worst record against an opponent','losses']
@@ -39,6 +39,8 @@ export const achievementColumns=[
 // Each decisive game supplies both perspectives on Health and pace.
 // Head-to-head wins also mirror the other character's losses.
 const profileOnlyAchievements=new Set(['losingHealth','fastestLoss','worstOpponent']);
+const matchPaceAchievements=new Set(['longestMatch','shortestMatch']);
+const minimumAchievements=new Set(['fastestWin','fastestLoss','shortestMatch']);
 
 function addStreakRecords(row,offer){
  for(const [key,,continues] of streaks){
@@ -123,7 +125,7 @@ export function calculateAchievements(stats,heroId){
  const records=new Map();
  const offer=(key,value,context,tieBreak=0)=>{
   if(!Number.isFinite(value)||(!heroId&&profileOnlyAchievements.has(key)))return;
-  const score=key==='fastestWin'||key==='fastestLoss'?-value:value;
+  const score=minimumAchievements.has(key)?-value:value;
   let record=records.get(key);
   if(record&&(score<record.score||score===record.score&&tieBreak<record.tieBreak))return;
   if(!record||score>record.score||tieBreak>record.tieBreak){
@@ -131,7 +133,8 @@ export function calculateAchievements(stats,heroId){
    records.set(key,record);
   }
   const matchup=key==='bestOpponent'||key==='worstOpponent';
-  const holder=matchup?`${context.heroId}:${context.opponentId}`:context.heroId;
+  const holder=matchPaceAchievements.has(key)?context.matchId:
+   matchup?`${context.heroId}:${context.opponentId}`:context.heroId;
   const previous=record.holders.get(holder);
   // Keep the latest source when the same character sets the record again.
   const order=previous&&(context.date-previous.date||
@@ -144,13 +147,19 @@ export function calculateAchievements(stats,heroId){
   addOpponentRecords(row,offer);
  }
  for(const match of stats.selected){
+  if(heroId&&!match.entrantIds.includes(heroId))continue;
   const date=Math.max(...match.games.map(dateOf));
-  const completeTurns=match.games.every(game=>positiveTurns(game.turns));
+  if(match.games.every(game=>positiveTurns(game.turns))){
+   const [first,second]=match.entrantIds;
+   const context={heroId:heroId??first,opponentId:heroId===second?first:second,matchId:match.id,date};
+   const turns=match.games.reduce((sum,game)=>sum+game.turns,0);
+   offer('longestMatch',turns,context);
+   offer('shortestMatch',turns,context);
+  }
   const gameTotals=match.games.map(gameAchievementTotals);
   for(const [seat,id] of match.entrantIds.entries()){
    if(heroId&&id!==heroId)continue;
    const context={heroId:id,opponentId:match.entrantIds[1-seat],matchId:match.id,date};
-   if(completeTurns)offer('longestMatch',match.games.reduce((sum,g)=>sum+g.turns,0),context);
    for(const key of matchTotalKeys){
     const amounts=gameTotals.map(totals=>totals[seat][key]);
     if(amounts.every(Number.isFinite)){
@@ -161,7 +170,6 @@ export function calculateAchievements(stats,heroId){
    for(const [index,game] of match.games.entries()){
     const item={...context,date:dateOf(game),gameNumber:match.games.length>1?index+1:null};
     const health=game.health[seat],opponentHealth=game.health[1-seat];
-    if(positiveTurns(game.turns))offer('longestGame',game.turns,item);
     if(game.outcome!=='draw'){
      const won=game.outcome===id;
      offer(won?'winningHealth':'losingHealth',won?health:opponentHealth,item);
