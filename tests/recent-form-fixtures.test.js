@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {empty,group,newTournament,validateBackup} from '../src/domain.js';
 import {blankGame,newMatch,withGames} from '../src/matches.js';
 import {commitCrossRound,commitRound,proposeCrossRound,proposeRound} from '../src/swiss.js';
-import {fixtureQueue} from '../src/sequence.js';
+import {fixtureQueue,fixtureForShortcut} from '../src/sequence.js';
 import {fixtureShortcuts,tournamentView} from '../src/swiss-ui.js';
 import {calculateStatistics,recentStreaks,streakLabel} from '../src/statistics.js';
 import {globalSubject} from '../src/statistics-pages.js';
@@ -100,9 +100,16 @@ test('fixture shortcuts prioritise ready series in the earliest round and omit p
  assert.match(shortcuts,/Next fixture/);
  assert.match(shortcuts,/Random fixture/);
  assert.match(shortcuts,/Open next in group/);
+ assert.match(shortcuts,/data-action="fixture-group-random"[^>]*>Random fixture in group/);
+ assert.equal(fixtureForShortcut(queue,'fixture-group',b.id).id,started.id);
+ assert.equal(fixtureForShortcut(queue,'fixture-group-random',a.id,()=>.99).id,a.rounds[0].matchIds[1]);
+ assert.equal(fixtureForShortcut(queue,'fixture-group-random',b.id,()=>.99).id,b.rounds[0].matchIds[0]);
+ assert.equal(fixtureForShortcut(queue,'fixture-group-random','missing',()=>.5),undefined);
+ assert.ok(queue.all.includes(fixtureForShortcut(queue,'fixture-random',undefined,()=>.99)));
  assert.match(shortcuts,/Group 1 \(1\)/);
  const overview=tournamentView(t,data.matches,null,null,{shortcuts});
  assert.ok(overview.indexOf('Next fixture')<overview.indexOf('data-action="group-open"'));
+ assert.match(overview,/0 \/ 8 matches completed/);
  assert.deepEqual(fixtureQueue({...t,status:'archived'},s,data.matches).all,[]);
  assert.deepEqual(fixtureQueue({...t,stages:[s,{dependencies:[s.id]}]},s,data.matches).all,[]);
 
@@ -115,6 +122,7 @@ test('fixture shortcuts prioritise ready series in the earliest round and omit p
  const later=fixtureQueue(t,s,data.matches);
  assert.deepEqual(later.all.slice(0,2).map(m=>m.context.groupId),[b.id,b.id]);
  assert.deepEqual(later.all.slice(2).map(m=>m.context.roundId),[a.rounds[1].id,a.rounds[1].id]);
+ assert.match(tournamentView(t,data.matches,null,null),/2 \/ 8 matches completed/);
 });
 
 test('a shared cross-group fixture appears once overall and is reachable from either group',()=>{
@@ -126,5 +134,13 @@ test('a shared cross-group fixture appears once overall and is reachable from ei
  assert.ok(shared);
  const queue=fixtureQueue(t,s,data.matches);
  assert.equal(queue.all.filter(m=>m.id===shared.id).length,1);
- for(const g of s.groups)assert.ok(queue.groups.get(g.id).some(m=>m.id===shared.id));
+ for(const g of s.groups){
+  const pool=queue.groups.get(g.id);
+  const index=pool.findIndex(m=>m.id===shared.id);
+  assert.ok(index>=0);
+  assert.equal(fixtureForShortcut(queue,'fixture-group-random',g.id,()=>(index+.5)/pool.length).id,shared.id);
+ }
+ data.matches=data.matches.map(m=>m.id===shared.id
+  ?withGames(m,[{...blankGame(),outcome:m.entrantIds[0],playedAt:'2026-12-16T12:00:00Z'}]):m);
+ assert.match(tournamentView(t,data.matches,null,null),/1 \/ 3 matches completed/);
 });

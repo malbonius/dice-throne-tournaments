@@ -4,14 +4,28 @@
 
 | Field | Value |
 |---|---|
-| Document status | Manager 1.0.45 Compact match record button |
-| Document revision | 1.73 |
-| Application version | 1.0.45 |
-| Date | 22 December 2026 |
+| Document status | Manager 1.0.46 Result statistics and group fixtures |
+| Document revision | 1.74 |
+| Application version | 1.0.46 |
+| Date | 23 December 2026 |
 | Target platforms | Android and Windows; mobile-first progressive web app (PWA) |
 | Deployment | GitHub Pages; offline after initial installation and asset caching |
 
 This document is the living technical and functional reference for the project. Update it as features are implemented, decisions change, defects are discovered and releases are prepared. Planned functionality must not be described as implemented until it has been built and tested.
+
+## 1.0.46 Result statistics and group fixtures
+
+Character performance reports the winning opponent’s final Health for losses
+from completed series. It needs the winner’s Health only. Winning Health
+covers the win side. The same metrics are available in rankings and
+comparisons. Existing CSV columns retain their historical definitions.
+
+Stage progress counts one completed series per fixture and uses the planned
+match total for the stage. A bye does not count as a match, and a shared
+cross-group fixture counts once.
+
+The stage overview’s group selector offers both the next and a random ready
+fixture in that group. Both actions use the existing editable fixture queue.
 
 ## 1.0.45 Compact match record button
 

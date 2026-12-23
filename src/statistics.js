@@ -14,7 +14,7 @@ const telemetryMetrics=()=>Object.fromEntries(TELEMETRY_FIELDS.map(k=>[k,metric(
 export const ELO_START=1500,ELO_K=32;
 const record=()=>({played:0,wins:0,losses:0,draws:0});
 const metric=()=>({sum:0,count:0});
-const gameMetrics=()=>({health:metric(),cp:metric(),turns:metric(),minutes:metric(),ultimates:metric(),margin:metric(),winningMargin:metric(),losingMargin:metric(),ultimateGames:metric()});
+const gameMetrics=()=>({health:metric(),cp:metric(),turns:metric(),minutes:metric(),ultimates:metric(),margin:metric(),winningMargin:metric(),losingMargin:metric(),winningOpponentHealth:metric(),ultimateGames:metric()});
 const add=(m,v)=>{if(Number.isFinite(v)){m.sum+=v;m.count++;}};
 export const average=m=>m.count?m.sum/m.count:null;
 export const winRate=r=>r.played?r.wins/r.played:null;
@@ -143,7 +143,7 @@ export function calculateStatistics(matches,filters={},tournaments=[]){
     if(gr==='wins')add(r.winningHealth,g.health[i]);
     const signed=Number.isFinite(g.health[i])&&Number.isFinite(g.health[1-i])?g.health[i]-g.health[1-i]:null;
     if(signed!==null)r.healthSamples.push({result:gr,margin:signed,health:g.health[i],opponentHealth:g.health[1-i],date:Date.parse(g.playedAt),opponentId:other.id});
-    const recorded={margin:signed,winningMargin:gr==='wins'&&signed!==null?signed:null,losingMargin:gr==='losses'&&signed!==null?-signed:null,ultimateGames:Number.isFinite(g.ultimates[i])?Number(g.ultimates[i]>0):null};
+    const recorded={margin:signed,winningMargin:gr==='wins'&&signed!==null?signed:null,losingMargin:gr==='losses'&&signed!==null?-signed:null,winningOpponentHealth:gr==='losses'?g.health[1-i]:null,ultimateGames:Number.isFinite(g.ultimates[i])?Number(g.ultimates[i]>0):null};
     const resultMetrics=r.gameMetricsByResult[gr];
     for(const [key,value] of Object.entries({health:g.health[i],cp:g.cp[i],turns:g.turns,minutes:g.minutes,ultimates:g.ultimates[i],...recorded})){
      add(r[key],value);

@@ -58,7 +58,7 @@ test('JSON backup, individual tournament and recovery filenames retain UTC time 
  const src=read('src/app.js');assert.ok(src.includes("download(data,jsonExportFilename('dt-tournaments-backup'))"));assert.ok(src.includes("download(raw,jsonExportFilename('dt-raw-recovery'))"));assert.ok(src.includes('jsonExportFilename(`dt-tournament-${slug}-${file.tournament.id.slice(0,8)}`,new Date(file.exportedAt))'));
 });
 test('stable release settings identify current integrated functionality',()=>{
- assert.equal(VERSION,'1.0.45');const src=read('src/app.js');assert.ok(src.includes('Version ${VERSION}') && src.includes('Open Dice Throne Offline'));assert.ok(!src.includes('eligible for future Elo'));
+ assert.equal(VERSION,'1.0.46');const src=read('src/app.js');assert.ok(src.includes('Version ${VERSION}') && src.includes('Open Dice Throne Offline'));assert.ok(!src.includes('eligible for future Elo'));
 });
 
 test('scoring explains the active tiebreakers and bye option in their configured order',()=>{
@@ -111,14 +111,15 @@ test('game averages switch between combined, wins and losses within completed se
  controller.open('barbarian');events.click({target:{closest:()=>({dataset:{statsAction:'profile-tab',id:'games'}})}});
  const switchTo=id=>events.click({target:{closest:()=>({dataset:{statsAction:'average-mode',id}})}});
  const metrics=()=>Object.fromEntries([...controller.render().matchAll(/<th scope="row">([^<]+)<\/th><td>((?:\d+\.\d+ \(\d+\)|N\/A|—))<\/td><\/tr>/g)].map(([,label,value])=>[label,value]));
- assert.deepEqual(metrics(),{'Winning health':'8.0 (2)','Final health':'4.0 (4)','Final CP':'3.7 (3)',Turns:'16.5 (4)',Minutes:'24.8 (4)',Ultimates:'1.0 (4)'});
+ assert.deepEqual(metrics(),{'Winning health':'8.0 (2)','Winning opponent health':'10.0 (1)','Final health':'4.0 (4)','Final CP':'3.7 (3)',Turns:'16.5 (4)',Minutes:'24.8 (4)',Ultimates:'1.0 (4)'});
  switchTo('wins');
  assert.match(controller.render(),/data-id="wins" aria-pressed="true"/);
  assert.deepEqual(metrics(),{'Final health':'8.0 (2)','Final CP':'4.0 (1)',Turns:'15.0 (2)',Minutes:'20.0 (2)',Ultimates:'1.0 (2)'});
  switchTo('losses');
- assert.deepEqual(metrics(),{'Final CP':'2.0 (1)',Turns:'12.0 (1)',Minutes:'14.0 (1)',Ultimates:'0.0 (1)'});
+ assert.deepEqual(metrics(),{'Winning opponent health':'10.0 (1)','Final CP':'2.0 (1)',Turns:'12.0 (1)',Minutes:'14.0 (1)',Ultimates:'0.0 (1)'});
  switchTo('combined');
  assert.equal(metrics().Turns,'16.5 (4)');
+ assert.doesNotMatch(controller.render(),/Additional game metrics|Winning margin|Losing margin/i);
 });
 
 test('matrix mixes individual characters across sets and exports the same directional selection',async t=>{

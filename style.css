@@ -308,6 +308,7 @@ body:has(.stats-overlay){overflow:hidden}
 .fixture-shortcut-buttons,.fixture-group-choice{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
 .fixture-shortcut-buttons{margin-top:.65rem}
 .fixture-group-choice{align-items:end;border-top:1px solid var(--line);padding-top:.6rem}
+.fixture-group-choice label{grid-column:1/-1}
 .fixture-group-choice label,.fixture-group-choice select{min-width:0;margin-bottom:0}
 .fixture-next-match{margin:.5rem 0;overflow-wrap:anywhere}
 .tournament-group-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:.5rem;margin-top:.65rem}

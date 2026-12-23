@@ -20,6 +20,7 @@ export function fixtureShortcuts(stage,{all,groups}){
  const groupChoice=groups.size>1&&all.length>1?`<div class="fixture-group-choice">
    <label>Group<select id="fixture-shortcut-group">${stage.groups.filter(g=>groups.has(g.id)).map(g=>`<option value="${esc(g.id)}">${esc(g.name)} (${groups.get(g.id).length})</option>`).join('')}</select></label>
    ${btn('fixture-group','Open next in group')}
+   ${btn('fixture-group-random','Random fixture in group')}
  </div>`:'';
  return `<section class="panel fixture-shortcuts"><div class="row spread"><h2>Play fixtures</h2><span class="tag">${all.length} ready</span></div>
   <div class="fixture-shortcut-buttons">${btn('fixture-next','Next fixture','primary')}${btn('fixture-random','Random fixture')}</div>

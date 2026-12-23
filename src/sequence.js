@@ -22,6 +22,14 @@ export function fixtureQueue(t,stage,matches){
  return {all,groups};
 }
 
+export function fixtureForShortcut({all,groups},action,groupId,random=Math.random){
+ const inGroup=action==='fixture-group'||action==='fixture-group-random';
+ const candidates=inGroup?(groups.get(groupId)??[]):all;
+ const index=action==='fixture-random'||action==='fixture-group-random'
+  ?Math.floor(random()*candidates.length):0;
+ return candidates[index];
+}
+
 export function nextAction(data,m){
  if(!m)return {kind:'none'};
  const eligible=x=>!DTBridge.eligibility(x,fixtureEditable(data.tournaments,x));
