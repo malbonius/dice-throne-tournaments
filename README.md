@@ -1,4 +1,4 @@
-# Dice Throne Tournament Manager — 1.0.46
+# Dice Throne Tournament Manager — 1.0.47
 
 **Stable release:** RC1 accepted by the user; Dice Throne Offline 0.53.57 remains the compatible accepted game release. See `system.md` and `1.0-readiness-review.md` for the verification scope.
 
@@ -16,13 +16,17 @@ For updates from 0.7.2 onwards, release ZIPs are **changed-files-only patches**.
 
 Do not open `index.html` by double-clicking; the browser needs an HTTP(S) origin for ES modules, IndexedDB and service workers. For local testing, run `python -m http.server 8000` in the extracted directory and visit `http://localhost:8000`.
 
-## Latest update — 1.0.46 (Result statistics and group fixtures)
+## Latest update — 1.0.47 (Knockout seeding and comparison rates)
 
-Apply over 1.0.45.
+Apply over 1.0.46.
 
-- Character performance shows winning Health and the winning opponent’s
-  remaining Health in losses. Rankings and comparisons use the same measures.
-- Open a random ready fixture from the selected group beside **Open next in group**.
+- When advancing to a knockout stage, choose who gets first-round byes and
+  whether to keep group winners apart in the opening round. Stage setup shows
+  the resulting fixtures and byes beside the editable seed order.
+- Compare recorded gameplay per game or per own turn.
+- Least-paired allocation favours fewer historical matches between
+  prospective opponents.
+- The Performance page groups statistics under descriptive headings.
 
 ## Optional Google Drive backup
 
@@ -43,6 +47,7 @@ For detailed statistics changes and interpretation, see [STATISTICS-OVERHAUL.md]
 
 | Version | Summary |
 |---|---|
+| 1.0.46 | Simplified Health metrics and added random ready fixtures by group. |
 | 1.0.45 | Made the View match record button compact in records and personal bests. |
 | 1.0.44 | Ranked total turns by completed match, listed each match once and collapsed tied entries beyond the first three. |
 | 1.0.43 | Showed every character tied for a record, with each character’s latest qualifying source. |

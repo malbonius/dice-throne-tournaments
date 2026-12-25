@@ -4,14 +4,36 @@
 
 | Field | Value |
 |---|---|
-| Document status | Manager 1.0.46 Result statistics and group fixtures |
-| Document revision | 1.74 |
-| Application version | 1.0.46 |
-| Date | 23 December 2026 |
+| Document status | Manager 1.0.47 Knockout seeding and comparison rates |
+| Document revision | 1.75 |
+| Application version | 1.0.47 |
+| Date | 25 December 2026 |
 | Target platforms | Android and Windows; mobile-first progressive web app (PWA) |
 | Deployment | GitHub Pages; offline after initial installation and asset caching |
 
 This document is the living technical and functional reference for the project. Update it as features are implemented, decisions change, defects are discovered and releases are prepared. Planned functionality must not be described as implemented until it has been built and tested.
+
+## 1.0.47 Knockout seeding and comparison rates
+
+Stage advance plans can set first-round bye priority and opening-round
+separation of group winners independently. The seed order supplies any
+required byes by default. The other options prioritise group winners, the top
+two places, or points across all qualifiers. Within each tier they use total
+points, followed by complete final Health differential and the existing seed
+order. Shared ranks receive the same priority. Once byes are assigned, swaps
+separate winners in as many opening fixtures as the field allows. The pending
+stage shows the resulting fixtures and byes alongside its manual seed list.
+
+Character and head-to-head comparisons support per-game and per-own-turn
+gameplay measures. Rates divide each metric’s total by the own turns from
+games with that metric and a positive turn count. Health extrema are per-game
+measures. The Performance page groups averages and results under descriptive
+headings.
+
+Least-paired group allocation minimises the count of previous completed
+fixtures among group members through balanced assignment and swaps. The
+opening-pair method uses the same historical count. Entry-pool selection
+retains its separate unexplored match-up criterion.
 
 ## 1.0.46 Result statistics and group fixtures
 
