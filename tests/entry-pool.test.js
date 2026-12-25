@@ -233,3 +233,15 @@ test('locking a generated hero credits its original fixed quota; unlock restores
  assert.match(ui.render(draft),/3 locked \+ 1 fixed = 4 \/ 4/);
  await click('generate');assert.match(ui.render(draft),/Preview · 4 \/ 4 entrants/);
 });
+
+test('least-paired allocation still reduces repeats once all possible pairs have played',()=>{
+ const data=empty(),ids=[A,B,C,D];
+ for(const [a,b,n] of [[A,B,1],[C,D,1],[A,C,5],[A,D,6],[B,C,8],[B,D,7]]){
+  for(let i=0;i<n;i++)data.matches.push(match([a,b],a,'2026-12-24T10:00:00Z',false));
+ }
+ const result=allocateEntryPool(ids,{format:'swiss',groupCount:2,allocation:'unexplored'},entryPoolData(data),rng);
+ assert.deepEqual(result.map(g=>g.slice().sort().join('|')).sort(),[
+  [A,B].sort().join('|'),[C,D].sort().join('|')
+ ].sort());
+ assert.match(groups(newTournament()),/Least-paired match-ups/);
+});

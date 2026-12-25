@@ -1,11 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {empty,newTournament,group,validateBackup,cloneConfiguration,addStage} from '../src/domain.js';
+import {empty,newTournament,group,validateBackup,cloneConfiguration,addStage,saveAdvancePlan} from '../src/domain.js';
 import {newMatch,blankGame,withGames} from '../src/matches.js';
 import {proposeRound,commitRound} from '../src/swiss.js';
 import {OPENING_CHOICES,openingChoice,setOpeningChoice,finaliseOpeningSeeds,restoreOpeningAllocation,calculateStatistics} from '../src/statistics.js';
 import {scoring,groups,review} from '../src/config-ui.js';
-import {setFormat,configureBracket} from '../src/formats.js';
+import {setFormat,configureBracket,fixedProposal,commitFixed} from '../src/formats.js';
+import {qualificationBracketSeeds,stageView} from '../src/stages.js';
+import {qualificationPanel} from '../src/stage-ui.js';
 
 const A='barbarian',B='moon-elf',C='pyromancer',D='shadow-thief',E='monk',F='paladin',G='ninja',H='treant';
 const match=(ids,outcome,rated=true)=>withGames(newMatch({entrantIds:ids,rated}),[{...blankGame(),outcome,playedAt:'2026-12-12T09:00:00Z'}]);
@@ -106,4 +108,55 @@ test('qualification-based seeding overrides inherited Elo preference on a later 
  finaliseOpeningSeeds(child,d.matches);
  assert.deepEqual(child.groups[0].entrantIds,order);
  validateBackup(d);
+});
+
+test('advancing to knockout can prioritise group winners for byes and use Health to break ties',()=>{
+ const d=empty(),t=newTournament(),s=t.stages[0];
+ Object.assign(t,{name:'Qualifiers',status:'active',entrantIds:[A,B,C,D,E,F]});
+ d.tournaments.push(t);
+ s.groups=[group('One',[A,B,C]),group('Two',[D,E,F])];
+ setFormat(s,'roundRobin');
+ for(const g of s.groups)for(let round=0;round<g.roundCount;round++){
+  commitFixed(t,g,fixedProposal(g,s.format,d.matches),d.matches);
+  d.matches=d.matches.map(m=>{
+   if(m.status==='completed')return m;
+   const winner=g.entrantIds.find(id=>m.entrantIds.includes(id));
+   return withGames(m,[{...blankGame(),outcome:winner,playedAt:'2026-12-25T10:00:00Z',
+    health:m.entrantIds.map(id=>id===winner?(g===s.groups[0]?7:17):0)}]);
+  });
+ }
+ const knockoutSeeding={byePriority:'winners',separateWinners:true};
+ const policy={mode:'manual'},carry={mode:'seeding',bonus:0};
+ saveAdvancePlan(t,s.id,{name:'Final',policy,carry,rounds:0,format:'knockout',knockoutSeeding});
+ const html=qualificationPanel(s,d.matches,policy,null,null,'Final',{format:'knockout',carry,knockoutSeeding});
+ assert.match(html,/Keep group winners apart in the opening round/);
+ assert.match(html,/value="winners" selected/);
+ const child=addStage(t,d.matches,policy,t.entrantIds,'Final',{sourceId:s.id,format:'knockout',carry,knockoutSeeding});
+ const bracket=child.groups[0];
+ assert.deepEqual(bracket.entrantIds.slice(0,2),[D,A]);
+ assert.deepEqual(new Set(fixedProposal(bracket,'knockout',[]).advanceIds),new Set([A,D]));
+ assert.match(groups(stageView(t,child)),/Opening round[\s\S]*Shadow Thief · Bye/);
+ validateBackup(JSON.parse(JSON.stringify(d)));
+});
+
+test('knockout seeding separates as many opening winner pairs as possible without displacing byes',()=>{
+ const records=[A,B,C,D,E,F,G,H].map((id,i)=>({
+  id,rank:[1,2,2,1,1,3,2,1][i],points:[4,7,5,4,4,9,6,4][i],
+  played:2,healthComplete:i!==1,healthDifferential:i===1?90:i
+ }));
+ const opening=selection=>fixedProposal(group('Bracket',selection),'knockout',[]);
+ const seeds=(byePriority,separateWinners,rows=records)=>qualificationBracketSeeds(rows,{byePriority,separateWinners});
+ const rank=id=>records.find(row=>row.id===id).rank;
+ assert.ok(opening(seeds('seedOrder',false)).pairs.some(pair=>pair.every(id=>rank(id)===1)));
+ assert.ok(opening(seeds('seedOrder',true)).pairs.every(pair=>pair.some(id=>rank(id)!==1)));
+ const topTwo=records.slice(0,6).map(row=>({...row,rank:[A,D].includes(row.id)?1:row.rank===1?2:row.rank}));
+ assert.deepEqual(seeds('winners',true,topTwo).slice(0,2),[D,A]);
+ const few=topTwo.filter(row=>row.id!==E);
+ assert.deepEqual(seeds('topTwo',true,few).slice(0,3),[D,A,B]);
+ assert.deepEqual(seeds('points',true,few).slice(0,3),[F,B,C]);
+ const samePoints=few.map(row=>({...row,points:3}));
+ assert.deepEqual(seeds('points',false,samePoints).slice(0,3),[F,D,C]);
+ const crowded=records.map((row,i)=>({...row,rank:i<5?1:2}));
+ const protectedPairs=opening(seeds('seedOrder',true,crowded)).pairs;
+ assert.equal(protectedPairs.filter(pair=>pair.every(id=>crowded.find(row=>row.id===id).rank===1)).length,1);
 });

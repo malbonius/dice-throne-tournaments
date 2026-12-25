@@ -45,11 +45,13 @@ test('winning opponent health records the remaining health of the winner in a lo
  const controller=statsController({root,getData:()=>data,refresh(){},isActive:()=>true});
  const click=(statsAction,id)=>events.click({target:{closest:()=>({dataset:{statsAction,id}})}});
  controller.open(a);click('profile-tab','games');
- assert.match(controller.render(),/Winning opponent health<\/th><td>12\.0 \(2\)/);
+ assert.match(controller.render(),/Game averages/);
+ assert.doesNotMatch(controller.render(),/<th scope="col">(?:Metric|Value)<\/th>/);
+ assert.match(controller.render(),/Winning opponent health<\/dt><dd>12\.0 \(2\)/);
  click('average-mode','wins');
  assert.doesNotMatch(controller.render(),/Winning opponent health|Additional game metrics/);
  controller.open(b);click('profile-tab','games');click('average-mode','losses');
- assert.match(controller.render(),/Winning opponent health<\/th><td>10\.5 \(2\)/);
+ assert.match(controller.render(),/Winning opponent health<\/dt><dd>10\.5 \(2\)/);
 
  click('home');click('global-page','rankings');
  events.change({target:{dataset:{statsField:'sort'},value:'winningOpponentHealth'}});

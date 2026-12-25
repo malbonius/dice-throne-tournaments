@@ -197,3 +197,32 @@ test('mechanic comparison shows ten rows, paginates, searches the hero name, and
  u.search('');u.change('mechanicSet','s1');assert.equal(count(),10);assert.match(u.html(),/12 mechanics · showing 10/);
  u.change('mechanicResult','losses');assert.equal(count(),0);assert.match(u.html(),/No comparable recorded mechanic outcomes or activity/);
 });
+
+test('comparison switches to covered own turns for summary, event and status rates',()=>{
+ const data=matchupFixture();
+ const legacy=data.matches[1].games[0];
+ legacy.telemetry.players[0].turnsTaken=4;
+ legacy.telemetry.players[1].turnsTaken=5;
+ const rows=calculateStatistics(data.matches).rows,rogue=rows.get('rogue').byOpponentGames.get('storm');
+ assert.deepEqual(rogue.turnRates.primaryDealt,{sum:50,count:8});
+ assert.deepEqual(rogue.turnRates.opponentDealt,{sum:34,count:3});
+ assert.deepEqual(rogue.turnRates.inflicted,{sum:3,count:3});
+ assert.deepEqual(rogue.turnRates.ownRemoved,{sum:2,count:3});
+ const u=controller(data);
+ u.click('global-page','compare');u.change('compare0','rogue');u.change('compare1','storm');
+ u.change('compareGroup','matchups');u.change('compareUnit','turn');
+ assert.match(u.html(),/Primary damage dealt<\/dt><dd>6\.25 \(8 own turns\)/);
+ assert.match(u.html(),/Attributed damage dealt<\/dt><dd>11\.33 \(3 own turns\)/);
+ assert.match(u.html(),/Known status stacks inflicted<\/dt><dd>1\.00 \(3 total · 3 own turns\)/);
+ u.change('compareGroup','combat');
+ assert.match(u.html(),/Lowest health \(per game\)/);
+ assert.match(u.html(),/Attributed damage dealt<\/dt><dd>11\.33 \(6 own turns\)/);
+ u.change('compareUnit','game');
+ assert.match(u.html(),/Attributed damage dealt\/game<\/dt><dd>34\.0 \(n=2\)/);
+ u.change('compareGroup','performance');
+ assert.doesNotMatch(u.html(),/data-stats-field="compareUnit"/);
+ legacy.telemetry.players[1].turnsTaken=0;
+ const known=calculateStatistics(data.matches).rows.get('rogue').byOpponentGames.get('storm');
+ assert.deepEqual(known.turnRates.primaryDealt,{sum:30,count:3});
+ assert.deepEqual(known.combat.primaryDealt,{sum:50,count:2});
+});
