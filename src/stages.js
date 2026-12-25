@@ -1,5 +1,5 @@
 // Qualification is explicit and auditable; stages form a dependency tree.
-import {FORMATS} from './formats.js';
+import {FORMATS,bracketSeedSlots} from './formats.js';
 import {standings,groupComplete} from './swiss.js';
 const fail=(ok,msg)=>{if(!ok)throw Error(msg);};
 export const stageEntrants=s=>s.groups.flatMap(g=>g.entrantIds);
@@ -8,6 +8,44 @@ export const childrenOf=(t,s)=>t.stages.filter(x=>x.qualification?.sourceStageId
 export const stageLocked=(t,s)=>childrenOf(t,s).length>0;
 export const remainingEntrants=(t,s)=>stageEntrants(s).filter(id=>!childrenOf(t,s).some(x=>x.qualification.selectedIds.includes(id)));
 export const CARRY_MODES=['reset','points','bonus','seeding'];
+export const knockoutByePriorities=[
+ ['seedOrder','Highest seeds','The highest seeds receive any byes needed to fill the bracket.'],
+ ['winners','Group winners, then points','First-place qualifiers get priority. Rank each tier by total points, then Health differential.'],
+ ['topTwo','Group top two, then points','First places take priority, then second places, then everyone else. Rank each tier by total points, then Health differential.'],
+ ['points','Points and Health differential','Rank all qualifiers for byes by total points, then Health differential.']
+];
+export function validateKnockoutSeeding(seeding){
+ fail(seeding&&typeof seeding.separateWinners==='boolean'&&knockoutByePriorities.some(([id])=>id===seeding.byePriority),
+  'Invalid knockout seeding options.');
+}
+export function qualificationBracketSeeds(records,{byePriority,separateWinners}){
+ const slots=bracketSeedSlots(records.length),byeCount=slots.length-records.length;
+ let seeds=[...records];
+ if(byeCount&&byePriority!=='seedOrder'){
+  const tier=({rank})=>byePriority==='winners'?Math.min(rank,2):byePriority==='topTwo'?Math.min(rank,3):0;
+  const health=r=>r.healthComplete&&r.played?r.healthDifferential:-Infinity;
+  const byes=[...records].sort((a,b)=>tier(a)-tier(b)||b.points-a.points||health(b)-health(a)).slice(0,byeCount);
+  const byeIds=new Set(byes.map(r=>r.id));
+  seeds=[...byes,...records.filter(r=>!byeIds.has(r.id))];
+ }
+ if(separateWinners){
+  const winnersTogether=[],otherPairs=[];
+  for(let i=0;i<slots.length;i+=2){
+   const a=slots[i]-1,b=slots[i+1]-1;
+   if(a>=seeds.length||b>=seeds.length)continue;
+   const winners=Number(seeds[a].rank===1)+Number(seeds[b].rank===1);
+   if(winners===2)winnersTogether.push(Math.max(a,b));
+   if(winners===0)otherPairs.push(Math.max(a,b));
+  }
+  // Each swap separates one pair of winners without changing the bye recipients.
+  for(const [i,a] of winnersTogether.entries()){
+   const b=otherPairs[i];
+   if(b===undefined)break;
+   [seeds[a],seeds[b]]=[seeds[b],seeds[a]];
+  }
+ }
+ return seeds.map(r=>r.id);
+}
 export function startingPoints(records,carry){
  if(!carry||!CARRY_MODES.includes(carry.mode)||!Number.isFinite(carry.bonus??0)||(carry.bonus??0)<0)throw Error('Invalid carry-over settings.');
  const max=Math.max(...records.map(r=>r.rank));
@@ -21,6 +59,10 @@ export function validateAdvancePlan(s,p){
  if(['points','wins'].includes(q.mode))fail(Number.isFinite(q.threshold)&&(q.mode!=='wins'||Number.isInteger(q.threshold)&&q.threshold>=0),'Invalid planned threshold.');
  fail(Object.hasOwn(FORMATS,p.format??'swiss'),'Invalid planned format.');
  if(p.format==='knockout')fail(['reset','seeding'].includes(p.carry?.mode),'Knockout stages cannot carry points.');
+ if(p.knockoutSeeding!==undefined){
+  fail(p.format==='knockout','Knockout seeding requires a knockout stage.');
+  validateKnockoutSeeding(p.knockoutSeeding);
+ }
  startingPoints([{id:'test',rank:1,points:0}],p.carry);
  fail(Number.isInteger(p.rounds)&&p.rounds>=0&&p.rounds<=45&&((p.format??'swiss')==='swiss'||p.rounds===0),'Enter 0 (automatic) or 1–45 planned rounds.');return p;
 }

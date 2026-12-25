@@ -33,7 +33,7 @@ export function streakLabel({streak,drawStreak}){
  if(streak)return `${Math.abs(streak)}${streak>0?'W':'L'}`;
  return '—';
 }
-function fresh(id){return {id,...record(),games:record(),first:record(),second:record(),byOpponent:new Map(),byOpponentGames:new Map(),bySet:new Map(),byFormat:new Map(),expectedScore:metric(),actualScore:metric(),healthSamples:[],gameSamples:[],telemetry:telemetryMetrics(),telemetryGames:0,events:newEventStats(),mechanics:newMechanicStats(),forms:newFormStats(),defences:newDefenceStats(),removals:newRemovalStats(),diceFaces:[0,0,0,0,0,0],defensiveFaces:[0,0,0,0,0,0],activationAttempts:[0,0,0,0],telemetryByResult:{wins:telemetryMetrics(),losses:telemetryMetrics(),draws:telemetryMetrics()},healthTrajectories:[],abilityPerformance:newAbilityStats(),abilityBreakdown:new Map(),abilityBreakdownByResult:{wins:new Map(),losses:new Map(),draws:new Map()},winningHealth:metric(),...gameMetrics(),gameMetricsByResult:{wins:gameMetrics(),losses:gameMetrics()},opponentRating:metric(),recent:[],...newStreaks(),gameStreaks:newStreaks(),rating:ELO_START,ratedPlayed:0,ratingHistory:[]};}
+function fresh(id){return {id,...record(),games:record(),first:record(),second:record(),byOpponent:new Map(),byOpponentGames:new Map(),bySet:new Map(),byFormat:new Map(),expectedScore:metric(),actualScore:metric(),healthSamples:[],gameSamples:[],telemetry:telemetryMetrics(),turnRates:{},telemetryGames:0,events:newEventStats(),mechanics:newMechanicStats(),forms:newFormStats(),defences:newDefenceStats(),removals:newRemovalStats(),diceFaces:[0,0,0,0,0,0],defensiveFaces:[0,0,0,0,0,0],activationAttempts:[0,0,0,0],telemetryByResult:{wins:telemetryMetrics(),losses:telemetryMetrics(),draws:telemetryMetrics()},healthTrajectories:[],abilityPerformance:newAbilityStats(),abilityBreakdown:new Map(),abilityBreakdownByResult:{wins:new Map(),losses:new Map(),draws:new Map()},winningHealth:metric(),...gameMetrics(),gameMetricsByResult:{wins:gameMetrics(),losses:gameMetrics()},opponentRating:metric(),recent:[],...newStreaks(),gameStreaks:newStreaks(),rating:ELO_START,ratedPlayed:0,ratingHistory:[]};}
 export function completionDate(m){return m.games.reduce((max,g)=>Math.max(max,Date.parse(g.playedAt)), -Infinity);}
 // Calendar filters use local dates; the end date is inclusive.
 export function localDay(timestamp){const d=new Date(timestamp);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
@@ -75,20 +75,38 @@ const knownInfliction=mechanicMetrics.indexOf('Inflicted (known grant)');
 const deliberateRemoval=globalThis.DTBridge.removalReasons.indexOf('Deliberate removal');
 const addToken=(tokens,name,amount)=>tokens.set(name,(tokens.get(name)??0)+amount);
 
-function addMatchupInflictions(pair,{names,rows},seat){
- const inflictions=pair.inflictions??={games:0,tokens:new Map()};
- inflictions.games++;
- for(const [actor,category,token,measure,amount] of rows){
-  if(actor===seat&&category===statusCategory&&measure===knownInfliction)addToken(inflictions.tokens,names[token],amount);
+function addTurnRate(rates,key,value,turns){
+ if(turns>0&&Number.isFinite(value)){
+  const rate=rates[key]??=metric();
+  rate.sum+=value;
+  rate.count+=turns;
  }
 }
 
-function addMatchupRemovals(pair,{names,rows},seat){
+function addMatchupInflictions(pair,{names,rows},seat,turns){
+ const inflictions=pair.inflictions??={games:0,tokens:new Map()};
+ inflictions.games++;
+ let total=0;
+ for(const [actor,category,token,measure,amount] of rows){
+  if(actor!==seat||category!==statusCategory||measure!==knownInfliction)continue;
+  addToken(inflictions.tokens,names[token],amount);
+  total+=amount;
+ }
+ addTurnRate(pair.turnRates,'inflicted',total,turns);
+}
+
+function addMatchupRemovals(pair,{names,rows},seat,turns){
  const removals=pair.removals??={games:0,own:new Map(),opponent:new Map()};
  removals.games++;
+ let own=0,opponent=0;
  for(const [holder,actor,reason,token,,amount] of rows){
-  if(actor===seat&&reason===deliberateRemoval)addToken(holder===seat?removals.own:removals.opponent,names[token],amount);
+  if(actor!==seat||reason!==deliberateRemoval)continue;
+  addToken(holder===seat?removals.own:removals.opponent,names[token],amount);
+  if(holder===seat)own+=amount;
+  else opponent+=amount;
  }
+ addTurnRate(pair.turnRates,'ownRemoved',own,turns);
+ addTurnRate(pair.turnRates,'opponentRemoved',opponent,turns);
 }
 
 export function calculateStatistics(matches,filters={},tournaments=[]){
@@ -98,9 +116,9 @@ export function calculateStatistics(matches,filters={},tournaments=[]){
   for(const [i,r] of [a,b].entries()){const other=i?a:b,res=resultFor(outcome,r.id);count(r,res);count(bucket(r.byOpponent,other.id),res);count(bucket(r.bySet,heroById.get(other.id).setId),res);count(bucket(r.byFormat,m.context?(formats.get(m.context.stageId)??'Unknown tournament format'):'Standalone'),res);if(m.rated){add(r.expectedScore,history.expected[i]);add(r.actualScore,res==='wins'?1:res==='draws'?.5:0);}r.recent.push({matchId:m.id,opponentId:other.id,opponentElo:history.before[1-i],result:res,date,scope:m.context?'tournament':'standalone',rated:m.rated});updateStreaks(r,res);
    if(m.rated){add(r.opponentRating,ratings[1-i]);r.rating+=i?-delta:delta;r.ratedPlayed++;r.ratingHistory.push({matchId:m.id,date,opponentId:other.id,rating:r.rating,change:i?-delta:delta});}
    for(const [gameIndex,g] of m.games.entries()){
-    const gr=resultFor(g.outcome,r.id);
+    const gr=resultFor(g.outcome,r.id),turns=g.telemetry?.players[i].turnsTaken;
     let pair=r.byOpponentGames.get(other.id);
-    if(!pair){pair={...gameMetrics(),winningHealth:metric(),first:record(),second:record(),games:record()};r.byOpponentGames.set(other.id,pair);}
+    if(!pair){pair={...gameMetrics(),winningHealth:metric(),first:record(),second:record(),games:record(),turnRates:{}};r.byOpponentGames.set(other.id,pair);}
     count(pair.games,gr);if(g.starterId!==null)count(g.starterId===r.id?pair.first:pair.second,gr);
     if(gr==='wins')add(pair.winningHealth,g.health[i]);
     for(const [k,v] of Object.entries({turns:g.turns,minutes:g.minutes,health:g.health[i],cp:g.cp[i],ultimates:g.ultimates[i],ultimateGames:Number.isFinite(g.ultimates[i])?Number(g.ultimates[i]>0):null}))add(pair[k],v);
@@ -114,12 +132,12 @@ export function calculateStatistics(matches,filters={},tournaments=[]){
     if(g.telemetryRemovals&&!g.telemetryExcluded){
      let d=decodedRemovals.get(g);if(!d){d=decodeRemovals(g.telemetryRemovals);decodedRemovals.set(g,d);}
      accumulateRemovalStats(r.removals,d,i,g.telemetry.players[i].turnsTaken,gr,r.id);
-     addMatchupRemovals(pair,d,i);
+     addMatchupRemovals(pair,d,i,turns);
     }
     if(g.telemetryMechanics&&!g.telemetryExcluded){
      let d=decodedMechanics.get(g);if(!d){d=decodeMechanics(g.telemetryMechanics,g.telemetryReductions);decodedMechanics.set(g,d);}
      accumulateMechanicStats(r.mechanics,d,i,g.telemetry.players[i].turnsTaken,gr,r.id);
-     addMatchupInflictions(pair,d,i);
+     addMatchupInflictions(pair,d,i,turns);
     }
     if(g.telemetryDetail&&!g.telemetryExcluded){
      let d=decoded.get(g);if(!d){d=decodeEventDetail(g.telemetryDetail);decoded.set(g,d);}
@@ -127,13 +145,18 @@ export function calculateStatistics(matches,filters={},tournaments=[]){
      const values=accumulateEventStats(r.events,d,i,{cardRolls,mechanicsCovered:!!g.telemetryMechanics,removalsCovered:!!g.telemetryRemovals,id:m.id+':'+gameIndex,date:Date.parse(g.playedAt),opponentId:other.id,outcome:gr,turns:g.telemetry.players[i].turnsTaken});
      const combat=pair.combat??={};
      add(combat.opponentDealt??=metric(),values.opponentDealt);
+     addTurnRate(pair.turnRates,'opponentDealt',values.opponentDealt,turns);
+     for(const key of ['opponentDealt','rerollsCaused','changesCaused','specialCards'])addTurnRate(r.turnRates,key,values[key],turns);
     }
     if(g.telemetry&&!g.telemetryExcluded){
      const t=g.telemetry,p=t.players[i];r.telemetryGames++;
      const combat=pair.combat??={};
-     for(const k of matchupSummaryFields)add(combat[k]??=metric(),p[k]);
+     for(const k of matchupSummaryFields){
+      add(combat[k]??=metric(),p[k]);
+      addTurnRate(pair.turnRates,k,p[k],turns);
+     }
      accumulateAbilityStats(r.abilityPerformance,r.id,p,i,gr,decoded.get(g),decodedMechanics.get(g));
-     for(const k of TELEMETRY_FIELDS){const value=k==='maxDeficit'?t.maxDeficit[i]:p[k];add(r.telemetry[k],value);add(r.telemetryByResult[gr][k],value);}
+     for(const k of TELEMETRY_FIELDS){const value=k==='maxDeficit'?t.maxDeficit[i]:p[k];add(r.telemetry[k],value);add(r.telemetryByResult[gr][k],value);addTurnRate(r.turnRates,k,value,turns);}
      p.offensiveFaces.forEach((n,j)=>r.diceFaces[j]+=n);p.defensiveFaces.forEach((n,j)=>r.defensiveFaces[j]+=n);p.activationAttempts.forEach((n,j)=>r.activationAttempts[j]+=n);
      for(const [name,declared,activated,failed] of p.abilities){for(const map of [r.abilityBreakdown,r.abilityBreakdownByResult[gr]]){const row=map.get(name)??[0,0,0];row[0]+=declared;row[1]+=activated;row[2]+=failed;map.set(name,row);}}
      r.healthTrajectories.push({id:m.id+':'+gameIndex,date:Date.parse(g.playedAt),opponentId:other.id,outcome:gr,truncated:t.truncated,timeline:t.timeline.map(row=>[row[0],row[1+i],row[2-i]])});

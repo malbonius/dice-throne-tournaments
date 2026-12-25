@@ -2,9 +2,9 @@ import './integration.js';
 import {FORMATS,formatRounds,configureBracket,singleBracket,syncFormat} from './formats.js';
 import {heroes,sets,heroById} from './catalogue.js';
 import {validateFixtures,TIEBREAKERS,BYE_ADJUSTMENTS} from './swiss.js';
-import {latestStage,stageView,stageMatches,stageComplete,resolveQualification,stageLocked,remainingEntrants,startingPoints,validateAdvancePlan} from './stages.js';
+import {latestStage,stageView,stageMatches,stageComplete,resolveQualification,stageLocked,remainingEntrants,startingPoints,validateAdvancePlan,qualificationRows,qualificationBracketSeeds,validateKnockoutSeeding} from './stages.js';
 import {matchResultIds,validateMatch} from './matches.js';
-export const VERSION='1.0.46', SCHEMA=8;
+export const VERSION='1.0.47', SCHEMA=8;
 export const uid=()=>globalThis.crypto.randomUUID();
 export const now=()=>new Date().toISOString();
 // UTC with milliseconds; filename-safe on Windows and Android.
@@ -56,7 +56,15 @@ export function addStage(t,m,policy,ids,name,options={}){
  const carry=options.carry??{mode:'reset',bonus:0},points=startingPoints(records,carry);if(format==='knockout'&&!['reset','seeding'].includes(carry.mode))throw Error('Knockout stages cannot carry points.');
  const ordered=carry.mode==='seeding'?[...records].sort((a,b)=>a.rank-b.rank||b.points/b.roundCount-a.points/a.roundCount):records;
  const s={id:uid(),tournamentId:t.id,name:name.trim(),format,status:'draft',dependencies:[source.id],configurationPending:true,qualification:{sourceStageId:source.id,policy:structuredClone(policy),selectedIds:records.map(r=>r.id),records,createdAt:now(),carry:structuredClone(carry)},rules:structuredClone(source.rules),groups:[group(name.trim(),ordered.map(r=>r.id))]};s.rules.crossGroup=false;delete s.rules.format;delete s.rules.startingPoints;if(carry.mode==='points'||carry.mode==='bonus')s.rules.startingPoints=points;if(carry.mode==='seeding'){s.rules.opening='seededHalves';delete s.rules.openingSeedSource;}
- if(format==='knockout')configureBracket(s,ordered.map(r=>r.id));else syncFormat(s);
+ if(format==='knockout'){
+  const bracket=configureBracket(s,ordered.map(r=>r.id));
+  if(options.knockoutSeeding!==undefined){
+   validateKnockoutSeeding(options.knockoutSeeding);
+   const rows=new Map(qualificationRows(source,m).map(r=>[r.id,r]));
+   bracket.entrantIds=qualificationBracketSeeds(ordered.map(r=>rows.get(r.id)),options.knockoutSeeding);
+   s.qualification.knockoutSeeding=structuredClone(options.knockoutSeeding);
+  }
+ }else syncFormat(s);
  if(format==='swiss'&&options.rounds!==undefined&&options.rounds!==0){if(!Number.isInteger(options.rounds)||options.rounds<1||options.rounds>45)throw Error('Invalid planned rounds.');s.groups[0].roundCount=options.rounds;}
  t.stages.push(s);t.updatedAt=now();return s;
 }
@@ -90,7 +98,7 @@ export function validateBackup(data){
  for(const [i,s] of t.stages.entries()){
   if(!s||sids.has(s.id)||!Array.isArray(s.groups))throw Error('Duplicate or invalid stage.');sids.add(s.id);
   for(const g of s.groups){if(gids.has(g.id))throw Error('Duplicate group ID.');gids.add(g.id);for(const r of g.rounds){if(rids.has(r.id))throw Error('Duplicate round ID.');rids.add(r.id);}}
-  if(i){const q=s.qualification,prev=t.stages.slice(0,i).find(x=>x.id===q?.sourceStageId);if(typeof s.configurationPending!=='boolean'||!q||!prev||JSON.stringify(s.dependencies)!==JSON.stringify([prev.id])||!stageComplete(prev,data.matches)||!Number.isFinite(Date.parse(q.createdAt)))throw Error('Invalid stage dependency.');const records=resolveQualification(prev,data.matches,q.policy,q.selectedIds);if(JSON.stringify(records)!==JSON.stringify(q.records))throw Error('Invalid qualification snapshot.');const earlierSiblings=t.stages.slice(0,i).filter(x=>x.qualification?.sourceStageId===prev.id);if(earlierSiblings.some(x=>x.qualification.selectedIds.some(id=>q.selectedIds.includes(id))))throw Error('Overlapping stage branches.');const carry=q.carry??{mode:'reset',bonus:0},points=startingPoints(records,carry);if(['points','bonus'].includes(carry.mode)){if(!s.rules.startingPoints||Object.keys(s.rules.startingPoints).length!==records.length||records.some(r=>s.rules.startingPoints[r.id]!==points[r.id]))throw Error('Invalid starting points.');}else if(s.rules.startingPoints!==undefined)throw Error('Unexpected starting points.');if(s.configurationPending&&(stageLocked(t,s)||s.groups.some(g=>g.rounds.length)))throw Error('Invalid pending stage.');}
+  if(i){const q=s.qualification,prev=t.stages.slice(0,i).find(x=>x.id===q?.sourceStageId);if(typeof s.configurationPending!=='boolean'||!q||!prev||JSON.stringify(s.dependencies)!==JSON.stringify([prev.id])||!stageComplete(prev,data.matches)||!Number.isFinite(Date.parse(q.createdAt)))throw Error('Invalid stage dependency.');if(q.knockoutSeeding!==undefined)validateKnockoutSeeding(q.knockoutSeeding);const records=resolveQualification(prev,data.matches,q.policy,q.selectedIds);if(JSON.stringify(records)!==JSON.stringify(q.records))throw Error('Invalid qualification snapshot.');const earlierSiblings=t.stages.slice(0,i).filter(x=>x.qualification?.sourceStageId===prev.id);if(earlierSiblings.some(x=>x.qualification.selectedIds.some(id=>q.selectedIds.includes(id))))throw Error('Overlapping stage branches.');const carry=q.carry??{mode:'reset',bonus:0},points=startingPoints(records,carry);if(['points','bonus'].includes(carry.mode)){if(!s.rules.startingPoints||Object.keys(s.rules.startingPoints).length!==records.length||records.some(r=>s.rules.startingPoints[r.id]!==points[r.id]))throw Error('Invalid starting points.');}else if(s.rules.startingPoints!==undefined)throw Error('Unexpected starting points.');if(s.configurationPending&&(stageLocked(t,s)||s.groups.some(g=>g.rounds.length)))throw Error('Invalid pending stage.');}
   else if(s.qualification||s.configurationPending||s.dependencies?.length||s.rules?.startingPoints!==undefined)throw Error('Invalid first stage.');
   const p=stageView(t,s);p.stages=[{...s,dependencies:[]}];if(s.configurationPending)p.status='draft';projections.push(p);
   validateSingleBackup({...data,tournaments:[p],matches:data.matches.filter(m=>m.context?.tournamentId===t.id&&m.context.stageId===s.id)});

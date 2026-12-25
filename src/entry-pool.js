@@ -3,7 +3,7 @@
 import {heroes,sets,heroById} from './catalogue.js';
 import {calculateStatistics,tournamentStatistics,average,winRate,ELO_START} from './statistics.js';
 import {group} from './domain.js';
-import {FORMATS,setFormat,singleBracket} from './formats.js';
+import {FORMATS,setFormat,singleBracket,bracketSeedSlots} from './formats.js';
 
 export const POOL_CRITERIA=[
  ['Elo',[['eloHigh','Highest Elo'],['eloLow','Lowest Elo'],['eloTarget','Closest to target Elo'],['eloGain','Biggest Elo gains (last 10 rated matches)'],['eloLoss','Biggest Elo losses (last 10 rated matches)'],['closeElo','Closest competition (small Elo spread)'],['mixedElo','Balanced strengths (high / middle / low Elo)']]],
@@ -14,8 +14,8 @@ export const POOL_CRITERIA=[
 ];
 export const criterionName=new Map(POOL_CRITERIA.flatMap(([,items])=>items));
 export const RATING_MODES=[['all','All heroes; Elo criteria use rated heroes only'],['rated','Rated heroes only'],['provisional','Include unrated in Elo criteria at provisional 1500'],['unrated','Unrated heroes only (non-Elo criteria)']];
-export const GROUP_METHODS=[['random','Random groups'],['balancedElo','Balanced Elo (snake)'],['strength','Grouped by strength'],['sets','Balanced sets'],['unexplored','Unexplored match-ups'],['manual','Manual allocation']];
-export const BRACKET_METHODS=[['random','Random seeds'],['balancedElo','Standard Elo seeding'],['strength','Similar-strength opening pairs'],['sets','Different-set opening pairs'],['unexplored','Unexplored opening pairs'],['manual','Manual seed order']];
+export const GROUP_METHODS=[['random','Random groups'],['balancedElo','Balanced Elo (snake)'],['strength','Grouped by strength'],['sets','Balanced sets'],['unexplored','Least-paired match-ups'],['manual','Manual allocation']];
+export const BRACKET_METHODS=[['random','Random seeds'],['balancedElo','Standard Elo seeding'],['strength','Similar-strength opening pairs'],['sets','Different-set opening pairs'],['unexplored','Least-paired opening matches'],['manual','Manual seed order']];
 export const allocationMethods=format=>format==='knockout'?BRACKET_METHODS:GROUP_METHODS;
 // Brief, contextual descriptions shown beside the active option, not a long
 // catalogue of explanations. Keep these aligned with the selection algorithms.
@@ -58,7 +58,7 @@ export function allocationSummary(format,key){
   balancedElo:'Sort by Elo, then distribute forwards and backwards through the groups (snake seeding) to mix strengths.',
   strength:'Sort by Elo and place similarly rated heroes together, with the highest-rated group first.',
   sets:'Spread heroes from each character set across the groups as evenly as capacity allows.',
-  unexplored:'Favour unplayed pairings within each group and fewer repeat encounters, using a balanced-size allocation heuristic.',
+  unexplored:'Aim for fewer previous completed matches between characters in the same group, while keeping groups balanced in size.',
   manual:'Create the requested number of empty groups; assign the selected heroes yourself on the next screen.'
  };
  const bracket={
@@ -97,7 +97,8 @@ const ratedEligible=(id,c,s)=>s.rows.get(id).ratedPlayed>0||c.ratingMode==='prov
 const difficulty=id=>Math.ceil(heroById.get(id).complexity/2)-1;
 const bands=['Low','Middle','High'];
 const matchesBetween=(s,a,b)=>s.rows.get(a).byOpponent.get(b)?.played??0;
-const pairStats=(s,id,ids)=>({unseen:ids.filter(other=>!matchesBetween(s,id,other)).length,total:ids.reduce((sum,other)=>sum+matchesBetween(s,id,other),0)});
+const totalPairings=(s,id,ids)=>ids.reduce((sum,other)=>sum+matchesBetween(s,id,other),0);
+const pairStats=(s,id,ids)=>({unseen:ids.filter(other=>!matchesBetween(s,id,other)).length,total:totalPairings(s,id,ids)});
 function balancedPick(candidates,selected,quota,bucket,reason,rng){
  const left=[...candidates],adds=[],counts=new Map();
  for(const id of selected){const k=bucket(id);if(k!==undefined)counts.set(k,(counts.get(k)??0)+1);}
@@ -199,9 +200,8 @@ export function generateEntryPool(c,s,rng=Math.random){
   groups:selection.complete?allocateEntryPool(selection.ids,c,s,rng):[]};
 }
 function capacities(n,count){return Array.from({length:count},(_,i)=>Math.floor(n/count)+(i<n%count?1:0));}
-function seedSlots(n){let slots=[1,2];while(slots.length<n){const size=slots.length*2;slots=slots.flatMap(v=>[v,size+1-v]);}return slots;}
 export function bracketOpening(ids){
- const slots=seedSlots(ids.length).map(seed=>ids[seed-1]??null),pairs=[];
+ const slots=bracketSeedSlots(ids.length).map(seed=>ids[seed-1]??null),pairs=[];
  for(let i=0;i<slots.length;i+=2)pairs.push([slots[i],slots[i+1]]);
  return pairs;
 }
@@ -210,7 +210,7 @@ function bracketSeeds(ids,method,s,rng){
  if(method==='random')return shuffle(ids,rng);
  const ordered=ranked(ids,rating(s),rng,true);
  if(method==='balancedElo')return ordered;
- const n=ids.length,slots=seedSlots(n),seeds=Array(n),remaining=[...ordered];
+ const n=ids.length,slots=bracketSeedSlots(n),seeds=Array(n),remaining=[...ordered];
  // Preserve the standard allocation of first-round byes to highest seeds.
  const pairs=[];
  for(let i=0;i<slots.length;i+=2){const a=slots[i],b=slots[i+1];if(a>n||b>n)seeds[Math.min(a,b)-1]=null;else pairs.push([a,b]);}
@@ -254,26 +254,21 @@ export function allocateEntryPool(ids,c,s,rng=Math.random){
   }
   return bins;
  }
- // Seed one at a time; prioritise unseen pairings and fewer repeat encounters.
+ // Seed one at a time, minimising previous matches against group members.
  for(const id of shuffle(ids,rng)){
   const free=bins.map((_,i)=>i).filter(i=>bins[i].length<caps[i]);
-  const i=shuffle(free,rng).sort((a,b)=>{
-   const x=pairStats(s,id,bins[a]),y=pairStats(s,id,bins[b]);
-   const seenA=bins[a].length-x.unseen,seenB=bins[b].length-y.unseen;
-   return seenA-seenB||x.total-y.total||bins[a].length-bins[b].length;
-  })[0];bins[i].push(id);
+  const i=shuffle(free,rng).sort((a,b)=>totalPairings(s,id,bins[a])-totalPairings(s,id,bins[b])||bins[a].length-bins[b].length)[0];
+  bins[i].push(id);
  }
  // Improve the greedy assignment with strictly improving equal-size swaps.
- // Existing matches are a secondary objective; unseen pair count is primary.
- const score=(id,members)=>members.filter(other=>other!==id).reduce((q,other)=>{const n=matchesBetween(s,id,other);return [q[0]+Number(n>0),q[1]+n];},[0,0]);
+ const score=(id,members)=>totalPairings(s,id,members);
  let improved=true,passes=0;
  while(improved&&passes++<100){
   improved=false;
   outer:for(let a=0;a<bins.length;a++)for(let b=a+1;b<bins.length;b++)for(let i=0;i<bins[a].length;i++)for(let j=0;j<bins[b].length;j++){
    const x=bins[a][i],y=bins[b][j],oldX=score(x,bins[a]),oldY=score(y,bins[b]);
    const newX=score(x,bins[b].filter(id=>id!==y)),newY=score(y,bins[a].filter(id=>id!==x));
-   const seen=newX[0]+newY[0]-oldX[0]-oldY[0],repeats=newX[1]+newY[1]-oldX[1]-oldY[1];
-   if(seen<0||seen===0&&repeats<0){bins[a][i]=y;bins[b][j]=x;improved=true;break outer;}
+   if(newX+newY<oldX+oldY){bins[a][i]=y;bins[b][j]=x;improved=true;break outer;}
   }
  }
  return bins;

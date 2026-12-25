@@ -14,7 +14,12 @@ export function configureBracket(s,ids){
  g.name='Bracket';g.entrantIds=ordered;s.groups=[g];syncFormat(s);return g;
 }
 export function robinRound(ids,index){let a=[...ids];if(a.length%2)a.push(null);for(let i=0;i<index;i++)a=[a[0],a.at(-1),...a.slice(1,-1)];const pairs=[];let byeId=null;for(let i=0;i<a.length/2;i++){const p=[a[i],a[a.length-1-i]];if(p.includes(null))byeId=p.find(Boolean);else pairs.push(p);}return {pairs,byeId};}
-function bracket(ids){let order=[1,2];while(order.length<ids.length){const size=order.length*2;order=order.flatMap(x=>[x,size+1-x]);}return order.map(x=>ids[x-1]??null);}
+export function bracketSeedSlots(count){
+ let order=[1,2];
+ while(order.length<count){const size=order.length*2;order=order.flatMap(seed=>[seed,size+1-seed]);}
+ return order;
+}
+const bracket=ids=>bracketSeedSlots(ids.length).map(seed=>ids[seed-1]??null);
 // Read-only bracket projection: null is an empty seed; undefined is an unresolved feeder.
 export function bracketProgress(g,matches){
  let slots=bracket(g.entrantIds),rounds=[];const map=new Map(matches.map(m=>[m.id,m]));
